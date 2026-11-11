@@ -1,7 +1,7 @@
 #ifndef PIP_EVENT_H
 #define PIP_EVENT_H
 
-#include "graphics.h"
+#include "geometry.h"
 
 namespace Pip {
 

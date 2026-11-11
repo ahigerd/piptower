@@ -3,8 +3,10 @@
 
 #include <string>
 #include <vector>
+#include "geometry.h"
 #include "graphics.h"
 #include "entity.h"
+#include "nanovg/nanovg.h"
 
 struct NVGcontext;
 

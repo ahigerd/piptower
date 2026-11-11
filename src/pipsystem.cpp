@@ -1,10 +1,12 @@
 #include "pipsystem.h"
 #include "hudelement.h"
+#include "renderer.h"
 #include "mousemovelistener.h"
 #include "event.h"
 #include <GLFW/glfw3.h>
 #include <GLES3/gl3.h>
 #include <algorithm>
+#include <iostream>
 
 #define NANOVG_GLES3_IMPLEMENTATION
 #include "nanovg/nanovg.h"
@@ -106,10 +108,15 @@ PipSystem::PipSystem()
 {
   PipSystem_instance = this;
 
+  glfwSetErrorCallback([](int error, const char* desc) { PipSystem_instance->onError(error, desc); });
+
   glfwInit();
-  window = glfwCreateWindow(800, 600, "Web window", NULL, NULL);
+
+  window = glfwCreateWindow(800, 600, "Pip's Tower", nullptr, nullptr);
   glfwMakeContextCurrent(window);
   glfwSetMouseButtonCallback(window, onMouseButton);
+
+  glfwGetWindowContentScale(window, &pixelRatio, nullptr);
 
   nvgCtx = nvgCreateGLES3(NVG_ANTIALIAS);
 
@@ -149,11 +156,17 @@ int PipSystem::exec()
 
 void PipSystem::processEvents()
 {
-  glViewport(0, 0, 800, 600);
-  glClearColor(0.3f, 0.3f, 0.32f, 1.0f);
+  glfwGetFramebufferSize(window, &viewWidth, &viewHeight);
+
+  glViewport(0, 0, viewWidth, viewHeight);
+  glClearColor(0, 0, 0, 1);
   glClear(GL_COLOR_BUFFER_BIT);
 
-  nvgBeginFrame(nvgCtx, 800, 600, 1);
+  for (Renderer* renderer : renderers) {
+    renderer->render();
+  }
+
+  nvgBeginFrame(nvgCtx, viewWidth, viewHeight, pixelRatio);
 
   for (HUDElement* element : huds) {
     element->render();
@@ -175,6 +188,18 @@ void PipSystem::remove(HUDElement* hud)
   auto iter = std::find(huds.begin(), huds.end(), hud);
   if (iter != huds.end())
     huds.erase(iter);
+}
+
+void PipSystem::add(Renderer* renderer)
+{
+  renderers.push_back(renderer);
+}
+
+void PipSystem::remove(Renderer* renderer)
+{
+  auto iter = std::find(renderers.begin(), renderers.end(), renderer);
+  if (iter != renderers.end())
+    renderers.erase(iter);
 }
 
 HUDElement* PipSystem::elementAt(const Pip::PointF& pos) const
@@ -256,4 +281,20 @@ void PipSystem::postEvent(Pip::Event* event)
       }
     }
   }
+}
+
+void PipSystem::onError(int error, const std::string& desc)
+{
+  std::cerr << "[ERROR " << error << "] " << desc << std::endl;
+}
+
+bool PipSystem::glError()
+{
+  GLenum err;
+  bool hasError = false;
+  while ((err = glGetError()) != GL_NO_ERROR) {
+    std::cerr << "[ERROR] GL error " << int(err) << std::endl;
+    hasError = true;
+  }
+  return hasError;
 }

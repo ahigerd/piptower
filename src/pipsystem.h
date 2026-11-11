@@ -1,8 +1,9 @@
 #ifndef PIP_PIPSYSTEM_H
 #define PIP_PIPSYSTEM_H
 
+#include <string>
 #include <vector>
-#include "graphics.h"
+#include "geometry.h"
 
 namespace Pip {
 class Event;
@@ -10,6 +11,7 @@ class Event;
 
 class GLFWwindow;
 class HUDElement;
+class Renderer;
 class MouseMoveListener;
 struct NVGcontext;
 
@@ -27,6 +29,11 @@ public:
   void remove(HUDElement* hud);
   HUDElement* elementAt(const Pip::PointF& pos) const;
 
+  void add(Renderer* hud);
+  void remove(Renderer* hud);
+
+  inline int width() const { return viewWidth; }
+  inline int height() const { return viewHeight; }
   inline GLFWwindow* glfwWindow() const { return window; }
   inline NVGcontext* nvgContext() const { return nvgCtx; }
 
@@ -34,13 +41,20 @@ public:
   void disableMouseTracking();
   void postEvent(Pip::Event* event);
 
+  static bool glError();
+
 private:
   void processEvents();
+  void onError(int error, const std::string& desc);
 
+  std::vector<Renderer*> renderers;
   std::vector<HUDElement*> huds;
   HUDElement* mouseGrabber;
   GLFWwindow* window;
   NVGcontext* nvgCtx;
+  int viewWidth;
+  int viewHeight;
+  float pixelRatio;
 };
 
 #endif
