@@ -1,0 +1,11 @@
+compile_commands.json
+.compile_commands.json*
+.build
+.build_d
+.build_emscripten
+piptower
+piptower_d
+wasm
+*.ttf
+nanovg
+.cache
