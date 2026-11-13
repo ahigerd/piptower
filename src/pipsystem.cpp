@@ -27,7 +27,7 @@ public:
   GLuint vertex_array;
   GLint a_pos, a_color;
 
-  HelloRenderer() : HUDElement({0, 0, 800, 600}), Renderer(this), MouseMoveListener(this), vertices(GLBufferBase::Vertex), colors(GLBufferBase::Vertex)
+  HelloRenderer() : HUDElement({0, 0, 800, 600}), Renderer(this), MouseMoveListener(this)
   {
     GLShader* ramp = PIP->shader("ramp");
     shader = ramp->bind();
@@ -54,6 +54,8 @@ public:
   void onRender() override
   {
     auto u = shader->use();
+    glUniform2f(shader->uniform("translate"), 0, 0);
+    glUniform2f(shader->uniform("scale"), 1, 1);
     glDrawArrays(GL_TRIANGLES, 0, 3);
   }
 };
@@ -160,19 +162,18 @@ PipSystem::PipSystem()
   glfwMakeContextCurrent(window);
   glfwSetMouseButtonCallback(window, onMouseButton);
 
-  glfwGetWindowContentScale(window, &pixelRatio, nullptr);
+  float _;
+  glfwGetWindowContentScale(window, &pixelRatio, &_);
 
   nvgCtx = nvgCreateGLES3(NVG_ANTIALIAS);
 
   // precache shader
   shader("ramp");
 
-  /*
   HelloHUD* h1 = new HelloHUD(Pip::RectF(50, 50, 100, 100));
   HelloHUD* h2 = new HelloHUD(Pip::RectF(50, 50, 100, 100), h1);
   add(h1);
   add(h2);
-  */
 
   HelloRenderer* r = new HelloRenderer;
   add((HUDElement*)r);
@@ -219,7 +220,6 @@ void PipSystem::processEvents()
     renderer->render();
   }
 
-  /*
   nvgBeginFrame(nvgCtx, viewWidth, viewHeight, pixelRatio);
 
   for (HUDElement* element : huds) {
@@ -227,7 +227,6 @@ void PipSystem::processEvents()
   }
 
   nvgEndFrame(nvgCtx);
-  */
 
   glfwSwapBuffers(window);
   glfwPollEvents();

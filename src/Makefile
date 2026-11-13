@@ -20,6 +20,9 @@ ifeq ($(origin CXX),default)
 	CXX := em++
 endif
 	OBJ := wasm
+	# CXXFLAGS += -fsanitize=address
+	# LDFLAGS += -fsanitize=address
+	LDFLAGS += -sSAFE_HEAP=1 -sASSERTIONS=2 -sSTACK_OVERFLOW_CHECK=2
 	LDFLAGS += -sMIN_WEBGL_VERSION=2 -sMAX_WEBGL_VERSION=2
 	LDFLAGS += -sMODULARIZE -sEXPORT_ES6 -sUSE_GLFW=3
 else

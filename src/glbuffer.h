@@ -20,9 +20,9 @@ namespace GLBufferContainer {
   MAP_TYPE(GLfloat, GL_FLOAT);
   MAP_TYPE_VEC(Pip::PointF, GL_FLOAT, GLfloat, 2);
   MAP_TYPE_VEC(NVGcolor, GL_FLOAT, GLfloat, 4);
-  //MAP_TYPE_VEC(std::vector2D, GL_FLOAT, GLfloat, 2);
-  //MAP_TYPE_VEC(std::vector3D, GL_FLOAT, GLfloat, 3);
-  //MAP_TYPE_VEC(std::vector4D, GL_FLOAT, GLfloat, 4);
+  //MAP_TYPE_VEC(vector2D, GL_FLOAT, GLfloat, 2);
+  //MAP_TYPE_VEC(vector3D, GL_FLOAT, GLfloat, 3);
+  //MAP_TYPE_VEC(vector4D, GL_FLOAT, GLfloat, 4);
 #undef MAP_TYPE
 #undef MAP_TYPE_VEC
 

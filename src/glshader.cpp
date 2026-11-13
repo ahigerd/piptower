@@ -223,3 +223,11 @@ bool BoundShader::bindVBO(const std::string& vertexVar, GLBufferBase* buffer)
 
   return !PipSystem::glError();
 }
+
+std::int32_t BoundShader::uniform(const std::string& name) const
+{
+  auto iter = uniformVars.find(name);
+  if (iter != uniformVars.end())
+    return iter->second;
+  return -1;
+}
