@@ -1,10 +1,10 @@
 #ifndef PIP_GLBUFFER_H
 #define PIP_GLBUFFER_H
 
+#include "geometry.h"
+#include "nanovg/nanovg.h"
 #include <vector>
 #include <GLES3/gl3.h>
-#include "nanovg/nanovg.h"
-class BoundProgram;
 
 namespace GLBufferContainer {
   template <typename T> struct Element {};
@@ -18,8 +18,8 @@ namespace GLBufferContainer {
   MAP_TYPE(GLint, GL_INT);
   MAP_TYPE(GLuint, GL_UNSIGNED_INT);
   MAP_TYPE(GLfloat, GL_FLOAT);
-  //MAP_TYPE_VEC(Pip::PointF, GL_FLOAT, GLfloat, 2);
-  //MAP_TYPE_VEC(NVGcolor, GL_FLOAT, GLfloat, 4);
+  MAP_TYPE_VEC(Pip::PointF, GL_FLOAT, GLfloat, 2);
+  MAP_TYPE_VEC(NVGcolor, GL_FLOAT, GLfloat, 4);
   //MAP_TYPE_VEC(std::vector2D, GL_FLOAT, GLfloat, 2);
   //MAP_TYPE_VEC(std::vector3D, GL_FLOAT, GLfloat, 3);
   //MAP_TYPE_VEC(std::vector4D, GL_FLOAT, GLfloat, 4);
@@ -30,9 +30,26 @@ namespace GLBufferContainer {
   struct Container : public std::vector<T> {
     using Type = std::vector<T>;
 
-    static void allocate(GLuint buffer, GLuint bufferType, const Type& data, int size)
+    static void allocate(GLuint bufferType, const Type& data, int size)
     {
       glBufferData(bufferType, size, data.data(), GL_STATIC_DRAW);
+    }
+  };
+
+  template <>
+  struct Container<Pip::PointF> : public std::vector<Pip::PointF> {
+    using Type = std::vector<Pip::PointF>;
+
+    static void allocate(GLuint bufferType, const Type& data, int size)
+    {
+      int numCoords = data.size();
+      std::vector<GLfloat> coords(2 * numCoords);
+      for (int i = 0, j = 0; i < numCoords; i++) {
+        const Pip::PointF& c = data[i];
+        coords[j++] = c.x;
+        coords[j++] = c.y;
+      }
+      glBufferData(bufferType, size, coords.data(), GL_STATIC_DRAW);
     }
   };
 
@@ -40,7 +57,7 @@ namespace GLBufferContainer {
   struct Container<NVGcolor> : public std::vector<NVGcolor> {
     using Type = std::vector<NVGcolor>;
 
-    static void allocate(GLuint buffer, GLuint bufferType, const Type& data, int size)
+    static void allocate(GLuint bufferType, const Type& data, int size)
     {
       int numColors = data.size();
       std::vector<GLfloat> colors(4 * numColors);
@@ -65,32 +82,33 @@ public:
     Uniform = GL_UNIFORM_BUFFER,
   };
 
-  GLBufferBase(BufferType glType, GLuint dataType);
+  GLBufferBase(BufferType bufferType, GLuint dataType);
   ~GLBufferBase();
 
   virtual int count() const = 0;
   virtual int elementSize() const = 0;
   virtual int elementLength() const = 0;
+  int elementType() const;
   int bufferSize() const;
 
   bool bind();
+  bool update();
   void release();
 
   operator GLuint() const { return m_buffer; }
 
 protected:
-  friend class BoundProgram;
   virtual void build() = 0;
 
   bool m_created;
   bool m_bound;
   bool m_dirty;
-  BufferType m_glType;
+  BufferType m_bufferType;
   GLuint m_dataType;
   GLuint m_buffer;
 };
 
-template <typename T, int glType = GLBufferContainer::Element<T>::Type>
+template <typename T, int dataType = GLBufferContainer::Element<T>::Type>
 class GLBuffer : public GLBufferBase
 {
 public:
@@ -99,7 +117,13 @@ public:
   using const_iterator = typename VectorType::const_iterator;
 
   GLBuffer(const std::vector<T>& data = std::vector<T>(), BufferType type = Vertex)
-  : GLBufferBase(type, glType), m_data(data)
+  : GLBufferBase(type, dataType), m_data(data)
+  {
+    // initializers only
+  }
+
+  explicit GLBuffer(BufferType type)
+  : GLBufferBase(type, dataType)
   {
     // initializers only
   }
@@ -109,13 +133,24 @@ public:
   const_iterator begin() const { return m_data.begin(); }
   const_iterator end() const { return m_data.end(); }
 
-  int count() const override { return m_data.length(); }
+  int count() const override { return m_data.size(); }
   int elementSize() const override { return GLBufferContainer::Element<T>::Bytes; }
   int elementLength() const override { return GLBufferContainer::Element<T>::Length; }
 
   const VectorType& vector() const { return m_data; };
 
-  void resize(int count) { m_data.resize(count); }
+  template <typename... ARGS>
+  void emplace_back(ARGS... args)
+  {
+    m_dirty = true;
+    m_data.emplace_back(std::forward<ARGS>(args)...);
+  }
+
+  void resize(int count)
+  {
+    m_dirty = true;
+    m_data.resize(count);
+  }
 
   T& operator[](int pos)
   {
@@ -145,7 +180,7 @@ public:
 protected:
   void build() override
   {
-    GLBufferContainer::Container<T>::allocate(this, m_data, bufferSize());
+    GLBufferContainer::Container<T>::allocate(m_bufferType, m_data, bufferSize());
   }
 
 private:

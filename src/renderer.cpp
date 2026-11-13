@@ -9,7 +9,7 @@ Renderer::Renderer(Entity* entity)
 
 Renderer::~Renderer()
 {
-  PipSystem::instance()->remove(this);
+  PIP->remove(this);
 }
 
 void Renderer::render()

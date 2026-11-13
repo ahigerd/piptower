@@ -36,7 +36,7 @@ public:
   virtual void mouseUpEvent(Pip::MouseEvent* event);
 
 protected:
-  virtual void onRender() = 0;
+  virtual void onHUDRender() = 0;
 
   void setStrokeWidth(float width);
   void setStrokeStyle(const NVGcolor& color);

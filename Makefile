@@ -6,7 +6,7 @@ piptower:
 
 piptower_d:
 	@mkdir -p .build_debug
-	$(MAKE) -C src BUILDPATH=.build_debug DEBUG=1
+	$(MAKE) -C src BUILDPATH=.build_debug DEBUG=1 ../piptower_d
 
 emscripten:
 	@mkdir -p .build_emscripten

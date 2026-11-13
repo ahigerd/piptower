@@ -1,6 +1,8 @@
 #ifndef PIP_PIPSYSTEM_H
 #define PIP_PIPSYSTEM_H
 
+#include <map>
+#include <memory>
 #include <string>
 #include <vector>
 #include "geometry.h"
@@ -10,6 +12,7 @@ class Event;
 }
 
 class GLFWwindow;
+class GLShader;
 class HUDElement;
 class Renderer;
 class MouseMoveListener;
@@ -41,12 +44,15 @@ public:
   void disableMouseTracking();
   void postEvent(Pip::Event* event);
 
+  GLShader* shader(const std::string& name, int n = 0);
+
   static bool glError();
 
 private:
   void processEvents();
   void onError(int error, const std::string& desc);
 
+  std::map<std::string, std::unique_ptr<GLShader>> shaders;
   std::vector<Renderer*> renderers;
   std::vector<HUDElement*> huds;
   HUDElement* mouseGrabber;
@@ -56,5 +62,7 @@ private:
   int viewHeight;
   float pixelRatio;
 };
+
+#define PIP PipSystem::instance()
 
 #endif

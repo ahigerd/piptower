@@ -3,6 +3,8 @@
 #include "renderer.h"
 #include "mousemovelistener.h"
 #include "event.h"
+#include "glshader.h"
+#include "glbuffer.h"
 #include <GLFW/glfw3.h>
 #include <GLES3/gl3.h>
 #include <algorithm>
@@ -16,7 +18,47 @@
 #include <emscripten.h>
 #endif
 
-class HelloHUD : public HUDElement, MouseMoveListener
+class HelloRenderer : public HUDElement, public Renderer, public MouseMoveListener
+{
+public:
+  std::unique_ptr<BoundShader> shader;
+  GLBuffer<Pip::PointF> vertices;
+  GLBuffer<NVGcolor> colors;
+  GLuint vertex_array;
+  GLint a_pos, a_color;
+
+  HelloRenderer() : HUDElement({0, 0, 800, 600}), Renderer(this), MouseMoveListener(this), vertices(GLBufferBase::Vertex), colors(GLBufferBase::Vertex)
+  {
+    GLShader* ramp = PIP->shader("ramp");
+    shader = ramp->bind();
+
+    vertices.emplace_back(0.0, -0.9);
+    colors.emplace_back(nvgRGBA(255, 0, 0, 255));
+    vertices.emplace_back(0.9, 0.9);
+    colors.emplace_back(nvgRGBA(0, 255, 0, 255));
+    vertices.emplace_back(-0.9, 0.9);
+    colors.emplace_back(nvgRGBA(0, 0, 255, 255));
+
+    shader->bindVBO("pos", &vertices);
+    shader->bindVBO("color", &colors);
+  }
+
+  virtual void mouseMoveEvent(Pip::MouseEvent* event) override
+  {
+    vertices[2].x = event->pos.x / 400 - 1;
+    vertices[2].y = 1 - event->pos.y / 300;
+  }
+
+  void onHUDRender() override {}
+
+  void onRender() override
+  {
+    auto u = shader->use();
+    glDrawArrays(GL_TRIANGLES, 0, 3);
+  }
+};
+
+class HelloHUD : public HUDElement, public MouseMoveListener
 {
 public:
   HelloHUD(const Pip::RectF& rect = Pip::RectF(), HUDElement* parent = nullptr)
@@ -52,7 +94,7 @@ public:
     mousePos = event->pos;
   }
 
-  virtual void onRender() override
+  virtual void onHUDRender() override
   {
     font.makeCurrent();
     setFillStyle(nvgRGBA(233, 134, 36, 255));
@@ -103,6 +145,8 @@ PipSystem* PipSystem::instance()
   return PipSystem_instance;
 }
 
+static GLShader* testShader = nullptr;
+
 PipSystem::PipSystem()
 : mouseGrabber(nullptr), window(nullptr)
 {
@@ -120,10 +164,19 @@ PipSystem::PipSystem()
 
   nvgCtx = nvgCreateGLES3(NVG_ANTIALIAS);
 
+  // precache shader
+  shader("ramp");
+
+  /*
   HelloHUD* h1 = new HelloHUD(Pip::RectF(50, 50, 100, 100));
   HelloHUD* h2 = new HelloHUD(Pip::RectF(50, 50, 100, 100), h1);
   add(h1);
   add(h2);
+  */
+
+  HelloRenderer* r = new HelloRenderer;
+  add((HUDElement*)r);
+  add((Renderer*)r);
 }
 
 PipSystem::~PipSystem()
@@ -166,6 +219,7 @@ void PipSystem::processEvents()
     renderer->render();
   }
 
+  /*
   nvgBeginFrame(nvgCtx, viewWidth, viewHeight, pixelRatio);
 
   for (HUDElement* element : huds) {
@@ -173,6 +227,7 @@ void PipSystem::processEvents()
   }
 
   nvgEndFrame(nvgCtx);
+  */
 
   glfwSwapBuffers(window);
   glfwPollEvents();
@@ -281,6 +336,28 @@ void PipSystem::postEvent(Pip::Event* event)
       }
     }
   }
+}
+
+GLShader* PipSystem::shader(const std::string& name, int n)
+{
+  std::string key = name;
+  if (n)
+    key += "_" + std::to_string(n);
+  auto iter = shaders.find(key);
+  if (iter != shaders.end())
+    return iter->second.get();
+
+  std::unique_ptr<GLShader> shader(new GLShader);
+  bool ok = shader->addShader(GLShader::Fragment, name, n);
+  ok = ok && shader->addShader(GLShader::Vertex, name, n);
+  ok = ok && shader->link();
+  if (ok) {
+    GLShader* rv = shader.get();
+    shaders.emplace(key, std::move(shader));
+    return rv;
+  }
+
+  return nullptr;
 }
 
 void PipSystem::onError(int error, const std::string& desc)

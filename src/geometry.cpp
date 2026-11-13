@@ -56,7 +56,7 @@ void Path::circle(float cx, float cy, float r)
 
 void Path::apply(const Pip::PointF& origin) const
 {
-  NVGcontext* ctx = PipSystem::instance()->nvgContext();
+  NVGcontext* ctx = PIP->nvgContext();
   nvgBeginPath(ctx);
   for (const Step& step : steps) {
     switch (step.action) {

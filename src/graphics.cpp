@@ -5,7 +5,7 @@
 namespace Pip {
 
 Font::Font(const std::string& name, float fontSize)
-: fontSize(fontSize), ctx(PipSystem::instance()->nvgContext()), nvgHandle(-1)
+: fontSize(fontSize), ctx(PIP->nvgContext()), nvgHandle(-1)
 {
   nvgHandle = nvgFindFont(ctx, name.c_str());
   if (nvgHandle < 0) {

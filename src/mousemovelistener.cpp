@@ -10,7 +10,7 @@ MouseMoveListener::MouseMoveListener(HUDElement* element)
 : Component(element), element(element), m_containsMouse(false)
 {
   if (listenerCount == 0)
-    PipSystem::instance()->enableMouseTracking();
+    PIP->enableMouseTracking();
   ++listenerCount;
 }
 
@@ -18,7 +18,7 @@ MouseMoveListener::~MouseMoveListener()
 {
   --listenerCount;
   if (listenerCount == 0)
-    PipSystem::instance()->disableMouseTracking();
+    PIP->disableMouseTracking();
 }
 
 void MouseMoveListener::mouseMoveEvent(Pip::MouseEvent*)

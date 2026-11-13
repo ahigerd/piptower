@@ -15,7 +15,7 @@ HUDElement::~HUDElement()
   if (m_parent)
     m_parent->remove(this);
 
-  PipSystem::instance()->remove(this);
+  PIP->remove(this);
 }
 
 void HUDElement::add(HUDElement* child)
@@ -50,11 +50,11 @@ Pip::RectF HUDElement::windowBounds() const
 
 void HUDElement::render()
 {
-  ctx = PipSystem::instance()->nvgContext();
+  ctx = PIP->nvgContext();
   nvgSave(ctx);
   nvgReset(ctx);
 
-  onRender();
+  onHUDRender();
 
   nvgRestore(ctx);
 
@@ -68,11 +68,6 @@ void HUDElement::mouseDownEvent(Pip::MouseEvent* event)
 }
 
 void HUDElement::mouseUpEvent(Pip::MouseEvent* event)
-{
-  // default implementation does nothing
-}
-
-void HUDElement::onRender()
 {
   // default implementation does nothing
 }
@@ -119,7 +114,7 @@ void HUDElement::fill()
 
 void HUDElement::setTextAlign(int alignment)
 {
-  nvgTextAlign(PipSystem::instance()->nvgContext(), alignment);
+  nvgTextAlign(PIP->nvgContext(), alignment);
 }
 
 void HUDElement::drawText(const std::string& text, const Pip::PointF& pos)
