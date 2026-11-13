@@ -10,7 +10,6 @@
 #include <algorithm>
 #include <iostream>
 
-#define NANOVG_GLES3_IMPLEMENTATION
 #include "nanovg/nanovg.h"
 #include "nanovg/nanovg_gl.h"
 
