@@ -4,7 +4,7 @@ piptower:
 	@mkdir -p .build
 	$(MAKE) -C src
 
-piptower_d:
+debug:
 	@mkdir -p .build_debug
 	$(MAKE) -C src BUILDPATH=.build_debug DEBUG=1 ../piptower_d
 

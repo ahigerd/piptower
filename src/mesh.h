@@ -33,6 +33,12 @@ private:
   Pip::MeshAttrib attrib;
   std::vector<Pip::MeshShape> shapes;
   std::vector<Pip::Material> mats;
+
+  struct MeshBuffers {
+    GLBuffer<GLuint> vertexIndexes;
+    GLBuffer<GLuint> normalIndexes;
+  };
+  std::vector<MeshBuffers> meshes;
 };
 
 #endif

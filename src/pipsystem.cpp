@@ -26,21 +26,23 @@ public:
   GLBuffer<Pip::PointF> vertices;
   GLBuffer<NVGcolor> colors;
   Mesh mesh;
+  Pip::PointF mousePos;
 
   HelloRenderer() : HUDElement({0, 0, 800, 600}), Renderer(this), MouseMoveListener(this)
   {
-    GLShader* ramp = PIP->shader("ramp");
+    GLShader* ramp = PIP->shader("basic");
     shader = ramp->bind();
 
-    mesh.load("res/test.obj");
+    mesh.load("res/teapot.obj");
     shader->bindVBO("pos", &mesh.vertices);
-    shader->bindVBO("color", &mesh.normals);
+    shader->bindVBO("norm", &mesh.normals);
   }
 
   virtual void mouseMoveEvent(Pip::MouseEvent* event) override
   {
-    vertices[2].x = event->pos.x / 400 - 1;
-    vertices[2].y = 1 - event->pos.y / 300;
+    // vertices[2].x = event->pos.x / 400 - 1;
+    // vertices[2].y = 1 - event->pos.y / 300;
+    mousePos = event->pos;
   }
 
   void onHUDRender() override {}
@@ -48,8 +50,29 @@ public:
   void onRender() override
   {
     auto u = shader->use();
-    glUniform3f(shader->uniform("translate"), 0, 0, 0);
-    glUniform3f(shader->uniform("scale"), 1, 1, 1);
+    glUniform3f(shader->uniform("translate"), 0, -.5, 0);
+    glUniform3f(shader->uniform("scale"), .2, .2, .1);
+    /*
+    static float modelMatrix[3][3] = {
+      { 1.f, 0.f, 0.f },
+      { 0.f, 1.f, 0.f },
+      { 0.f, 0.f, 1.f },
+    };
+    static float viewMatrix[3][3] = {
+      { 1.f, 0.f, 0.f },
+      { 0.f, 1.f, 0.f },
+      { 0.f, 0.f, 1.f },
+    };
+    static float projMatrix[3][3] = {
+      { 1.f, 0.f, 0.f },
+      { 0.f, 1.f, 0.f },
+      { 0.f, 0.f, 1.f },
+    };
+    glUniformMatrix3fv(shader->uniform("model"), 1, GL_FALSE, reinterpret_cast<GLfloat*>(modelMatrix));
+    glUniformMatrix3fv(shader->uniform("view"), 1, GL_FALSE, reinterpret_cast<GLfloat*>(viewMatrix));
+    glUniformMatrix3fv(shader->uniform("proj"), 1, GL_FALSE, reinterpret_cast<GLfloat*>(projMatrix));
+    */
+    glUniform3f(shader->uniform("lightDir"), (mousePos.x - 400) / 400.0f, (300 - mousePos.y) / 300.0f, 0.f);
     mesh.draw();
   }
 };
@@ -162,7 +185,7 @@ PipSystem::PipSystem()
   nvgCtx = nvgCreateGLES3(NVG_ANTIALIAS);
 
   // precache shader
-  shader("ramp");
+  shader("basic");
 
   HelloHUD* h1 = new HelloHUD(Pip::RectF(50, 50, 100, 100));
   HelloHUD* h2 = new HelloHUD(Pip::RectF(50, 50, 100, 100), h1);
