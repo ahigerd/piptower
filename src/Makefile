@@ -4,15 +4,14 @@ OBJ ?= o
 CXXFLAGS = -std=c++23
 ifeq ($(DEBUG),)
 	CXXFLAGS += -O2
-	CURTARGET := piptower
 else
 	CXXFLAGS += -Og -g
-	CURTARGET := piptower_d
 endif
+BEAR_TARGET := piptower_tests
 LDFLAGS =
 
 ifneq ($(EMSCRIPTEN),)
-	CURTARGET := emscripten
+	BEAR_TARGET := emscripten
 ifeq ($(origin CC),default)
 	CC := emcc
 endif
@@ -30,14 +29,17 @@ else
 	LDFLAGS += $(shell pkg-config --libs glfw3 glesv2)
 endif
 
-HEADERS := $(wildcard *.h */*.h)
-SOURCES := $(wildcard *.cpp */*.cpp)
-ifneq ($(EMSCRIPTEN),)
-	SOURCES := $(filter-out nanovg/*,$(SOURCES))
+ifeq ($(TEST_BUILD),)
+	SRC :=
+else
+	SRC := ../src/
 endif
-OBJECTS := $(patsubst %.cpp, ../$(BUILDPATH)/%.$(OBJ), $(SOURCES))
 
-../$(BUILDPATH)/%.$(OBJ): %.cpp Makefile
+HEADERS := $(wildcard $(SRC)*.h $(SRC)*/*.h)
+SOURCES := $(wildcard $(SRC)*.cpp $(SRC)*/*.cpp)
+OBJECTS := $(patsubst $(SRC)%.cpp,../$(BUILDPATH)/%.$(OBJ),$(SOURCES))
+
+$(OBJECTS): ../$(BUILDPATH)/%.$(OBJ): $(SRC)%.cpp $(SRC)Makefile
 	@mkdir -p $(dir $@)
 	$(CXX) -c -o $@ $(CXXFLAGS) $<
 
@@ -47,7 +49,7 @@ OBJECTS := $(patsubst %.cpp, ../$(BUILDPATH)/%.$(OBJ), $(SOURCES))
 ../wasm/piptower.html: $(OBJECTS) $(wildcard ../res/* ../res/*/*)
 	$(CXX) -o $@ $(OBJECTS) $(LDFLAGS) --preload-file ../res@/res
 
-../$(BUILDPATH)/Makefile.d: $(SOURCES) $(HEADERS) Makefile
+../$(BUILDPATH)/Makefile.d: $(SOURCES) $(HEADERS) $(SRC)Makefile
 	@mkdir -p $(dir $@)
 	@rm -f $@
 	$(foreach src, $(SOURCES), $(CXX) $(CXXFLAGS) -MT $(patsubst %.cpp, ../$(BUILDPATH)/%.o, $(src)) -MM -MF - $(src) >> $@;)
@@ -57,8 +59,9 @@ $(OBJECTS): | ../compile_commands.json
 
 ../piptower ../piptower_d ../wasm/piptower.html: ../compile_commands.json
 
-../compile_commands.json: $(SOURCES) $(HEADERS) Makefile
-	-$(MAKE) -C .. -B -n $(CURTARGET) RUN_BEAR=1 | bear parse-sh -o $@
+../compile_commands.json: $(SOURCES) $(HEADERS) $(SRC)Makefile
+	@-rm -f .compile_commands.json.*
+	-$(MAKE) -C .. -B -n $(BEAR_TARGET) RUN_BEAR=1 | bear parse-sh -o $@
 endif
 
 -include ../$(BUILDPATH)/Makefile.d
