@@ -202,10 +202,16 @@ BoundShader::UseReleaser BoundShader::use()
 
 bool BoundShader::bindVBO(const std::string& vertexVar, GLBufferBase* buffer)
 {
+  auto iter = vertexVars.find(vertexVar);
+  if (iter == vertexVars.end()) {
+    std::cerr << "[WARN] bindVBO: Unknown shader variable " << vertexVar << std::endl;
+    return false;
+  }
+  auto pos = vertexVars[vertexVar];
   bool doRelease = false;
   if (currentBoundReleaser) {
     if (currentBoundReleaser->bound != this) {
-      std::cerr << "bindVBO: Different shader instance is bound" << std::endl;
+      std::cerr << "[WARN] bindVBO: Different shader instance is bound" << std::endl;
       return false;
     }
   } else {
@@ -213,10 +219,9 @@ bool BoundShader::bindVBO(const std::string& vertexVar, GLBufferBase* buffer)
     glBindVertexArray(vao);
   }
   buffer->bind();
-  auto pos = vertexVars[vertexVar];
   vbos[pos] = buffer;
   glEnableVertexAttribArray(pos);
-  glVertexAttribPointer(pos, buffer->elementLength(), buffer->elementType(), GL_FALSE, buffer->elementSize(), 0);
+  glVertexAttribPointer(pos, buffer->elementLength(), buffer->elementType(), GL_FALSE, buffer->strideBytes(), 0);
 
   if (doRelease)
     glBindVertexArray(0);

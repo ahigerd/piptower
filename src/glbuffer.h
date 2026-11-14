@@ -3,6 +3,7 @@
 
 #include "geometry.h"
 #include "nanovg/nanovg.h"
+#include <span>
 #include <vector>
 #include <GLES3/gl3.h>
 
@@ -20,15 +21,12 @@ namespace GLBufferContainer {
   MAP_TYPE(GLfloat, GL_FLOAT);
   MAP_TYPE_VEC(Pip::PointF, GL_FLOAT, GLfloat, 2);
   MAP_TYPE_VEC(NVGcolor, GL_FLOAT, GLfloat, 4);
-  //MAP_TYPE_VEC(vector2D, GL_FLOAT, GLfloat, 2);
-  //MAP_TYPE_VEC(vector3D, GL_FLOAT, GLfloat, 3);
-  //MAP_TYPE_VEC(vector4D, GL_FLOAT, GLfloat, 4);
 #undef MAP_TYPE
 #undef MAP_TYPE_VEC
 
-  template <typename T>
-  struct Container : public std::vector<T> {
-    using Type = std::vector<T>;
+  template <typename T, typename VectorType = std::vector<T>>
+  struct Container : public VectorType {
+    using Type = VectorType;
 
     static void allocate(GLuint bufferType, const Type& data, int size)
     {
@@ -36,9 +34,9 @@ namespace GLBufferContainer {
     }
   };
 
-  template <>
-  struct Container<Pip::PointF> : public std::vector<Pip::PointF> {
-    using Type = std::vector<Pip::PointF>;
+  template <typename VectorType>
+  struct Container<Pip::PointF, VectorType> : public VectorType {
+    using Type = VectorType;
 
     static void allocate(GLuint bufferType, const Type& data, int size)
     {
@@ -53,9 +51,9 @@ namespace GLBufferContainer {
     }
   };
 
-  template <>
-  struct Container<NVGcolor> : public std::vector<NVGcolor> {
-    using Type = std::vector<NVGcolor>;
+  template <typename VectorType>
+  struct Container<NVGcolor, VectorType> : public VectorType {
+    using Type = VectorType;
 
     static void allocate(GLuint bufferType, const Type& data, int size)
     {
@@ -88,6 +86,8 @@ public:
   virtual int count() const = 0;
   virtual int elementSize() const = 0;
   virtual int elementLength() const = 0;
+  virtual int stride() const = 0;
+  virtual int strideBytes() const = 0;
   int elementType() const;
   int bufferSize() const;
 
@@ -116,13 +116,19 @@ public:
   using iterator = typename VectorType::iterator;
   using const_iterator = typename VectorType::const_iterator;
 
-  GLBuffer(const std::vector<T>& data = std::vector<T>(), BufferType type = Vertex)
+  GLBuffer(const std::vector<T>& data, BufferType type = Vertex)
   : GLBufferBase(type, dataType), m_data(data)
   {
     // initializers only
   }
 
-  explicit GLBuffer(BufferType type)
+  GLBuffer(std::vector<T>&& data, BufferType type = Vertex)
+  : GLBufferBase(type, dataType), m_data(data)
+  {
+    // initializers only
+  }
+
+  explicit GLBuffer(BufferType type = Vertex)
   : GLBufferBase(type, dataType)
   {
     // initializers only
@@ -136,6 +142,8 @@ public:
   int count() const override { return m_data.size(); }
   int elementSize() const override { return GLBufferContainer::Element<T>::Bytes; }
   int elementLength() const override { return GLBufferContainer::Element<T>::Length; }
+  int stride() const override { return 1; }
+  int strideBytes() const override { return elementSize(); }
 
   const VectorType& vector() const { return m_data; };
 
@@ -163,10 +171,19 @@ public:
     return m_data[pos];
   }
 
-  GLBuffer<T>& operator=(const std::vector<T>& other)
+  template <typename U>
+  GLBuffer<T>& operator=(const U& other)
   {
     m_dirty = true;
     m_data = other;
+    return *this;
+  }
+
+  template <typename U>
+  GLBuffer<T>& operator=(U&& other)
+  {
+    m_dirty = true;
+    m_data.swap(other);
     return *this;
   }
 
@@ -181,6 +198,82 @@ protected:
   void build() override
   {
     GLBufferContainer::Container<T>::allocate(m_bufferType, m_data, bufferSize());
+  }
+
+private:
+  VectorType m_data;
+};
+
+template <typename T, int STRIDE = 1, int dataType = GLBufferContainer::Element<T>::Type>
+class GLSpanBuffer : public GLBufferBase
+{
+public:
+  using ContainerType = GLBufferContainer::Container<T, std::span<T>>;
+  using VectorType = typename ContainerType::Type;
+  using iterator = typename VectorType::iterator;
+  using const_iterator = typename std::span<const T>::iterator;
+
+  GLSpanBuffer(const std::span<T>& data, BufferType type = Vertex)
+  : GLBufferBase(type, dataType), m_data(data)
+  {
+    // initializers only
+  }
+
+  GLSpanBuffer(std::span<T>&& data, BufferType type = Vertex)
+  : GLBufferBase(type, dataType), m_data(data)
+  {
+    // initializers only
+  }
+
+  explicit GLSpanBuffer(BufferType type = Vertex)
+  : GLBufferBase(type, dataType)
+  {
+    // initializers only
+  }
+
+  iterator begin() { return m_data.begin(); }
+  iterator end() { return m_data.end(); }
+  const_iterator begin() const { return m_data.begin(); }
+  const_iterator end() const { return m_data.end(); }
+
+  int count() const override { return m_data.size(); }
+  int elementSize() const override { return GLBufferContainer::Element<T>::Bytes; }
+  int elementLength() const override { return STRIDE * GLBufferContainer::Element<T>::Length; }
+  int stride() const override { return STRIDE; }
+  int strideBytes() const override { return STRIDE * elementSize(); }
+
+  const VectorType& vector() const { return m_data; };
+
+  T& operator[](int pos)
+  {
+    m_dirty = true;
+    return m_data[pos];
+  }
+
+  const T& operator[](int pos) const
+  {
+    return m_data[pos];
+  }
+
+  template <typename U>
+  GLSpanBuffer<T, STRIDE>& operator=(const U& other)
+  {
+    m_dirty = true;
+    m_data = other;
+    return *this;
+  }
+
+  GLSpanBuffer<T, STRIDE>& operator=(std::initializer_list<T> args)
+  {
+    m_dirty = true;
+    m_data = args;
+    return *this;
+  }
+
+protected:
+  void build() override
+  {
+    ContainerType::allocate(m_bufferType, m_data, bufferSize());
   }
 
 private:

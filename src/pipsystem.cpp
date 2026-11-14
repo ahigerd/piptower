@@ -9,7 +9,9 @@
 #include <GLES3/gl3.h>
 #include <algorithm>
 #include <iostream>
+#include "mesh.h"
 
+#define NANOVG_GLES3 1
 #include "nanovg/nanovg.h"
 #include "nanovg/nanovg_gl.h"
 
@@ -23,23 +25,16 @@ public:
   std::unique_ptr<BoundShader> shader;
   GLBuffer<Pip::PointF> vertices;
   GLBuffer<NVGcolor> colors;
-  GLuint vertex_array;
-  GLint a_pos, a_color;
+  Mesh mesh;
 
   HelloRenderer() : HUDElement({0, 0, 800, 600}), Renderer(this), MouseMoveListener(this)
   {
     GLShader* ramp = PIP->shader("ramp");
     shader = ramp->bind();
 
-    vertices.emplace_back(0.0, -0.9);
-    colors.emplace_back(nvgRGBA(255, 0, 0, 255));
-    vertices.emplace_back(0.9, 0.9);
-    colors.emplace_back(nvgRGBA(0, 255, 0, 255));
-    vertices.emplace_back(-0.9, 0.9);
-    colors.emplace_back(nvgRGBA(0, 0, 255, 255));
-
-    shader->bindVBO("pos", &vertices);
-    shader->bindVBO("color", &colors);
+    mesh.load("res/test.obj");
+    shader->bindVBO("pos", &mesh.vertices);
+    shader->bindVBO("color", &mesh.normals);
   }
 
   virtual void mouseMoveEvent(Pip::MouseEvent* event) override
@@ -53,9 +48,9 @@ public:
   void onRender() override
   {
     auto u = shader->use();
-    glUniform2f(shader->uniform("translate"), 0, 0);
-    glUniform2f(shader->uniform("scale"), 1, 1);
-    glDrawArrays(GL_TRIANGLES, 0, 3);
+    glUniform3f(shader->uniform("translate"), 0, 0, 0);
+    glUniform3f(shader->uniform("scale"), 1, 1, 1);
+    mesh.draw();
   }
 };
 
