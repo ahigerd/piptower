@@ -14,5 +14,4 @@ void main() {
   light = light * 0.4f + 0.6f;
 
   fragColor = vec4(light, light, light, 1.0f);
-  //fragColor = (vec4(light, light, light, 1.0f) + vec4(fragNorm, 1.0f)) * 0.5f;
 }

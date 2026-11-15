@@ -4,10 +4,10 @@
 #include <algorithm>
 #include <cmath>
 #include <iomanip>
-#include <ranges>
 #include <span>
 #include <sstream>
 #include <stdexcept>
+#include "stridespan.h"
 
 class SingularMatrixException : public std::domain_error
 {
@@ -126,14 +126,16 @@ public:
     return std::span<const float, H>(data[c], H);
   }
 
-  auto row(int r)
+  StrideSpan<float, H> row(int r)
   {
-    return std::span<float, W * H>(&data[0][0], W * H) | std::views::drop(r) | std::views::stride(H);
+    auto span = std::span<float>(&data[0][r], W * H - r);
+    return StrideSpan<float, H>(span);
   }
 
-  auto row(int r) const
+  StrideSpan<const float, H> row(int r) const
   {
-    return std::span<const float, W * H>(&data[0][0], W * H) | std::views::drop(r) | std::views::stride(H);
+    auto span = std::span<const float>(&data[0][r], W * H - r);
+    return StrideSpan<const float, H>(span);
   }
 
   Matrix<H, W> transposed() const

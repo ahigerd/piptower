@@ -20,6 +20,8 @@ endif
 	OBJ := wasm
 	# CXXFLAGS += -fsanitize=address
 	# LDFLAGS += -fsanitize=address
+	# Start by allocating 256MB of RAM
+	LDFLAGS += -sALLOW_MEMORY_GROWTH=1 -sINITIAL_MEMORY=268435456
 	LDFLAGS += -sSAFE_HEAP=1 -sASSERTIONS=2 -sSTACK_OVERFLOW_CHECK=2
 	LDFLAGS += -sMIN_WEBGL_VERSION=2 -sMAX_WEBGL_VERSION=2
 	LDFLAGS += -sMODULARIZE -sEXPORT_ES6 -sUSE_GLFW=3
@@ -53,15 +55,5 @@ $(OBJECTS): ../$(BUILDPATH)/%.$(OBJ): $(SRC)%.cpp $(SRC)Makefile
 	@mkdir -p $(dir $@)
 	@rm -f $@
 	$(foreach src, $(SOURCES), $(CXX) $(CXXFLAGS) -MT $(patsubst %.cpp, ../$(BUILDPATH)/%.o, $(src)) -MM -MF - $(src) >> $@;)
-
-ifeq ($(RUN_BEAR),)
-$(OBJECTS): | ../compile_commands.json
-
-../piptower ../piptower_d ../wasm/piptower.html: ../compile_commands.json
-
-../compile_commands.json: $(SOURCES) $(HEADERS) $(SRC)Makefile
-	@-rm -f .compile_commands.json.*
-	-$(MAKE) -C .. -B -n $(BEAR_TARGET) RUN_BEAR=1 | bear parse-sh -o $@
-endif
 
 -include ../$(BUILDPATH)/Makefile.d

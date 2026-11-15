@@ -11,6 +11,7 @@
 #include <iostream>
 #include "mesh.h"
 #include "transform.h"
+#include <cmath>
 
 #define NANOVG_GLES3 1
 #include "nanovg/nanovg.h"
@@ -46,7 +47,7 @@ public:
     teapot.position.y() = -3;
     teapot.position.z() = -5;
 
-    std::cerr << camera.matrix() << std::endl;
+    auto u = shader->use();
   }
 
   virtual void mouseMoveEvent(Pip::MouseEvent* event) override
@@ -64,6 +65,9 @@ public:
     glUniform3f(shader->uniform("translate"), 1, -3, -5);
     glUniform3f(shader->uniform("scale"), 1, 1, 1);
     teapot.eulerAngles.y() += .01;
+    static float time = 0.0f;
+    time += .1f;
+    teapot.scale.x() = std::sin(time) + 1.0f;
     glUniformMatrix4fv(shader->uniform("model"), 1, GL_FALSE, teapot.matrix());
     glUniformMatrix3fv(shader->uniform("normMtx"), 1, GL_FALSE, teapot.normalMatrix());
     glUniformMatrix4fv(shader->uniform("world"), 1, GL_FALSE, camera.matrix());

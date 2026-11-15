@@ -83,3 +83,17 @@ TEST(Scaling)
   expect(approxEqual(scale.inverted(), inv));
   expect(approxEqual(m * scale * inv, m));
 }
+
+TEST(MatrixRow)
+{
+  Matrix3 m({
+    { 1, 2, 3 },
+    { 4, 5, 6 },
+    { 7, 8, 9 },
+  });
+
+  auto row = m.row(1);
+  expect(row[0] == 2);
+  expect(row[1] == 5);
+  expect(row[2] == 8);
+}

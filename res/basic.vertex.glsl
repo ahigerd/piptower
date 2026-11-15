@@ -20,13 +20,7 @@ out vec3 fragNorm;
 void main() {
   vec4 world = model * vec4(pos, 1.0);
   fragPos = world.xyz;
-  //fragNorm = normalize(mat3(model) * norm);
-  //fragPos = pos * scale + translate;
-  // fragNorm = normalize(normMtx * vec4(norm, 1.0)).xyz;
   fragNorm = normalize(normMtx * norm);
   //fragUV = uv;
-  //gl_Position = proj * view * world;
-  //gl_Position = vec4(pos * scale + translate, 1.0f);
-  //gl_Position = proj * vec4(pos * scale + translate, 1.0f);
   gl_Position = proj * world;
 }
