@@ -111,6 +111,11 @@ public:
     return result;
   }
 
+  Matrix<W, H> operator*=(const Matrix<W, H>& rhs) requires (H == W)
+  {
+    return *this = *this * rhs;
+  }
+
   std::span<float, H> column(int c)
   {
     return std::span<float, H>(data[c], H);
@@ -158,10 +163,20 @@ public:
 
   float data[W][H] = { { 0 } };
 
+  inline float& x() requires (W == 1)          { return data[0][0]; }
+  inline float& y() requires (W == 1 && H > 1) { return data[0][1]; }
+  inline float& z() requires (W == 1 && H > 2) { return data[0][2]; }
+  inline float& w() requires (W == 1 && H > 3) { return data[0][3]; }
+
+  inline float x() const requires (W == 1)          { return data[0][0]; }
+  inline float y() const requires (W == 1 && H > 1) { return data[0][1]; }
+  inline float z() const requires (W == 1 && H > 2) { return data[0][2]; }
+  inline float w() const requires (W == 1 && H > 3) { return data[0][3]; }
+
   std::string toString() const
   {
     std::ostringstream ss;
-    for (int i = 0; i < W; i++) {
+    for (int i = 0; i < H; i++) {
       auto r = row(i);
       if (i == 0)
         ss << "[[";
@@ -189,7 +204,6 @@ std::ostream& operator<<(std::ostream& os, const Matrix<W, H>& mat)
   return os << mat.toString();
 }
 
-
 extern template class Matrix<1, 1>;
 extern template class Matrix<1, 2>;
 extern template class Matrix<1, 3>;
@@ -214,6 +228,7 @@ public:
   static Matrix4 translation(float x, float y, float z);
   static Matrix4 scaling(float x, float y, float z);
   inline static Matrix4 scaling(float f) { return scaling(f, f, f); }
+  static Matrix4 perspective(float width, float height, float near, float far);
 
   template <int W>
   static Matrix<W, W> identity()
@@ -225,8 +240,15 @@ public:
   }
   inline static Matrix4 identity() { return identity<4>(); }
 
+  Transform() = default;
+  Transform(const Vector3& pos, const Vector3& rot = Vector3());
 
-  Transform();
+  Vector3 position;
+  Vector3 eulerAngles;
+  Vector3 scale = Vector3({{1, 1, 1}});
+
+  Matrix4 matrix() const;
+  Matrix3 normalMatrix() const;
 };
 
 // Invert using Gauss-Jordan elimination with partial pivoting

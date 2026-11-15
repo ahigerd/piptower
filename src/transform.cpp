@@ -71,6 +71,44 @@ Matrix4 Transform::scaling(float x, float y, float z)
   });
 }
 
-Transform::Transform()
+Matrix4 Transform::perspective(float width, float height, float near, float far)
 {
+  float near2 = near * 2.f;
+  float depth = far - near;
+
+  return Matrix4({
+    { near2 / width, 0, 0, 0 },
+    { 0, near2 / height, 0, 0 },
+    { 0, 0, -(far + near) / depth, -1 },
+    { 0, 0, -near2 * far / depth, 0 },
+  });
+}
+
+Transform::Transform(const Vector3& pos, const Vector3& rot)
+: position(pos), eulerAngles(rot)
+{
+  // initializers only
+}
+
+Matrix4 Transform::matrix() const
+{
+  Matrix4 result = translation(position.x(), position.y(), position.z());
+  if (eulerAngles.x())
+    result *= xRotation(eulerAngles.x());
+  if (eulerAngles.y())
+    result *= yRotation(eulerAngles.y());
+  if (eulerAngles.z())
+    result *= zRotation(eulerAngles.z());
+  return result * scaling(scale.x(), scale.y(), scale.z());
+}
+
+Matrix3 Transform::normalMatrix() const
+{
+  Matrix4 mat = matrix();
+  mat.invert();
+  return Matrix3({
+    { mat[0][0], mat[1][0], mat[2][0] },
+    { mat[0][1], mat[1][1], mat[2][1] },
+    { mat[0][2], mat[1][2], mat[2][2] },
+  });
 }

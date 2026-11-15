@@ -10,6 +10,7 @@
 #include <algorithm>
 #include <iostream>
 #include "mesh.h"
+#include "transform.h"
 
 #define NANOVG_GLES3 1
 #include "nanovg/nanovg.h"
@@ -27,6 +28,9 @@ public:
   GLBuffer<NVGcolor> colors;
   Mesh mesh;
   Pip::PointF mousePos;
+  Transform teapot;
+  Transform camera;
+  Matrix4 projMatrix;
 
   HelloRenderer() : HUDElement({0, 0, 800, 600}), Renderer(this), MouseMoveListener(this)
   {
@@ -36,6 +40,13 @@ public:
     mesh.load("res/teapot.obj");
     shader->bindVBO("pos", &mesh.vertices);
     shader->bindVBO("norm", &mesh.normals);
+
+    projMatrix = Transform::perspective(2, 2, 1, 10);
+    teapot.position.x() = 1;
+    teapot.position.y() = -3;
+    teapot.position.z() = -5;
+
+    std::cerr << camera.matrix() << std::endl;
   }
 
   virtual void mouseMoveEvent(Pip::MouseEvent* event) override
@@ -50,29 +61,14 @@ public:
   void onRender() override
   {
     auto u = shader->use();
-    glUniform3f(shader->uniform("translate"), 0, -.5, 0);
-    glUniform3f(shader->uniform("scale"), .2, .2, .1);
-    /*
-    static float modelMatrix[3][3] = {
-      { 1.f, 0.f, 0.f },
-      { 0.f, 1.f, 0.f },
-      { 0.f, 0.f, 1.f },
-    };
-    static float viewMatrix[3][3] = {
-      { 1.f, 0.f, 0.f },
-      { 0.f, 1.f, 0.f },
-      { 0.f, 0.f, 1.f },
-    };
-    static float projMatrix[3][3] = {
-      { 1.f, 0.f, 0.f },
-      { 0.f, 1.f, 0.f },
-      { 0.f, 0.f, 1.f },
-    };
-    glUniformMatrix3fv(shader->uniform("model"), 1, GL_FALSE, reinterpret_cast<GLfloat*>(modelMatrix));
-    glUniformMatrix3fv(shader->uniform("view"), 1, GL_FALSE, reinterpret_cast<GLfloat*>(viewMatrix));
-    glUniformMatrix3fv(shader->uniform("proj"), 1, GL_FALSE, reinterpret_cast<GLfloat*>(projMatrix));
-    */
-    glUniform3f(shader->uniform("lightDir"), (mousePos.x - 400) / 400.0f, (300 - mousePos.y) / 300.0f, 0.f);
+    glUniform3f(shader->uniform("translate"), 1, -3, -5);
+    glUniform3f(shader->uniform("scale"), 1, 1, 1);
+    teapot.eulerAngles.y() += .01;
+    glUniformMatrix4fv(shader->uniform("model"), 1, GL_FALSE, teapot.matrix());
+    glUniformMatrix3fv(shader->uniform("normMtx"), 1, GL_FALSE, teapot.normalMatrix());
+    glUniformMatrix4fv(shader->uniform("world"), 1, GL_FALSE, camera.matrix());
+    glUniformMatrix4fv(shader->uniform("proj"), 1, GL_FALSE, projMatrix);
+    glUniform3f(shader->uniform("lightDir"), (mousePos.x - 400) / 400.0f, (300 - mousePos.y) / 300.0f, 1.f);
     mesh.draw();
   }
 };
@@ -230,8 +226,11 @@ void PipSystem::processEvents()
   glfwGetFramebufferSize(window, &viewWidth, &viewHeight);
 
   glViewport(0, 0, viewWidth, viewHeight);
+  glEnable(GL_CULL_FACE);
+  glEnable(GL_DEPTH_TEST);
+  glDepthFunc(GL_LESS);
   glClearColor(0, 0, 0, 1);
-  glClear(GL_COLOR_BUFFER_BIT);
+  glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
   for (Renderer* renderer : renderers) {
     renderer->render();

@@ -7,7 +7,6 @@ ifeq ($(DEBUG),)
 else
 	CXXFLAGS += -Og -g
 endif
-BEAR_TARGET := piptower_tests
 LDFLAGS =
 
 ifneq ($(EMSCRIPTEN),)
@@ -33,6 +32,7 @@ ifeq ($(TEST_BUILD),)
 	SRC :=
 else
 	SRC := ../src/
+	BEAR_TARGET := piptower_tests
 endif
 
 HEADERS := $(wildcard $(SRC)*.h $(SRC)*/*.h)
