@@ -12,6 +12,8 @@ using MeshShape = tinyobj::basic_shape_t<>;
 using Material = tinyobj::material_t;
 }
 
+class BoundShader;
+
 class Mesh
 {
 public:
@@ -23,20 +25,14 @@ public:
   Mesh& operator=(Mesh&&) = default;
 
   bool load(const std::string& path);
-  // must already have set up the VAO
-  void draw();
-
-  GLSpanBuffer<GLfloat, 3> vertices;
-  GLSpanBuffer<GLfloat, 3> normals;
+  void draw(BoundShader* shader, const std::string& vertexAttr, const std::string& normAttr = std::string());
 
 private:
-  Pip::MeshAttrib attrib;
-  std::vector<Pip::MeshShape> shapes;
   std::vector<Pip::Material> mats;
 
   struct MeshBuffers {
-    GLBuffer<GLuint> vertexIndexes;
-    GLBuffer<GLuint> normalIndexes;
+    GLBuffer<Vector3> vertices;
+    GLBuffer<Vector3> normals;
   };
   std::vector<MeshBuffers> meshes;
 };

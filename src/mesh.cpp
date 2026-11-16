@@ -1,4 +1,5 @@
 #include "mesh.h"
+#include "glshader.h"
 #include <iostream>
 
 Mesh::Mesh()
@@ -11,6 +12,8 @@ bool Mesh::load(const std::string& path)
   config.triangulate = true;
   config.num_threads = -1;
 
+  Pip::MeshAttrib attrib;
+  std::vector<Pip::MeshShape> shapes;
   std::string warn, err;
   bool ok = tinyobj::LoadObjOpt(&attrib, &shapes, &mats, &warn, &err, path.c_str(), "res/", config);
 
@@ -22,33 +25,33 @@ bool Mesh::load(const std::string& path)
     return false;
   }
 
-  vertices = std::span(attrib.vertices.begin(), attrib.vertices.end());
-  normals = std::span(attrib.normals.begin(), attrib.normals.end());
-
+  // TODO: rewrite to use an element array
   int offset = 0;
+  const auto& vs = attrib.vertices;
+  const auto& ns = attrib.normals;
   for (const auto& shape : shapes) {
-    GLBuffer<GLuint> vertices(GLBufferBase::Element);
-    GLBuffer<GLuint> normals(GLBufferBase::Element);
-    int numFaces = shape.mesh.num_face_vertices.size();
-    for (int f = 0; f < numFaces; f++) {
-      int numIdx = shape.mesh.indices.size();
-      for (int i = 0; i < numIdx; i++) {
-        vertices.emplace_back(shape.mesh.indices[i].vertex_index);
-        normals.emplace_back(shape.mesh.indices[i].normal_index);
+    MeshBuffers mesh;
+    for (const auto& idx : shape.mesh.indices) {
+      int base = 3 * idx.vertex_index;
+      mesh.vertices.emplace_back(Vector3({{ vs[base], vs[base + 1], vs[base + 2] }}));
+
+      if (idx.normal_index >= 0) {
+        base = 3 * idx.normal_index;
+        mesh.normals.emplace_back(Vector3({{ ns[base], ns[base + 1], ns[base + 2] }}));
       }
     }
-    meshes.push_back(MeshBuffers());
-    meshes.back().vertexIndexes = std::move(vertices);
-    meshes.back().normalIndexes = std::move(normals);
+    meshes.push_back(std::move(mesh));
   }
 
   return true;
 }
 
-void Mesh::draw()
+void Mesh::draw(BoundShader* shader, const std::string& vertexAttr, const std::string& normAttr)
 {
   for (auto& mesh : meshes) {
-    mesh.vertexIndexes.bind();
-    glDrawElements(GL_TRIANGLES, mesh.vertexIndexes.count(), GL_UNSIGNED_INT, 0);
+    shader->bindVBO(vertexAttr, &mesh.vertices);
+    if (!normAttr.empty())
+      shader->bindVBO(normAttr, &mesh.normals);
+    glDrawArrays(GL_TRIANGLES, 0, mesh.vertices.count());
   }
 }

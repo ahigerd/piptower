@@ -38,9 +38,7 @@ public:
     GLShader* ramp = PIP->shader("basic");
     shader = ramp->bind();
 
-    mesh.load("res/teapot.obj");
-    shader->bindVBO("pos", &mesh.vertices);
-    shader->bindVBO("norm", &mesh.normals);
+    mesh.load("res/die.obj");
 
     projMatrix = Transform::perspective(2, 2, 1, 100);
     teapot.position.x() = 0;
@@ -70,7 +68,7 @@ public:
 
     static Vector4 rotationStep = Transform::fromAxisAngle(Pip::vRight, 0.01f);
     teapot.orientation = teapot.orientation * rotationStep;
-    teapot.scale.x() = std::sin(time) + 1.0f;
+    //teapot.scale.x() = std::sin(time) + 1.0f;
 
     camera.position.x() = std::sin(time) * 10.f;
     camera.position.z() = std::cos(time) * 10.f;
@@ -80,7 +78,7 @@ public:
     glUniformMatrix4fv(shader->uniform("view"), 1, GL_FALSE, camera.matrix().inverted());
     glUniformMatrix4fv(shader->uniform("proj"), 1, GL_FALSE, projMatrix);
     glUniform3f(shader->uniform("lightDir"), (mousePos.x - 400) / 400.0f, (300 - mousePos.y) / 300.0f, 1.f);
-    mesh.draw();
+    mesh.draw(shader.get(), "pos", "norm");
   }
 };
 

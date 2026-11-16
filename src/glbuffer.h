@@ -2,6 +2,7 @@
 #define PIP_GLBUFFER_H
 
 #include "geometry.h"
+#include "matrix.h"
 #include "nanovg/nanovg.h"
 #include <span>
 #include <vector>
@@ -20,6 +21,9 @@ namespace GLBufferContainer {
   MAP_TYPE(GLuint, GL_UNSIGNED_INT);
   MAP_TYPE(GLfloat, GL_FLOAT);
   MAP_TYPE_VEC(Pip::PointF, GL_FLOAT, GLfloat, 2);
+  MAP_TYPE_VEC(Vector2, GL_FLOAT, GLfloat, 2);
+  MAP_TYPE_VEC(Vector3, GL_FLOAT, GLfloat, 3);
+  MAP_TYPE_VEC(Vector4, GL_FLOAT, GLfloat, 4);
   MAP_TYPE_VEC(NVGcolor, GL_FLOAT, GLfloat, 4);
 #undef MAP_TYPE
 #undef MAP_TYPE_VEC
