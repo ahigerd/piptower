@@ -1,19 +1,54 @@
 #include "transform.h"
 #include <cmath>
 
-template class Matrix<1, 1>;
-template class Matrix<1, 2>;
-template class Matrix<1, 3>;
-template class Matrix<1, 4>;
-template class Matrix<2, 2>;
-template class Matrix<3, 3>;
-template class Matrix<4, 4>;
-
-SingularMatrixException::SingularMatrixException()
-: std::domain_error("non-invertible matrix")
+Vector4 Transform::fromToRotation(const Vector3& from, const Vector3& to, const Vector3& lockAxis)
 {
-  // initializers only
+  float d = from.dot(to);
+  if (d >= 0.999999f)
+    return Vector4({{ 0.f, 0.f, 0.f, 1.f }});
+  if (d <= -0.999999f)
+    return Vector4({{ lockAxis.x(), lockAxis.y(), lockAxis.z(), 0.f }});
+  Vector3 axis = from.cross(to);
+  float s = std::sqrt((1 + d) * 2);
+  float sInv = 1.f / s;
+  return Vector4({{axis.x() * sInv, axis.y() * sInv, axis.z() * sInv, s * .5f}});
 }
+
+Vector4 Transform::fromAxisAngle(const Vector3& axis, float radians)
+{
+  float halfAngle = radians * 0.5f;
+  float s = std::sin(halfAngle);
+  Vector3 norm = axis.normalized();
+  auto [x, y, z] = norm;
+  float w = std::cos(halfAngle);
+
+  return Vector4({{ x * s, y * s, z * s, w }});
+}
+
+Vector4 Transform::slerp(float t, const Vector4& _from, const Vector4& _to)
+{
+  Vector4 from = _from.normalized();
+  Vector4 to = _to.normalized();
+
+  float cosTheta = from.dot(to);
+
+  if (cosTheta < 0) {
+    to *= -1;
+    cosTheta = -cosTheta;
+  }
+
+  if (cosTheta > 0.9995f) {
+    return (from + (to - from) * t).normalized();
+  }
+
+  float theta = std::acos(std::clamp(cosTheta, -1.f, 1.f));
+  float sinTheta = std::sin(theta);
+
+  from *= std::sin((1 - t) * theta) / sinTheta;
+  to *= std::sin(t * theta) / sinTheta;
+  return (from * to).normalized();
+}
+
 
 Matrix4 Transform::xRotation(float theta)
 {
@@ -84,22 +119,112 @@ Matrix4 Transform::perspective(float width, float height, float near, float far)
   });
 }
 
-Transform::Transform(const Vector3& pos, const Vector3& rot)
-: position(pos), eulerAngles(rot)
+Transform::Transform()
+: orientation(Vector4::identity())
 {
   // initializers only
 }
 
+Transform::Transform(const Vector3& pos, const Vector4& orientation)
+: position(pos), orientation(orientation)
+{
+  // initializers only
+}
+
+Vector3 Transform::forward() const
+{
+  return Pip::vForward.rotated(orientation);
+}
+
+Vector3 Transform::right() const
+{
+  return Pip::vRight.rotated(orientation);
+}
+
+Vector3 Transform::up() const
+{
+  return Pip::vUp.rotated(orientation);
+}
+
+float Transform::pitch() const
+{
+  auto [x, y, z, w] = orientation;
+
+  float s = 2.0f * (w * x - y * z);
+  if (s >= 1.f)
+    return M_PI * .5f;
+  else if (s <= -1.f)
+    return M_PI * -.5f;
+  else
+    return std::asin(s);
+}
+
+float Transform::yaw() const
+{
+  auto [x, y, z, w] = orientation;
+
+  return std::atan2(
+    2.0f * (w * y + x * z),
+    1.0f - 2.0f * (x * x + y * y)
+  );
+}
+
+float Transform::roll() const
+{
+  auto [x, y, z, w] = orientation;
+
+  return std::atan2(
+    2.0f * (w * z + x * y),
+    1.0f - 2.0f * (x * x + z * z)
+  );
+}
+
+void Transform::setEulerAngles(float pitch, float yaw, float roll)
+{
+  float cp = std::cos(pitch * 0.5f);
+  float sp = std::sin(pitch * 0.5f);
+  float cy = std::cos(yaw * 0.5f);
+  float sy = std::sin(yaw * 0.5f);
+  float cr = std::cos(roll * 0.5f);
+  float sr = std::sin(roll * 0.5f);
+
+  orientation = Vector4({{
+    cy * sp * cr + sy * cp * sr,
+    sy * cp * cr - cy * sp * sr,
+    cy * cp * sr - sy * sp * cr,
+    cy * cp * cr + sy * sp * sr
+  }});
+}
+
+
 Matrix4 Transform::matrix() const
 {
-  Matrix4 result = translation(position.x(), position.y(), position.z());
-  if (eulerAngles.x())
-    result *= xRotation(eulerAngles.x());
-  if (eulerAngles.y())
-    result *= yRotation(eulerAngles.y());
-  if (eulerAngles.z())
-    result *= zRotation(eulerAngles.z());
-  return result * scaling(scale.x(), scale.y(), scale.z());
+  auto [x, y, z, w] = orientation;
+  float xx2 = x * x * 2, yy2 = y * y * 2, zz2 = z * z * 2;
+  float xy2 = x * y * 2, xz2 = x * z * 2, yz2 = y * z * 2;
+  float wx2 = w * x * 2, wy2 = w * y * 2, wz2 = w * z * 2;
+
+  auto [sx, sy, sz] = scale;
+  auto [px, py, pz] = position;
+
+  float m00 = (1 - (yy2 + zz2)) * sx;
+  float m01 = (xy2 + wz2) * sx;
+  float m02 = (xz2 - wy2) * sx;
+
+  float m10 = (xy2 - wz2) * sy;
+  float m11 = (1 - (xx2 + zz2)) * sy;
+  float m12 = (yz2 + wx2) * sy;
+
+  float m20 = (xz2 + wy2) * sz;
+  float m21 = (yz2 - wx2) * sz;
+  float m22 = (1 - (xx2 + yy2)) * sz;
+
+  return Matrix4({
+    { m00, m01, m02, 0 },
+    { m10, m11, m12, 0 },
+    { m20, m21, m22, 0 },
+    { px,  py,  pz,  1 },
+  });
 }
 
 Matrix3 Transform::normalMatrix() const
@@ -111,4 +236,17 @@ Matrix3 Transform::normalMatrix() const
     { mat[0][1], mat[1][1], mat[2][1] },
     { mat[0][2], mat[1][2], mat[2][2] },
   });
+}
+
+void Transform::lookAt(const Vector3& target, const Vector3& _up)
+{
+  Vector3 forward = target - position;
+  forward.normalize();
+  Vector3 right = forward.cross(_up);
+  right.normalize();
+  Vector3 up = right.cross(forward);
+
+  Vector4 rot = fromToRotation(Pip::vForward, forward, _up);
+  orientation = fromToRotation(Pip::vUp.rotated(rot), up, forward) * rot;
+  orientation.normalize();
 }

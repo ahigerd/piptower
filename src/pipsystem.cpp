@@ -42,18 +42,18 @@ public:
     shader->bindVBO("pos", &mesh.vertices);
     shader->bindVBO("norm", &mesh.normals);
 
-    projMatrix = Transform::perspective(2, 2, 1, 10);
-    teapot.position.x() = 1;
-    teapot.position.y() = -3;
-    teapot.position.z() = -5;
+    projMatrix = Transform::perspective(2, 2, 1, 100);
+    teapot.position.x() = 0;
+    teapot.position.y() = 0;
+    teapot.position.z() = 0;
+
+    camera.position.y() = 10;
 
     auto u = shader->use();
   }
 
   virtual void mouseMoveEvent(Pip::MouseEvent* event) override
   {
-    // vertices[2].x = event->pos.x / 400 - 1;
-    // vertices[2].y = 1 - event->pos.y / 300;
     mousePos = event->pos;
   }
 
@@ -62,15 +62,22 @@ public:
   void onRender() override
   {
     auto u = shader->use();
-    glUniform3f(shader->uniform("translate"), 1, -3, -5);
-    glUniform3f(shader->uniform("scale"), 1, 1, 1);
-    teapot.eulerAngles.y() += .01;
     static float time = 0.0f;
-    time += .1f;
+    time += .01f;
+    if (time >= M_PI * 2) {
+      time -= M_PI * 2;
+    }
+
+    static Vector4 rotationStep = Transform::fromAxisAngle(Pip::vRight, 0.01f);
+    teapot.orientation = teapot.orientation * rotationStep;
     teapot.scale.x() = std::sin(time) + 1.0f;
+
+    camera.position.x() = std::sin(time) * 10.f;
+    camera.position.z() = std::cos(time) * 10.f;
+    camera.lookAt(teapot);
     glUniformMatrix4fv(shader->uniform("model"), 1, GL_FALSE, teapot.matrix());
     glUniformMatrix3fv(shader->uniform("normMtx"), 1, GL_FALSE, teapot.normalMatrix());
-    glUniformMatrix4fv(shader->uniform("world"), 1, GL_FALSE, camera.matrix());
+    glUniformMatrix4fv(shader->uniform("view"), 1, GL_FALSE, camera.matrix().inverted());
     glUniformMatrix4fv(shader->uniform("proj"), 1, GL_FALSE, projMatrix);
     glUniform3f(shader->uniform("lightDir"), (mousePos.x - 400) / 400.0f, (300 - mousePos.y) / 300.0f, 1.f);
     mesh.draw();
