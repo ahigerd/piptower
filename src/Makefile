@@ -1,7 +1,7 @@
 BUILDPATH ?= .build
 OBJ ?= o
 
-CXXFLAGS = -std=c++23 -pthread
+CXXFLAGS = -std=c++23
 ifeq ($(DEBUG),)
 	CXXFLAGS += -O2
 else
@@ -25,9 +25,9 @@ endif
 	LDFLAGS += -sSAFE_HEAP=1 -sASSERTIONS=2 -sSTACK_OVERFLOW_CHECK=2
 	LDFLAGS += -sMIN_WEBGL_VERSION=2 -sMAX_WEBGL_VERSION=2
 	LDFLAGS += -sMODULARIZE -sEXPORT_ES6 -sUSE_GLFW=3
-	LDFLAGS += -pthread -sGROWABLE_ARRAYBUFFERS=0 -sPTHREAD_POOL_SIZE=2
+	# LDFLAGS += -pthread -sGROWABLE_ARRAYBUFFERS=0 -sPTHREAD_POOL_SIZE=2
 else
-	CXXFLAGS += -DNANOVG_GLES3 $(shell pkg-config --cflags glfw3 glesv2)
+	CXXFLAGS += -DNANOVG_GLES3 $(shell pkg-config --cflags glfw3 glesv2) -pthread
 	LDFLAGS += $(shell pkg-config --libs glfw3 glesv2)
 endif
 

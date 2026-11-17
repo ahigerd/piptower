@@ -1,6 +1,7 @@
 #ifndef PIP_PIPSYSTEM_H
 #define PIP_PIPSYSTEM_H
 
+#include <chrono>
 #include <string>
 #include <vector>
 #include "geometry.h"
@@ -56,6 +57,7 @@ private:
   void processEvents();
   void onError(int error, const std::string& desc);
 
+  std::chrono::time_point<std::chrono::steady_clock> frameTimer;
   std::vector<Entity*> entities;
   std::vector<Renderer*> renderers;
   std::vector<HUDElement*> huds;
