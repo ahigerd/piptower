@@ -3,8 +3,8 @@
 #include "nanovg/nanovg.h"
 #include <algorithm>
 
-HUDElement::HUDElement(const Pip::RectF& rect, HUDElement* parent)
-: bounds(rect), ctx(nullptr), m_parent(parent)
+HUDElement::HUDElement(Entity* entity, const Pip::RectF& rect, HUDElement* parent)
+: Component(entity), bounds(rect), ctx(nullptr), m_parent(parent)
 {
   if (parent)
     parent->add(this);

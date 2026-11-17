@@ -4,7 +4,6 @@
 #include "geometry.h"
 #include "matrix.h"
 #include "nanovg/nanovg.h"
-#include <span>
 #include <vector>
 #include <GLES3/gl3.h>
 
@@ -85,7 +84,12 @@ public:
   };
 
   GLBufferBase(BufferType bufferType, GLuint dataType);
-  ~GLBufferBase();
+  GLBufferBase(const GLBufferBase&) = delete;
+  GLBufferBase(GLBufferBase&&) noexcept;
+  virtual ~GLBufferBase();
+
+  GLBufferBase& operator=(const GLBufferBase&) = delete;
+  GLBufferBase& operator=(GLBufferBase&&) noexcept;
 
   virtual int count() const = 0;
   virtual int elementSize() const = 0;
@@ -127,7 +131,7 @@ public:
   }
 
   GLBuffer(std::vector<T>&& data, BufferType type = Vertex)
-  : GLBufferBase(type, dataType), m_data(data)
+  : GLBufferBase(type, dataType), m_data(std::move(data))
   {
     // initializers only
   }
@@ -137,6 +141,8 @@ public:
   {
     // initializers only
   }
+
+  GLBuffer(GLBuffer&&) noexcept = default;
 
   iterator begin() { return m_data.begin(); }
   iterator end() { return m_data.end(); }
@@ -175,23 +181,24 @@ public:
     return m_data[pos];
   }
 
+  GLBuffer<T, dataType>& operator=(GLBuffer<T, dataType>&&) noexcept = default;
+
   template <typename U>
-  GLBuffer<T>& operator=(const U& other)
+  GLBuffer<T, dataType>& operator=(const U& other)
   {
     m_dirty = true;
     m_data = other;
     return *this;
   }
 
-  template <typename U>
-  GLBuffer<T>& operator=(U&& other)
+  GLBuffer<T, dataType>& operator=(VectorType&& other)
   {
     m_dirty = true;
-    m_data.swap(other);
+    m_data = std::move(other);
     return *this;
   }
 
-  GLBuffer<T>& operator=(std::initializer_list<T> args)
+  GLBuffer<T, dataType>& operator=(std::initializer_list<T> args)
   {
     m_dirty = true;
     m_data = args;
@@ -202,82 +209,6 @@ protected:
   void build() override
   {
     GLBufferContainer::Container<T>::allocate(m_bufferType, m_data, bufferSize());
-  }
-
-private:
-  VectorType m_data;
-};
-
-template <typename T, int STRIDE = 1, int dataType = GLBufferContainer::Element<T>::Type>
-class GLSpanBuffer : public GLBufferBase
-{
-public:
-  using ContainerType = GLBufferContainer::Container<T, std::span<T>>;
-  using VectorType = typename ContainerType::Type;
-  using iterator = typename VectorType::iterator;
-  using const_iterator = typename std::span<const T>::iterator;
-
-  GLSpanBuffer(const std::span<T>& data, BufferType type = Vertex)
-  : GLBufferBase(type, dataType), m_data(data)
-  {
-    // initializers only
-  }
-
-  GLSpanBuffer(std::span<T>&& data, BufferType type = Vertex)
-  : GLBufferBase(type, dataType), m_data(data)
-  {
-    // initializers only
-  }
-
-  explicit GLSpanBuffer(BufferType type = Vertex)
-  : GLBufferBase(type, dataType)
-  {
-    // initializers only
-  }
-
-  iterator begin() { return m_data.begin(); }
-  iterator end() { return m_data.end(); }
-  const_iterator begin() const { return m_data.begin(); }
-  const_iterator end() const { return m_data.end(); }
-
-  int count() const override { return m_data.size(); }
-  int elementSize() const override { return GLBufferContainer::Element<T>::Bytes; }
-  int elementLength() const override { return STRIDE * GLBufferContainer::Element<T>::Length; }
-  int stride() const override { return STRIDE; }
-  int strideBytes() const override { return STRIDE * elementSize(); }
-
-  const VectorType& vector() const { return m_data; };
-
-  T& operator[](int pos)
-  {
-    m_dirty = true;
-    return m_data[pos];
-  }
-
-  const T& operator[](int pos) const
-  {
-    return m_data[pos];
-  }
-
-  template <typename U>
-  GLSpanBuffer<T, STRIDE>& operator=(const U& other)
-  {
-    m_dirty = true;
-    m_data = other;
-    return *this;
-  }
-
-  GLSpanBuffer<T, STRIDE>& operator=(std::initializer_list<T> args)
-  {
-    m_dirty = true;
-    m_data = args;
-    return *this;
-  }
-
-protected:
-  void build() override
-  {
-    ContainerType::allocate(m_bufferType, m_data, bufferSize());
   }
 
 private:

@@ -1,13 +1,39 @@
 #include "mesh.h"
 #include "glshader.h"
 #include <iostream>
+#include <map>
+#include <memory>
+
+static std::map<std::string, std::unique_ptr<Mesh>> meshCache;
+
+Mesh* Mesh::loadCached(const std::string& path)
+{
+  auto iter = meshCache.find(path);
+  if (iter != meshCache.end())
+    return iter->second.get();
+
+  auto mesh = std::make_unique<Mesh>();
+  mesh->load(path);
+
+  Mesh* result = mesh.get();
+  meshCache[path] = std::move(mesh);
+  return result;
+}
 
 Mesh::Mesh()
 {
 }
 
+Mesh::operator bool() const
+{
+  return !meshes.empty();
+}
+
 bool Mesh::load(const std::string& path)
 {
+  meshes.clear();
+  mats.clear();
+
   tinyobj::OptLoadConfig config;
   config.triangulate = true;
   config.num_threads = -1;

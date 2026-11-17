@@ -17,8 +17,7 @@ test: piptower_tests
 wasm:
 	@mkdir -p .build_wasm
 	@mkdir -p wasm
-	$(MAKE) -C src BUILDPATH=.build_wasm EMSCRIPTEN=1 ../compile_commands.json
-	$(MAKE) -C src BUILDPATH=.build_wasm EMSCRIPTEN=1 ../wasm/piptower.html
+	EMCC_TEMP_DIR=$(CURDIR)/.build_wasm $(MAKE) -C src BUILDPATH=.build_wasm EMSCRIPTEN=1 ../wasm/piptower.html
 
 clean:
 	rm -rf .build .build_debug .build_tests .build_wasm piptower piptower_d piptower_tests wasm

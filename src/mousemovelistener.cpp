@@ -7,7 +7,7 @@ int listenerCount = 0;
 }
 
 MouseMoveListener::MouseMoveListener(HUDElement* element)
-: Component(element), element(element), m_containsMouse(false)
+: Component(element->entity), element(element), m_containsMouse(false)
 {
   if (listenerCount == 0)
     PIP->enableMouseTracking();

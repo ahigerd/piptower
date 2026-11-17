@@ -1,21 +1,21 @@
 #ifndef PIP_PIPSYSTEM_H
 #define PIP_PIPSYSTEM_H
 
-#include <map>
-#include <memory>
 #include <string>
 #include <vector>
 #include "geometry.h"
+#include "transform.h"
 
 namespace Pip {
 class Event;
 }
 
+class BoundShader;
+class Entity;
 class GLFWwindow;
-class GLShader;
 class HUDElement;
-class Renderer;
 class MouseMoveListener;
+class Renderer;
 struct NVGcontext;
 
 class PipSystem
@@ -27,6 +27,9 @@ public:
   ~PipSystem();
 
   int exec();
+
+  void add(Entity* entity);
+  void remove(Entity* entity);
 
   void add(HUDElement* hud);
   void remove(HUDElement* hud);
@@ -44,15 +47,16 @@ public:
   void disableMouseTracking();
   void postEvent(Pip::Event* event);
 
-  GLShader* shader(const std::string& name, int n = 0);
-
   static bool glError();
+
+  Transform camera;
+  void applyCamera(BoundShader* shader);
 
 private:
   void processEvents();
   void onError(int error, const std::string& desc);
 
-  std::map<std::string, std::unique_ptr<GLShader>> shaders;
+  std::vector<Entity*> entities;
   std::vector<Renderer*> renderers;
   std::vector<HUDElement*> huds;
   HUDElement* mouseGrabber;
@@ -61,6 +65,9 @@ private:
   int viewWidth;
   int viewHeight;
   float pixelRatio;
+
+  Matrix4 viewMatrix;
+  Matrix4 projMatrix;
 };
 
 #define PIP PipSystem::instance()

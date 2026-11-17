@@ -6,6 +6,30 @@
 #include <utility>
 #include <GLES3/gl3.h>
 
+static std::map<std::string, std::unique_ptr<GLShader>> shaderCache;
+
+GLShader* GLShader::loadCached(const std::string& name, int n)
+{
+  std::string key = name;
+  if (n)
+    key += "_" + std::to_string(n);
+  auto iter = shaderCache.find(key);
+  if (iter != shaderCache.end())
+    return iter->second.get();
+
+  std::unique_ptr<GLShader> shader(new GLShader);
+  bool ok = shader->addShader(GLShader::Fragment, name, n);
+  ok = ok && shader->addShader(GLShader::Vertex, name, n);
+  ok = ok && shader->link();
+  if (ok) {
+    GLShader* rv = shader.get();
+    shaderCache.emplace(key, std::move(shader));
+    return rv;
+  }
+
+  return nullptr;
+}
+
 GLShader::GLShader()
 {
   program = glCreateProgram();

@@ -13,6 +13,8 @@ class BoundShader;
 class GLShader
 {
 public:
+  static GLShader* loadCached(const std::string& name, int n = 0);
+
   GLShader();
   ~GLShader();
 
@@ -86,6 +88,5 @@ public:
 
   std::int32_t uniform(const std::string& name) const;
 };
-
 
 #endif

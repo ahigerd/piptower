@@ -12,6 +12,7 @@
 #include "mesh.h"
 #include "transform.h"
 #include <cmath>
+#include "dieentity.h"
 
 #define NANOVG_GLES3 1
 #include "nanovg/nanovg.h"
@@ -21,7 +22,8 @@
 #include <emscripten.h>
 #endif
 
-class HelloRenderer : public HUDElement, public Renderer, public MouseMoveListener
+/*
+class HelloRenderer : public Entity, public HUDElement, public Renderer, public MouseMoveListener
 {
 public:
   std::unique_ptr<BoundShader> shader;
@@ -31,16 +33,14 @@ public:
   Pip::PointF mousePos;
   Transform teapot;
   Transform camera;
-  Matrix4 projMatrix;
 
-  HelloRenderer() : HUDElement({0, 0, 800, 600}), Renderer(this), MouseMoveListener(this)
+  HelloRenderer() : HUDElement(this, {0, 0, 800, 600}), Renderer(this), MouseMoveListener(this)
   {
-    GLShader* ramp = PIP->shader("basic");
+    GLShader* ramp = GLShader::loadCached("basic");
     shader = ramp->bind();
 
     mesh.load("res/die.obj");
 
-    projMatrix = Transform::perspective(2, 2, 1, 100);
     teapot.position.x() = 0;
     teapot.position.y() = 0;
     teapot.position.z() = 0;
@@ -76,17 +76,17 @@ public:
     glUniformMatrix4fv(shader->uniform("model"), 1, GL_FALSE, teapot.matrix());
     glUniformMatrix3fv(shader->uniform("normMtx"), 1, GL_FALSE, teapot.normalMatrix());
     glUniformMatrix4fv(shader->uniform("view"), 1, GL_FALSE, camera.matrix().inverted());
-    glUniformMatrix4fv(shader->uniform("proj"), 1, GL_FALSE, projMatrix);
+    //glUniformMatrix4fv(shader->uniform("proj"), 1, GL_FALSE, projMatrix);
     glUniform3f(shader->uniform("lightDir"), (mousePos.x - 400) / 400.0f, (300 - mousePos.y) / 300.0f, 1.f);
     mesh.draw(shader.get(), "pos", "norm");
   }
 };
 
-class HelloHUD : public HUDElement, public MouseMoveListener
+class HelloHUD : public Entity, public HUDElement, public MouseMoveListener
 {
 public:
   HelloHUD(const Pip::RectF& rect = Pip::RectF(), HUDElement* parent = nullptr)
-  : HUDElement(rect, parent), font("NotoSans-Regular", 16),
+  : HUDElement(this, rect, parent), font("NotoSans-Regular", 16),
     MouseMoveListener(this)
   {
     float x0 = ::rand() % 200;
@@ -141,6 +141,7 @@ public:
     fill();
   }
 };
+*/
 
 namespace {
 
@@ -169,8 +170,6 @@ PipSystem* PipSystem::instance()
   return PipSystem_instance;
 }
 
-static GLShader* testShader = nullptr;
-
 PipSystem::PipSystem()
 : mouseGrabber(nullptr), window(nullptr)
 {
@@ -189,17 +188,30 @@ PipSystem::PipSystem()
 
   nvgCtx = nvgCreateGLES3(NVG_ANTIALIAS);
 
-  // precache shader
-  shader("basic");
+  camera.position.y() = 10;
+  camera.position.z() = 10;
+  projMatrix = Transform::perspective(2, 2, 1, 100);
 
+  // precache shader
+  GLShader::loadCached("basic");
+
+  for (int i = -2; i <= 2; i++) {
+    DieEntity* die = new DieEntity();
+    die->transform.position.x() = 3 * i;
+    add(die);
+    if (i == 0)
+      PIP->camera.lookAt(die->transform);
+  }
+  /*
   HelloHUD* h1 = new HelloHUD(Pip::RectF(50, 50, 100, 100));
   HelloHUD* h2 = new HelloHUD(Pip::RectF(50, 50, 100, 100), h1);
-  add(h1);
-  add(h2);
+  add((HUDElement*)h1);
+  add((HUDElement*)h2);
 
   HelloRenderer* r = new HelloRenderer;
   add((HUDElement*)r);
   add((Renderer*)r);
+  */
 }
 
 PipSystem::~PipSystem()
@@ -241,6 +253,15 @@ void PipSystem::processEvents()
   glClearColor(0, 0, 0, 1);
   glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
+  // TODO: realtime tracking
+  float deltaTime = 1.f / 60.f;
+
+  for (Entity* entity : entities) {
+    entity->update(deltaTime);
+  }
+
+  viewMatrix = camera.matrix().inverted();
+
   for (Renderer* renderer : renderers) {
     renderer->render();
   }
@@ -257,8 +278,24 @@ void PipSystem::processEvents()
   glfwPollEvents();
 }
 
+void PipSystem::add(Entity* entity)
+{
+  entities.push_back(entity);
+  add(entity->component<HUDElement>());
+  add(entity->component<Renderer>());
+}
+
+void PipSystem::remove(Entity* entity)
+{
+  auto iter = std::find(entities.begin(), entities.end(), entity);
+  if (iter != entities.end())
+    entities.erase(iter);
+}
+
 void PipSystem::add(HUDElement* hud)
 {
+  if (!hud)
+    return;
   huds.push_back(hud);
 }
 
@@ -271,6 +308,8 @@ void PipSystem::remove(HUDElement* hud)
 
 void PipSystem::add(Renderer* renderer)
 {
+  if (!renderer)
+    return;
   renderers.push_back(renderer);
 }
 
@@ -362,27 +401,6 @@ void PipSystem::postEvent(Pip::Event* event)
   }
 }
 
-GLShader* PipSystem::shader(const std::string& name, int n)
-{
-  std::string key = name;
-  if (n)
-    key += "_" + std::to_string(n);
-  auto iter = shaders.find(key);
-  if (iter != shaders.end())
-    return iter->second.get();
-
-  std::unique_ptr<GLShader> shader(new GLShader);
-  bool ok = shader->addShader(GLShader::Fragment, name, n);
-  ok = ok && shader->addShader(GLShader::Vertex, name, n);
-  ok = ok && shader->link();
-  if (ok) {
-    GLShader* rv = shader.get();
-    shaders.emplace(key, std::move(shader));
-    return rv;
-  }
-
-  return nullptr;
-}
 
 void PipSystem::onError(int error, const std::string& desc)
 {
@@ -398,4 +416,11 @@ bool PipSystem::glError()
     hasError = true;
   }
   return hasError;
+}
+
+void PipSystem::applyCamera(BoundShader* shader)
+{
+  glUniformMatrix4fv(shader->uniform("view"), 1, GL_FALSE, viewMatrix);
+  glUniformMatrix4fv(shader->uniform("proj"), 1, GL_FALSE, projMatrix);
+  glUniform3f(shader->uniform("lightDir"), 1.f, 1.f, 1.f);
 }

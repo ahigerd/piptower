@@ -241,8 +241,19 @@ Matrix3 Transform::normalMatrix() const
 void Transform::lookAt(const Vector3& target, const Vector3& _up)
 {
   Vector3 forward = target - position;
+  if (forward.lengthSquared() < 1e-8f)
+    return; // degenerate case: can't look at self
   forward.normalize();
+
   Vector3 right = forward.cross(_up);
+  if (right.lengthSquared() < 1e-8f) {
+    // Reference vector is parallel to forward vector
+    // Override the reference vector to avoid gimbal lock
+    Vector3 fix = Pip::vUp;
+    if (std::abs(forward.dot(Pip::vUp)) > .9f)
+      fix = Pip::vRight;
+    right = forward.cross(fix);
+  }
   right.normalize();
   Vector3 up = right.cross(forward);
 

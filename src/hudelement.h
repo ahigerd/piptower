@@ -14,10 +14,10 @@ namespace Pip {
 class MouseEvent;
 }
 
-class HUDElement : public Entity
+class HUDElement : public Component<HUDElement>
 {
 public:
-  HUDElement(const Pip::RectF& rect = Pip::RectF(), HUDElement* parent = nullptr);
+  HUDElement(Entity* entity, const Pip::RectF& rect = Pip::RectF(), HUDElement* parent = nullptr);
   virtual ~HUDElement();
 
   inline HUDElement* parent() const { return m_parent; }

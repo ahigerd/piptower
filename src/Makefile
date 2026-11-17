@@ -25,7 +25,7 @@ endif
 	LDFLAGS += -sSAFE_HEAP=1 -sASSERTIONS=2 -sSTACK_OVERFLOW_CHECK=2
 	LDFLAGS += -sMIN_WEBGL_VERSION=2 -sMAX_WEBGL_VERSION=2
 	LDFLAGS += -sMODULARIZE -sEXPORT_ES6 -sUSE_GLFW=3
-	LDFLAGS += -pthread -sGROWABLE_ARRAYBUFFERS=2
+	LDFLAGS += -pthread -sGROWABLE_ARRAYBUFFERS=0 -sPTHREAD_POOL_SIZE=2
 else
 	CXXFLAGS += -DNANOVG_GLES3 $(shell pkg-config --cflags glfw3 glesv2)
 	LDFLAGS += $(shell pkg-config --libs glfw3 glesv2)
@@ -55,6 +55,6 @@ $(OBJECTS): ../$(BUILDPATH)/%.$(OBJ): $(SRC)%.cpp $(SRC)Makefile
 ../$(BUILDPATH)/Makefile.d: $(SOURCES) $(HEADERS) $(SRC)Makefile
 	@mkdir -p $(dir $@)
 	@rm -f $@
-	$(foreach src, $(SOURCES), $(CXX) $(CXXFLAGS) -MT $(patsubst %.cpp, ../$(BUILDPATH)/%.o, $(src)) -MM -MF - $(src) >> $@;)
+	$(foreach src, $(SOURCES), $(CXX) $(CXXFLAGS) -MT $(patsubst $(SRC)%.cpp, ../$(BUILDPATH)/%.$(OBJ), $(src)) -MM -MF - $(src) >> $@;)
 
 -include ../$(BUILDPATH)/Makefile.d

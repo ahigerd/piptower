@@ -1,6 +1,7 @@
 #ifndef PIP_ENTITY_H
 #define PIP_ENTITY_H
 
+#include "transform.h"
 #include <concepts>
 #include <map>
 #include <memory>
@@ -21,6 +22,10 @@ public:
 
   Entity* const entity;
 
+  template <typename COMPONENT>
+  requires std::derived_from<COMPONENT, BaseComponent>
+  COMPONENT* component() const;
+
 private:
   std::type_index typeIndex;
 };
@@ -38,6 +43,7 @@ class Entity
 {
 public:
   Entity();
+  virtual ~Entity();
 
   template <typename COMPONENT>
   requires std::derived_from<COMPONENT, BaseComponent>
@@ -57,6 +63,10 @@ public:
     if (iter != rawComponents.end())
       rawComponents.erase(iter);
   }
+
+  virtual void update(float deltaTime);
+
+  Transform transform;
 
 private:
   friend class BaseComponent;
@@ -82,6 +92,13 @@ void BaseComponent::addToEntity()
     iter->second.reset(this);
     delete old;
   }
+}
+
+template <typename COMPONENT>
+requires std::derived_from<COMPONENT, BaseComponent>
+COMPONENT* BaseComponent::component() const
+{
+  return entity->component<COMPONENT>();
 }
 
 #endif

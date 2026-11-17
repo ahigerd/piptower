@@ -9,14 +9,6 @@ Vector3 vRight({{ 1, 0, 0 }});
 Vector3 vLeft = -vRight;
 }
 
-template class Matrix<1, 1>;
-template class Matrix<1, 2>;
-template class Matrix<1, 3>;
-template class Matrix<1, 4>;
-template class Matrix<2, 2>;
-template class Matrix<3, 3>;
-template class Matrix<4, 4>;
-
 SingularMatrixException::SingularMatrixException()
 : std::domain_error("non-invertible matrix")
 {
@@ -75,3 +67,11 @@ Matrix<1, 4>& Matrix<W, H>::invert() requires (W == 1 && H == 4)
   w() *= factor;
   return *this;
 }
+
+template class Matrix<1, 1>;
+template class Matrix<1, 2>;
+template class Matrix<1, 3>;
+template class Matrix<1, 4>;
+template class Matrix<2, 2>;
+template class Matrix<3, 3>;
+template class Matrix<4, 4>;

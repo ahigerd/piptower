@@ -1,4 +1,5 @@
 #include "entity.h"
+#include "pipsystem.h"
 
 BaseComponent::BaseComponent(Entity* entity, std::type_index typeIndex)
 : entity(entity), typeIndex(typeIndex)
@@ -20,4 +21,15 @@ BaseComponent::~BaseComponent()
 
 Entity::Entity()
 {
+  // initializers only
+}
+
+Entity::~Entity()
+{
+  PIP->remove(this);
+}
+
+void Entity::update(float)
+{
+  // base implementation does nothing
 }

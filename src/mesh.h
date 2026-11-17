@@ -17,12 +17,16 @@ class BoundShader;
 class Mesh
 {
 public:
+  static Mesh* loadCached(const std::string& path);
+
   Mesh();
   Mesh(const Mesh&) = default;
   Mesh(Mesh&&) = default;
 
   Mesh& operator=(const Mesh&) = default;
   Mesh& operator=(Mesh&&) = default;
+
+  operator bool() const;
 
   bool load(const std::string& path);
   void draw(BoundShader* shader, const std::string& vertexAttr, const std::string& normAttr = std::string());
