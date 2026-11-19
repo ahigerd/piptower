@@ -11,3 +11,4 @@ wasm
 *.ttf
 nanovg
 .cache
+*.s

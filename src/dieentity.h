@@ -24,8 +24,11 @@ private:
   MeshRenderer* mr;
   Vector3 origin;
   Vector3 angleVec;
+  Vector3 targetVec;
+  Vector3 localAxis;
   bool spin;
   float rollTime;
+  int rollValue;
 };
 
 #endif
