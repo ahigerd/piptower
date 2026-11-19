@@ -62,16 +62,6 @@ void HUDElement::render()
     child->render();
 }
 
-void HUDElement::mouseDownEvent(Pip::MouseEvent* event)
-{
-  // default implementation does nothing
-}
-
-void HUDElement::mouseUpEvent(Pip::MouseEvent* event)
-{
-  // default implementation does nothing
-}
-
 void HUDElement::setStrokeWidth(float width)
 {
   nvgStrokeWidth(ctx, width);

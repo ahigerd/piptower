@@ -15,7 +15,7 @@ class BoundShader;
 class Entity;
 class GLFWwindow;
 class HUDElement;
-class MouseMoveListener;
+class MeshRenderer;
 class Renderer;
 struct NVGcontext;
 
@@ -34,13 +34,17 @@ public:
 
   void add(HUDElement* hud);
   void remove(HUDElement* hud);
-  HUDElement* elementAt(const Pip::PointF& pos) const;
 
   void add(Renderer* hud);
   void remove(Renderer* hud);
 
-  inline int width() const { return viewWidth; }
-  inline int height() const { return viewHeight; }
+  Pip::Ray screenPointToRay(const Pip::PointF& pos) const;
+  HUDElement* elementAt(const Pip::PointF& pos) const;
+  MeshRenderer* meshAt(const Pip::PointF& pos) const;
+  Entity* entityAt(const Pip::PointF& pos) const;
+
+  inline int width() const { return windowWidth; }
+  inline int height() const { return windowHeight; }
   inline GLFWwindow* glfwWindow() const { return window; }
   inline NVGcontext* nvgContext() const { return nvgCtx; }
 
@@ -51,25 +55,31 @@ public:
   static bool glError();
 
   Transform camera;
+  Matrix4 cameraMatrix() const;
   void applyCamera(BoundShader* shader);
 
 private:
   void processEvents();
+  void recalcProj();
   void onError(int error, const std::string& desc);
 
   std::chrono::time_point<std::chrono::steady_clock> frameTimer;
   std::vector<Entity*> entities;
   std::vector<Renderer*> renderers;
   std::vector<HUDElement*> huds;
-  HUDElement* mouseGrabber;
+  Entity* mouseGrabber;
+  Entity* lastHover;
   GLFWwindow* window;
   NVGcontext* nvgCtx;
   int viewWidth;
   int viewHeight;
+  int windowWidth;
+  int windowHeight;
   float pixelRatio;
 
   Matrix4 viewMatrix;
   Matrix4 projMatrix;
+  Matrix4 vpMatrix;
 };
 
 #define PIP PipSystem::instance()

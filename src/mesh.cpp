@@ -51,11 +51,18 @@ bool Mesh::load(const std::string& path)
     return false;
   }
 
+  if (shapes.empty()) {
+    return true;
+  }
+
   // TODO: rewrite to use an element array
   int offset = 0;
   const auto& vs = attrib.vertices;
   const auto& ns = attrib.normals;
   for (const auto& shape : shapes) {
+    if (shape.mesh.indices.empty()) {
+      continue;
+    }
     MeshBuffers mesh;
     for (const auto& idx : shape.mesh.indices) {
       int base = 3 * idx.vertex_index;
@@ -80,4 +87,36 @@ void Mesh::draw(BoundShader* shader, const std::string& vertexAttr, const std::s
       shader->bindVBO(normAttr, &mesh.normals);
     glDrawArrays(GL_TRIANGLES, 0, mesh.vertices.count());
   }
+}
+
+Pip::AABB Mesh::aabb() const
+{
+  if (meshes.empty())
+    return Pip::AABB();
+
+  if (cachedAabb.width == 0) {
+    float x0, y0, z0, x1, y1, z1;
+
+    Vector3 p = meshes.front().vertices.vector().front();
+    for (const auto& mesh : meshes) {
+      for (const auto& v : mesh.vertices) {
+        auto [x, y, z] = v;
+        if (x < x0)
+          x0 = x;
+        else if (x > x1)
+          x1 = x;
+        if (y < y0)
+          y0 = y;
+        else if (y > y1)
+          y1 = y;
+        if (z < z0)
+          z0 = z;
+        else if (z > z1)
+          z1 = z;
+      }
+    }
+
+    cachedAabb = Pip::AABB(x0, y0, z0, x1 - x0, y1 - y0, z1 - z0);
+  }
+  return cachedAabb;
 }

@@ -3,6 +3,7 @@
 
 #include <string>
 #include <vector>
+#include "geometry.h"
 #include "glbuffer.h"
 #include "tiny_obj_loader.h"
 
@@ -31,6 +32,8 @@ public:
   bool load(const std::string& path);
   void draw(BoundShader* shader, const std::string& vertexAttr, const std::string& normAttr = std::string());
 
+  Pip::AABB aabb() const;
+
 private:
   std::vector<Pip::Material> mats;
 
@@ -39,6 +42,8 @@ private:
     GLBuffer<Vector3> normals;
   };
   std::vector<MeshBuffers> meshes;
+
+  mutable Pip::AABB cachedAabb;
 };
 
 #endif

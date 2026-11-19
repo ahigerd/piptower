@@ -1,113 +1,109 @@
 #include "geometry.h"
-#include "pipsystem.h"
-#include "nanovg/nanovg.h"
+#include <format>
 
 namespace Pip {
 
-void Path::moveTo(float x, float y)
+RectF::RectF()
+: x(0), y(0), width(0), height(0)
 {
-  steps.emplace_back(Step(Move, { x, y }));
+  // initializers only
 }
 
-void Path::lineTo(float x, float y)
+RectF::RectF(float x, float y, float w, float h)
+: x(x), y(y), width(w), height(h)
 {
-  steps.emplace_back(Step(Line, { x, y }));
+  // initializers only
 }
 
-void Path::bezierTo(float c1x, float c1y, float c2x, float c2y, float x, float y)
+RectF::RectF(const PointF& topLeft, const PointF& bottomRight)
+: x(topLeft.x), y(topLeft.y), width(bottomRight.x - x), height(bottomRight.y - y)
 {
-  steps.emplace_back(Step(Bezier, { c1x, c1y, c2x, c2y, x, y }));
-}
-
-void Path::quadTo(float cx, float cy, float x, float y)
-{
-  steps.emplace_back(Step(Quad, { cx, cy, x, y }));
-}
-
-void Path::arcTo(float x1, float y1, float x2, float y2, float radius)
-{
-  steps.emplace_back(Step(ArcTo, { x1, y1, x2, y2, radius }));
-}
-
-void Path::arc(float cx, float cy, float r, float angle0, float angle1, bool clockwise)
-{
-  steps.emplace_back(Step(Arc, { cx, cy, r, angle0, angle1, clockwise ? 1.0f : 0.0f }));
-}
-
-void Path::rect(float x, float y, float w, float h)
-{
-  steps.emplace_back(Step(Rect, { x, y, w, h }));
-}
-
-void Path::roundedRect(float x, float y, float w, float h, float radius)
-{
-  steps.emplace_back(Step(RoundedRect, { x, y, w, h, radius }));
-}
-
-void Path::ellipse(float cx, float cy, float rx, float ry)
-{
-  steps.emplace_back(Step(Ellipse, { cx, cy, rx, ry }));
-}
-
-void Path::circle(float cx, float cy, float r)
-{
-  steps.emplace_back(Step(Circle, { cx, cy, r }));
-}
-
-void Path::apply(const Pip::PointF& origin) const
-{
-  NVGcontext* ctx = PIP->nvgContext();
-  nvgBeginPath(ctx);
-  for (const Step& step : steps) {
-    switch (step.action) {
-    case Move:
-      nvgMoveTo(ctx, origin.x + step.args[0], origin.x + step.args[1]);
-      break;
-    case Line:
-      nvgLineTo(ctx, origin.x + step.args[0], origin.x + step.args[1]);
-      break;
-    case Bezier:
-      nvgBezierTo(ctx,
-        origin.x + step.args[0], origin.y + step.args[1],
-        origin.x + step.args[2], origin.y + step.args[3],
-        origin.x + step.args[4], origin.y + step.args[5]
-      );
-      break;
-    case Quad:
-      nvgQuadTo(ctx,
-        origin.x + step.args[0], origin.y + step.args[1],
-        origin.x + step.args[2], origin.y + step.args[3]
-      );
-      break;
-    case ArcTo:
-      nvgArcTo(ctx,
-        origin.x + step.args[0], origin.y + step.args[1],
-        origin.x + step.args[2], origin.y + step.args[3],
-        step.args[4]
-      );
-      break;
-    case Arc:
-      nvgArc(ctx,
-        origin.x + step.args[0], origin.y + step.args[1],
-        step.args[2],
-        step.args[3], step.args[4],
-        step.args[5] != 0.0f
-      );
-      break;
-    case Rect:
-      nvgRect(ctx, origin.x + step.args[0], origin.y + step.args[1], step.args[2], step.args[3]);
-      break;
-    case RoundedRect:
-      nvgRoundedRect(ctx, origin.x + step.args[0], origin.y + step.args[1], step.args[2], step.args[3], step.args[4]);
-      break;
-    case Ellipse:
-      nvgEllipse(ctx, origin.x + step.args[0], origin.x + step.args[1], step.args[2], step.args[3]);
-      break;
-    case Circle:
-      nvgCircle(ctx, origin.x + step.args[0], origin.y + step.args[1], step.args[2]);
-      break;
-    }
+  if (width < 0)
+  {
+    x = bottomRight.x;
+    width = -width;
   }
+  if (height < 0)
+  {
+    y = bottomRight.y;
+    height = -height;
+  }
+}
+
+Pip::PointF RectF::center() const
+{
+  return Pip::PointF(x + width / 2.0f, y + height / 2.0f);
+}
+
+bool RectF::contains(const PointF& pos) const
+{
+  if (pos.x < x || pos.y < y)
+    return false;
+  return pos.x <= x + width && pos.y <= y + height;
+}
+
+AABB::AABB()
+: x(0), y(0), z(0), width(0), height(0), depth(0)
+{
+  // initializers only
+}
+
+AABB::AABB(float x, float y, float z, float w, float h, float d)
+: x(x), y(y), z(z), width(w), height(h), depth(d)
+{
+  // initializers only
+}
+
+AABB::AABB(const Vector3& v0, const Vector3& v1)
+{
+  auto [x0, y0, z0] = v0;
+  auto [x1, y1, z1] = v1;
+  if (x0 > x1)
+    std::swap(x0, x1);
+  if (y0 > y1)
+    std::swap(y0, y1);
+  if (z0 > z1)
+    std::swap(z0, z1);
+  width = x1 - x0;
+  height = y1 - y0;
+  depth = z1 - z0;
+}
+
+Vector3 AABB::center() const
+{
+  return Vector3({{ x + width * .5f, y + height * .5f, z + depth * .5f }});
+}
+
+bool AABB::contains(const Vector3& pos) const
+{
+  float px = pos.x() - x;
+  float py = pos.y() - y;
+  float pz = pos.z() - z;
+
+  return px >= 0 && py >= 0 && pz >= 0 && px <= width && py <= height && pz <= depth;
+}
+
+Ray::Ray(const Vector3& origin, const Vector3& direction)
+: origin(origin), direction(direction)
+{
+  // initializers only
+}
+
+Ray::Ray(const Vector4& origin, const Vector4& direction)
+: origin({{ origin.x(), origin.y(), origin.z() }}),
+  direction({{ direction.x(), direction.y(), direction.z() }})
+{
+  // initializers only
+}
+
+std::ostream& operator<<(std::ostream& os, const PointF& point)
+{
+  return os << "(" << point.x << "," << point.y << ")";
+}
+
+std::ostream& operator<<(std::ostream& os, const Ray& ray)
+{
+  return os << std::format("Ray(({},{},{})->({},{},{}))", ray.origin.x(), ray.origin.y(), ray.origin.z(), ray.direction.x(), ray.direction.y(), ray.direction.z());
 }
 
 }

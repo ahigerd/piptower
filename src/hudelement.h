@@ -3,9 +3,10 @@
 
 #include <string>
 #include <vector>
+#include "entity.h"
 #include "geometry.h"
 #include "graphics.h"
-#include "entity.h"
+#include "path.h"
 #include "nanovg/nanovg.h"
 
 struct NVGcontext;
@@ -31,9 +32,6 @@ public:
   Pip::RectF windowBounds() const;
 
   void render();
-
-  virtual void mouseDownEvent(Pip::MouseEvent* event);
-  virtual void mouseUpEvent(Pip::MouseEvent* event);
 
 protected:
   virtual void onHUDRender() = 0;

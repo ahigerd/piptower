@@ -2,6 +2,7 @@
 #define PIP_MESHRENDERER_H
 
 #include "renderer.h"
+#include "geometry.h"
 #include <memory>
 
 class BoundShader;
@@ -16,8 +17,13 @@ public:
 
   void setShader(GLShader* shader);
 
+  Pip::AABB aabb() const;
+  Pip::RectF screenRect() const;
+  float raycastAABB(const Pip::Ray& ray) const;
+
   Mesh* mesh;
   std::unique_ptr<BoundShader> shader;
+  bool mouseIgnore;
 
 protected:
   void onRender();

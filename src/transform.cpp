@@ -46,7 +46,7 @@ Vector4 Transform::slerp(float t, const Vector4& _from, const Vector4& _to)
 
   from *= std::sin((1 - t) * theta) / sinTheta;
   to *= std::sin(t * theta) / sinTheta;
-  return (from * to).normalized();
+  return (from + to).normalized();
 }
 
 

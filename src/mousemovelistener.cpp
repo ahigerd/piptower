@@ -1,13 +1,12 @@
 #include "mousemovelistener.h"
-#include "hudelement.h"
 #include "pipsystem.h"
 
 namespace {
 int listenerCount = 0;
 }
 
-MouseMoveListener::MouseMoveListener(HUDElement* element)
-: Component(element->entity), element(element), m_containsMouse(false)
+MouseMoveListener::MouseMoveListener(Entity* entity)
+: Component(entity), m_containsMouse(false)
 {
   if (listenerCount == 0)
     PIP->enableMouseTracking();

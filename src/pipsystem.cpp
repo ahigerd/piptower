@@ -3,6 +3,8 @@
 #include "glshader.h"
 #include "hudelement.h"
 #include "mesh.h"
+#include "meshrenderer.h"
+#include "mousebuttonlistener.h"
 #include "mousemovelistener.h"
 #include "renderer.h"
 #include "transform.h"
@@ -37,6 +39,10 @@ void onMouseButton(GLFWwindow*, int button, int action, int mods)
 {
   if (PipSystem_instance) {
     Pip::MouseEvent event(action == GLFW_PRESS ? Pip::Event::MouseDown : Pip::Event::MouseUp, button, mods);
+    double x, y;
+    glfwGetCursorPos(PIP->glfwWindow(), &x, &y);
+    event.pos.x = x;
+    event.pos.y = y;
     PipSystem_instance->postEvent(&event);
   }
 }
@@ -49,7 +55,7 @@ PipSystem* PipSystem::instance()
 }
 
 PipSystem::PipSystem()
-: mouseGrabber(nullptr), window(nullptr)
+: mouseGrabber(nullptr), lastHover(nullptr), window(nullptr), windowWidth(0), windowHeight(0)
 {
   PipSystem_instance = this;
 
@@ -63,8 +69,8 @@ PipSystem::PipSystem()
   glfwMakeContextCurrent(window);
   glfwSetMouseButtonCallback(window, onMouseButton);
 
-  float _;
-  glfwGetWindowContentScale(window, &pixelRatio, &_);
+  //float _;
+  //glfwGetWindowContentScale(window, &pixelRatio, &_);
 
   nvgCtx = nvgCreateGLES3(NVG_ANTIALIAS);
 
@@ -78,7 +84,7 @@ PipSystem::PipSystem()
   for (int i = -2; i <= 2; i++) {
     DieEntity* die = new DieEntity();
     die->transform.position.x() = 3 * i;
-    add(die);
+    add(static_cast<Entity*>(die));
     if (i == 0)
       PIP->camera.lookAt(die->transform);
   }
@@ -113,9 +119,29 @@ int PipSystem::exec()
   return 0;
 }
 
+void PipSystem::recalcProj()
+{
+  float aspect = 1.f * viewWidth / viewHeight;
+  float nearHeight = 2.0f;
+  float nearWidth = nearHeight * aspect;
+  projMatrix = Transform::perspective(nearWidth, nearHeight, 1.f, 100.f);
+}
+
 void PipSystem::processEvents()
 {
-  glfwGetFramebufferSize(window, &viewWidth, &viewHeight);
+  glfwGetWindowSize(window, &windowWidth, &windowHeight);
+  int newWidth, newHeight;
+  glfwGetFramebufferSize(window, &newWidth, &newHeight);
+  if (newWidth != viewWidth || newHeight != viewHeight) {
+    viewWidth = newWidth;
+    viewHeight = newHeight;
+    recalcProj();
+  }
+  if (viewWidth == 0 || viewHeight == 0 || windowWidth == 0 || windowHeight == 0) {
+    glfwPollEvents();
+    return;
+  }
+  pixelRatio = static_cast<float>(viewWidth) / static_cast<float>(windowWidth);
 
   glViewport(0, 0, viewWidth, viewHeight);
   glEnable(GL_CULL_FACE);
@@ -134,12 +160,13 @@ void PipSystem::processEvents()
   }
 
   viewMatrix = camera.matrix().inverted();
+  vpMatrix = projMatrix * viewMatrix;
 
   for (Renderer* renderer : renderers) {
     renderer->render();
   }
 
-  nvgBeginFrame(nvgCtx, viewWidth, viewHeight, pixelRatio);
+  nvgBeginFrame(nvgCtx, windowWidth, windowHeight, pixelRatio);
 
   for (HUDElement* element : huds) {
     element->render();
@@ -215,6 +242,49 @@ HUDElement* PipSystem::elementAt(const Pip::PointF& pos) const
   return target;
 }
 
+Pip::Ray PipSystem::screenPointToRay(const Pip::PointF& pos) const
+{
+  float x = (pos.x / windowWidth) * 2 - 1;
+  float y = -(pos.y / windowHeight) * 2 + 1;
+  Matrix4 proj = vpMatrix.inverted();
+  Vector4 near = proj * Vector4({{ x, y, -1, 1 }});
+  Vector4 far = proj * Vector4({{ x, y, 1, 1 }});
+  near *= 1.f / near.w();
+  far *= 1.f / far.w();
+  Vector4 dir = far - near;
+  dir.normalize();
+  return Pip::Ray(near, dir);
+}
+
+MeshRenderer* PipSystem::meshAt(const Pip::PointF& pos) const
+{
+  Pip::Ray ray = screenPointToRay(pos);
+  MeshRenderer* target = nullptr;
+  float closest = std::numeric_limits<float>::max();
+  for (Renderer* _r : renderers) {
+    MeshRenderer* r = dynamic_cast<MeshRenderer*>(_r);
+    if (!r || r->mouseIgnore)
+      continue;
+    float dist = r->raycastAABB(ray);
+    if (dist >= 0 && dist < closest) {
+      closest = dist;
+      target = r;
+    }
+  }
+  return target;
+}
+
+Entity* PipSystem::entityAt(const Pip::PointF& pos) const
+{
+  HUDElement* hud = elementAt(pos);
+  if (hud)
+    return hud->entity;
+  MeshRenderer* mesh = meshAt(pos);
+  if (mesh)
+    return mesh->entity;
+  return nullptr;
+}
+
 void PipSystem::enableMouseTracking()
 {
   glfwSetCursorPosCallback(window, onMouseMove);
@@ -230,18 +300,27 @@ void PipSystem::postEvent(Pip::Event* event)
   if (event->isMouse()) {
     Pip::MouseEvent* me = static_cast<Pip::MouseEvent*>(event);
     if (me->type == Pip::Event::MouseDown) {
-      HUDElement* target = elementAt(me->pos);
+      Entity* target = mouseGrabber ? mouseGrabber : entityAt(me->pos);
       if (target) {
-        target->mouseDownEvent(me);
-        mouseGrabber = target;
+        MouseButtonListener* listener = target->component<MouseButtonListener>();
+        if (listener) {
+          listener->mouseDownEvent(me);
+          mouseGrabber = target;
+        }
       }
     } else if (me->type == Pip::Event::MouseUp) {
       if (mouseGrabber) {
-        mouseGrabber->mouseUpEvent(me);
+        MouseButtonListener* listener = mouseGrabber->component<MouseButtonListener>();
+        if (listener) {
+          listener->mouseUpEvent(me);
+        }
       } else {
-        HUDElement* target = elementAt(me->pos);
+        Entity* target = entityAt(me->pos);
         if (target) {
-          target->mouseUpEvent(me);
+          MouseButtonListener* listener = target->component<MouseButtonListener>();
+          if (listener) {
+            listener->mouseUpEvent(me);
+          }
         }
       }
       mouseGrabber = nullptr;
@@ -263,13 +342,27 @@ void PipSystem::postEvent(Pip::Event* event)
           listener->leaveEvent(&leaveEvent);
         }
       }
-      HUDElement* target = elementAt(me->pos);
-      if (target) {
-        MouseMoveListener* listener = target->component<MouseMoveListener>();
+      Entity* target = entityAt(me->pos);
+      if (!target)
+        return;
+      if (lastHover && target != lastHover) {
+        MouseMoveListener* listener = lastHover->component<MouseMoveListener>();
+        Pip::MouseEvent leaveEvent(Pip::Event::Leave, me->pos.x, me->pos.y);
+        listener->leaveEvent(&leaveEvent);
+        lastHover = nullptr;
+      }
+      MeshRenderer* mesh = dynamic_cast<MeshRenderer*>(target->component<Renderer>());
+      MouseMoveListener* listener = target->component<MouseMoveListener>();
+      if (!listener)
+        return;
+      if (mesh && !lastHover) {
         if (listener) {
-          listener->mouseMoveEvent(me);
+          Pip::MouseEvent enterEvent(Pip::Event::Enter, me->pos.x, me->pos.y);
+          listener->enterEvent(&enterEvent);
+          lastHover = target;
         }
       }
+      listener->mouseMoveEvent(me);
     }
   }
 }
@@ -289,6 +382,11 @@ bool PipSystem::glError()
     hasError = true;
   }
   return hasError;
+}
+
+Matrix4 PipSystem::cameraMatrix() const
+{
+  return vpMatrix;
 }
 
 void PipSystem::applyCamera(BoundShader* shader)

@@ -1,147 +1,102 @@
-#ifndef PIP_GEOMETRY_H
-#define PIP_GEOMETRY_H
+#ifndef PIP_GEOMEfloatRY_H
+#define PIP_GEOMEfloatRY_H
 
-#include <type_traits>
-#include <vector>
+#include "matrix.h"
+#include <iostream>
 
 namespace Pip {
 
-template <typename T = int>
-struct Point
+struct PointF
 {
-  Point() = default;
-  Point(T x, T y) : x(x), y(y) {}
-  Point(const Point&) = default;
-  Point(Point&&) = default;
+  PointF() = default;
+  PointF(float x, float y) : x(x), y(y) {}
+  PointF(const PointF&) = default;
+  PointF(PointF&&) = default;
 
-  Point& operator=(const Point&) = default;
-  Point& operator=(Point&&) = default;
+  PointF& operator=(const PointF&) = default;
+  PointF& operator=(PointF&&) = default;
 
   union
   {
-    T point[2];
+    float point[2];
     struct {
-      T x;
-      T y;
+      float x;
+      float y;
     };
   };
 };
 
-using PointF = Point<float>;
-
-template <typename T = int>
-struct Rect
+struct RectF
 {
-  Rect() : x(0), y(0), width(0), height(0) {}
-  Rect(T x, T y, T w, T h) : x(x), y(y), width(w), height(h) {}
-  Rect(Point<T> topLeft, Point<T> bottomRight)
-    : x(topLeft.x), y(topLeft.y), width(bottomRight.x - x), height(bottomRight.y - y) {}
-  Rect(const Rect&) = default;
-  Rect(Rect&&) = default;
+  RectF();
+  RectF(float x, float y, float w, float h);
+  RectF(const PointF& topLeft, const PointF& bottomRight);
+  RectF(const RectF&) = default;
+  RectF(RectF&&) = default;
 
-  Rect& operator=(const Rect&) = default;
-  Rect& operator=(Rect&&) = default;
+  RectF& operator=(const RectF&) = default;
+  RectF& operator=(RectF&&) = default;
 
-  Pip::Point<T> center() const
-  {
-    return Pip::Point<T>(x + width / 2.0f, y + height / 2.0f);
-  }
-
-  bool contains(const Point<T>& pos) const
-  {
-    if (pos.x < x || pos.y < y)
-      return false;
-    if constexpr (std::is_integral_v<T>) {
-      return pos.x < x + width && pos.y < y + height;
-    } else {
-      return pos.x <= x + width && pos.y <= y + height;
-    }
-  }
-
+  Pip::PointF center() const;
+  bool contains(const PointF& pos) const;
 
   union
   {
-    T bounds[4];
+    float bounds[4];
     struct {
-      T x;
-      T y;
-      T width;
-      T height;
+      float x;
+      float y;
+      float width;
+      float height;
     };
   };
 };
 
-using RectF = Rect<float>;
-
-class Path
+struct AABB
 {
-public:
-  Path() = default;
-  Path(const Path&) = default;
-  Path(Path&&) = default;
+  AABB();
+  AABB(float x, float y, float z, float w, float h, float d);
+  AABB(const Vector3& v0, const Vector3& v1);
+  AABB(const AABB&) = default;
+  AABB(AABB&&) = default;
 
-  Path& operator=(const Path&) = default;
-  Path& operator=(Path&&) = default;
+  AABB& operator=(const AABB&) = default;
+  AABB& operator=(AABB&&) = default;
 
-  void moveTo(float x, float y);
-  inline void moveTo(const Pip::PointF& pos) { moveTo(pos.x, pos.y); }
+  Vector3 center() const;
+  bool contains(const Vector3& pos) const;
 
-  void lineTo(float x, float y);
-  inline void lineTo(const Pip::PointF& pos) { lineTo(pos.x, pos.y); }
-
-  void bezierTo(float c1x, float c1y, float c2x, float c2y, float x, float y);
-  inline void bezierTo(const Pip::PointF& c1, const Pip::PointF& c2, const Pip::PointF& pos) { bezierTo(c1.x, c1.y, c2.x, c2.y, pos.x, pos.y); }
-
-  void quadTo(float cx, float cy, float x, float y);
-  inline void quadTo(const Pip::PointF& c, const Pip::PointF& pos) { quadTo(c.x, c.y, pos.x, pos.y); }
-
-  void arcTo(float x1, float y1, float x2, float y2, float radius);
-  inline void arcTo(const Pip::PointF& p1, const Pip::PointF& p2, float radius) { arcTo(p1.x, p1.y, p2.x, p2.y, radius); }
-
-  void arc(float cx, float cy, float r, float angle0, float angle1, bool clockwise);
-  inline void arc(const Pip::PointF& center, float radius, float a0, float a1, bool clockwise) { arc(center.x, center.y, radius, a0, a1, clockwise); }
-
-  void rect(float x, float y, float w, float h);
-  inline void rect(const Pip::RectF& r) { rect(r.x, r.y, r.width, r.height); }
-  inline void rect(const Pip::PointF& topLeft, const Pip::PointF& bottomRight) { rect(Pip::RectF(topLeft, bottomRight)); }
-
-  void roundedRect(float x, float y, float w, float h, float radius);
-  inline void roundedRect(const Pip::RectF& r, float radius) { roundedRect(r.x, r.y, r.width, r.height, radius); }
-  inline void roundedRect(const Pip::PointF& topLeft, const Pip::PointF& bottomRight, float radius) { roundedRect(Pip::RectF(topLeft, bottomRight), radius); }
-
-  // Creates new rounded rectangle shaped sub-path with varying radii for each corner.
-  //void nvgRoundedRectVarying(NVGcontext* ctx, float x, float y, float w, float h, float radTopLeft, float radTopRight, float radBottomRight, float radBottomLeft);
-
-  void ellipse(float cx, float cy, float rx, float ry);
-  inline void ellipse(const Pip::PointF& center, float rx, float ry) { ellipse(center.x, center.y, rx, ry); }
-  inline void ellipse(const Pip::RectF& rect) { ellipse(rect.center(), rect.width / 2.0f, rect.height / 2.0f); }
-
-  void circle(float cx, float cy, float r);
-  inline void circle(const Pip::PointF& center, float r) { circle(center.x, center.y, r); }
-
-  void apply(const Pip::PointF& origin) const;
-
-private:
-  enum Action {
-    Move,
-    Line,
-    Bezier,
-    Quad,
-    ArcTo,
-    Arc,
-    Rect,
-    RoundedRect,
-    Ellipse,
-    Circle,
+  union
+  {
+    float bounds[6];
+    struct {
+      float x;
+      float y;
+      float z;
+      float width;
+      float height;
+      float depth;
+    };
   };
-  struct Step {
-    Step(Action action, const std::vector<float>& args) : action(action), args(args) {}
-
-    Action action;
-    std::vector<float> args;
-  };
-  std::vector<Step> steps;
 };
+
+struct Ray
+{
+  Ray() = default;
+  Ray(const Vector3& origin, const Vector3& direction);
+  Ray(const Vector4& origin, const Vector4& direction);
+  Ray(const Ray&) = default;
+  Ray(Ray&&) = default;
+
+  Ray& operator=(const Ray&) = default;
+  Ray& operator=(Ray&&) = default;
+
+  Vector3 origin;
+  Vector3 direction;
+};
+
+std::ostream& operator<<(std::ostream&, const PointF&);
+std::ostream& operator<<(std::ostream&, const Ray&);
 
 }
 
