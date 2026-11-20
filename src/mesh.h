@@ -41,7 +41,7 @@ private:
     GLBuffer<Vector3> vertices;
     GLBuffer<Vector3> normals;
   };
-  std::vector<MeshBuffers> meshes;
+  std::map<int /* materialID */, MeshBuffers> meshes;
 
   mutable Pip::AABB cachedAabb;
 };

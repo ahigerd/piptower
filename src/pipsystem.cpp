@@ -65,12 +65,10 @@ PipSystem::PipSystem()
 
   glfwInit();
 
+  glfwWindowHint(GLFW_SAMPLES, 4);
   window = glfwCreateWindow(800, 600, "Pip's Tower", nullptr, nullptr);
   glfwMakeContextCurrent(window);
   glfwSetMouseButtonCallback(window, onMouseButton);
-
-  //float _;
-  //glfwGetWindowContentScale(window, &pixelRatio, &_);
 
   nvgCtx = nvgCreateGLES3(NVG_ANTIALIAS);
 
@@ -146,6 +144,7 @@ void PipSystem::processEvents()
   glViewport(0, 0, viewWidth, viewHeight);
   glEnable(GL_CULL_FACE);
   glEnable(GL_DEPTH_TEST);
+  //glEnable(GL_MULTISAMPLE);
   glDepthFunc(GL_LESS);
   glClearColor(0, 0, 0, 1);
   glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
@@ -393,5 +392,6 @@ void PipSystem::applyCamera(BoundShader* shader)
 {
   glUniformMatrix4fv(shader->uniform("view"), 1, GL_FALSE, viewMatrix);
   glUniformMatrix4fv(shader->uniform("proj"), 1, GL_FALSE, projMatrix);
-  glUniform3f(shader->uniform("lightDir"), 1.f, 1.f, 1.f);
+  glUniform3f(shader->uniform("lightDir"), 0.5f, 1.5f, -1.f);
+  glUniform3f(shader->uniform("cameraPos"), camera.position.x(), camera.position.y(), camera.position.z());
 }

@@ -55,6 +55,10 @@ bool Mesh::load(const std::string& path)
     return true;
   }
 
+  for (int i = 0; i < mats.size(); i++) {
+    meshes[i] = MeshBuffers();
+  }
+
   // TODO: rewrite to use an element array
   int offset = 0;
   const auto& vs = attrib.vertices;
@@ -63,17 +67,21 @@ bool Mesh::load(const std::string& path)
     if (shape.mesh.indices.empty()) {
       continue;
     }
-    MeshBuffers mesh;
-    for (const auto& idx : shape.mesh.indices) {
-      int base = 3 * idx.vertex_index;
-      mesh.vertices.emplace_back(Vector3({{ vs[base], vs[base + 1], vs[base + 2] }}));
+    std::size_t numFaces = shape.mesh.material_ids.size();
+    for (std::size_t i = 0; i < numFaces; i++) {
+      int matId = shape.mesh.material_ids[i];
+      MeshBuffers& mesh = meshes[matId];
+      for (std::size_t v = 0; v < 3; v++) {
+        const auto& idx = shape.mesh.indices[3 * i + v];
+        int base = 3 * idx.vertex_index;
+        mesh.vertices.emplace_back(Vector3({{ vs[base], vs[base + 1], vs[base + 2] }}));
 
-      if (idx.normal_index >= 0) {
-        base = 3 * idx.normal_index;
-        mesh.normals.emplace_back(Vector3({{ ns[base], ns[base + 1], ns[base + 2] }}));
+        if (idx.normal_index >= 0) {
+          base = 3 * idx.normal_index;
+          mesh.normals.emplace_back(Vector3({{ ns[base], ns[base + 1], ns[base + 2] }}));
+        }
       }
     }
-    meshes.push_back(std::move(mesh));
   }
 
   return true;
@@ -81,7 +89,9 @@ bool Mesh::load(const std::string& path)
 
 void Mesh::draw(BoundShader* shader, const std::string& vertexAttr, const std::string& normAttr)
 {
-  for (auto& mesh : meshes) {
+  for (auto& [matId, mesh] : meshes) {
+    auto [r, g, b] = mats[matId].diffuse;
+    glUniform3f(shader->uniform("color"), r, g, b);
     shader->bindVBO(vertexAttr, &mesh.vertices);
     if (!normAttr.empty())
       shader->bindVBO(normAttr, &mesh.normals);
@@ -95,10 +105,11 @@ Pip::AABB Mesh::aabb() const
     return Pip::AABB();
 
   if (cachedAabb.width == 0) {
-    float x0, y0, z0, x1, y1, z1;
+    using FLOAT = std::numeric_limits<float>;
+    float x0 = FLOAT::max(), y0 = FLOAT::max(), z0 = FLOAT::max();
+    float x1 = FLOAT::lowest(), y1 = FLOAT::lowest(), z1 = FLOAT::lowest();
 
-    Vector3 p = meshes.front().vertices.vector().front();
-    for (const auto& mesh : meshes) {
+    for (const auto& [_, mesh] : meshes) {
       for (const auto& v : mesh.vertices) {
         auto [x, y, z] = v;
         if (x < x0)
