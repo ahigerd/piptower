@@ -16,9 +16,10 @@ Scene::Scene()
 
   Entity* field = new Entity();
   MeshRenderer* fr = new MeshRenderer(field, "res/field.obj");
+  fr->setShader(GLShader::loadCached("ramp"));
   field->transform.position.x() = 0;
   field->transform.position.y() = -1;
-  field->transform.position.z() = -15;
+  field->transform.position.z() = -11.5;
   add(field);
 
   for (int i = -2; i <= 2; i++) {
@@ -51,6 +52,11 @@ void Scene::applyCamera(BoundShader* shader)
 
 void Scene::update(float deltaTime)
 {
+  for (Entity* entity : startingEntities) {
+    entity->start();
+    sceneEntities.push_back(entity);
+  }
+  startingEntities.clear();
   for (Entity* entity : entities()) {
     entity->update(deltaTime);
   }
@@ -181,7 +187,11 @@ std::span<Entity* const> Scene::entities() const
 
 void Scene::add(Entity* entity)
 {
-  sceneEntities.push_back(entity);
+  if (std::find(sceneEntities.begin(), sceneEntities.end(), entity) != sceneEntities.end())
+    return;
+  if (std::find(startingEntities.begin(), startingEntities.end(), entity) != startingEntities.end())
+    return;
+  startingEntities.push_back(entity);
 }
 
 void Scene::remove(Entity* entity)
@@ -189,6 +199,10 @@ void Scene::remove(Entity* entity)
   auto iter = std::find(sceneEntities.begin(), sceneEntities.end(), entity);
   if (iter != sceneEntities.end())
     sceneEntities.erase(iter);
+
+  iter = std::find(startingEntities.begin(), startingEntities.end(), entity);
+  if (iter != startingEntities.end())
+    startingEntities.erase(iter);
 }
 
 detail::ComponentView<HUDElement> Scene::hudElements() const

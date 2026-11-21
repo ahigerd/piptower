@@ -3,15 +3,33 @@
 #include <cstdlib>
 
 DieEntity::DieEntity()
-: MouseButtonListener(this), spin(true), rollTime(0), rollValue(-1)
+: MouseButtonListener(this), spin(true), recallTime(0), rollTime(0), rollValue(-1)
 {
-  mr = new MeshRenderer(this, "res/die.obj");
+  MeshRenderer* mr = new MeshRenderer(this, "res/die.obj");
   mr->mouseIgnore = false;
+}
+
+void DieEntity::start()
+{
+  origin = transform.position;
   newSpin();
 }
 
 void DieEntity::update(float deltaTime)
 {
+  if (recallTime > 0) {
+    recallTime -= deltaTime;
+    if (recallTime <= 0)
+      recallTime = 0;
+
+    float t = 1.f - recallTime * 4.f;
+    float invT = 1.f - t;
+
+    transform.position.z() = origin.z() - 5 * invT;
+    transform.position.y() = origin.y() + 8 * (t - t * t) - invT;
+    return;
+  }
+
   if (!spin)
     return;
 
@@ -33,6 +51,7 @@ void DieEntity::update(float deltaTime)
   float ease = std::sqrt(1.f - rollTime);
   float easeRev = rollTime * rollTime;
 
+  transform.position.z() = origin.z() - 5 * ease;
   transform.position.y() = origin.y() + 16 * (rollTime - easeRev) - (1 - rollTime);
 
   Vector4 axisRot = Transform::fromToRotation(localAxis, targetVec, Pip::vRight);
@@ -61,9 +80,15 @@ void DieEntity::newSpin()
 
 void DieEntity::mouseDownEvent(Pip::MouseEvent* event)
 {
+  if (!spin && rollTime <= 0) {
+    recallTime = 0.25f;
+    transform.position = origin;
+    spin = true;
+    rollValue = -1;
+    newSpin();
+    return;
+  }
   if (!spin || rollTime <= 0) {
-    if (rollValue == -1)
-      origin = transform.position;
     spin = true;
     rollTime = 1;
     rollValue = std::rand() % 6;

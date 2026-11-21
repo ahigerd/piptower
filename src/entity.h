@@ -68,6 +68,7 @@ public:
       rawComponents.erase(iter);
   }
 
+  virtual void start();
   virtual void update(float deltaTime);
 
   Transform transform;

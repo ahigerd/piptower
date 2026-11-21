@@ -30,6 +30,11 @@ Entity::~Entity()
   PIP->remove(this);
 }
 
+void Entity::start()
+{
+  // base implementation does nothing
+}
+
 void Entity::update(float)
 {
   // base implementation does nothing

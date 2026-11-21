@@ -68,6 +68,7 @@ public:
 
 private:
   std::vector<Entity*> sceneEntities;
+  std::vector<Entity*> startingEntities;
 
   Pip::RectF view;
   Matrix4 viewMatrix;
