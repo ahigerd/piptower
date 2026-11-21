@@ -107,19 +107,29 @@ int PipSystem::exec()
 
 void PipSystem::processEvents()
 {
-  glfwGetWindowSize(window, &windowWidth, &windowHeight);
-  int newWidth, newHeight;
-  glfwGetFramebufferSize(window, &newWidth, &newHeight);
-  if (newWidth != viewWidth || newHeight != viewHeight) {
-    viewWidth = newWidth;
-    viewHeight = newHeight;
-    currentScene->onResize(viewWidth, viewHeight);
+  int newWWidth, newWHeight;
+  glfwGetWindowSize(window, &newWWidth, &newWHeight);
+  int newVWidth, newVHeight;
+  glfwGetFramebufferSize(window, &newVWidth, &newVHeight);
+  bool resized = newWWidth != windowWidth ||
+    newWHeight != windowHeight ||
+    newVWidth != viewWidth ||
+    newVHeight != viewHeight;
+  if (resized) {
+    windowWidth = newWWidth;
+    windowHeight = newWHeight;
+    viewWidth = newVWidth;
+    viewHeight = newVHeight;
   }
   if (viewWidth == 0 || viewHeight == 0 || windowWidth == 0 || windowHeight == 0) {
     glfwPollEvents();
     return;
   }
-  pixelRatio = static_cast<float>(viewWidth) / static_cast<float>(windowWidth);
+
+  if (resized) {
+    pixelRatio = static_cast<float>(viewWidth) / static_cast<float>(windowWidth);
+    currentScene->setViewRect(Pip::RectF(0, 0, windowWidth, windowHeight));
+  }
 
   glViewport(0, 0, viewWidth, viewHeight);
   glEnable(GL_CULL_FACE);
@@ -133,20 +143,13 @@ void PipSystem::processEvents()
   std::chrono::duration<float> duration = frameTimer - lastFrame;
   float deltaTime = duration.count();
 
-  for (Entity* entity : currentScene->entities()) {
-    entity->update(deltaTime);
+  if (currentScene) {
+    currentScene->update(deltaTime);
+    currentScene->render();
+    nvgBeginFrame(nvgCtx, windowWidth, windowHeight, pixelRatio);
+    currentScene->renderHUD();
+    nvgEndFrame(nvgCtx);
   }
-
-  currentScene->updateCamera();
-  for (Renderer* renderer : currentScene->renderers()) {
-    renderer->render();
-  }
-
-  nvgBeginFrame(nvgCtx, windowWidth, windowHeight, pixelRatio);
-  for (HUDElement* element : currentScene->hudElements()) {
-    element->render();
-  }
-  nvgEndFrame(nvgCtx);
 
   glfwSwapBuffers(window);
   glfwPollEvents();
@@ -157,25 +160,6 @@ void PipSystem::remove(Entity* entity)
   for (Scene* scene : scenes) {
     scene->remove(entity);
   }
-}
-
-Pip::PointF PipSystem::viewPointToScreen(const Pip::PointF& pos) const
-{
-  float x = (pos.x + 1.0f) * 0.5f * windowWidth;
-  float y = (1.0f - pos.y) * 0.5f * windowHeight;
-  return Pip::PointF(x, y);
-}
-
-Pip::PointF PipSystem::screenPointToView(const Pip::PointF& pos) const
-{
-  float x = (pos.x / windowWidth) * 2 - 1;
-  float y = -(pos.y / windowHeight) * 2 + 1;
-  return Pip::PointF(x, y);
-}
-
-Pip::Ray PipSystem::screenPointToRay(const Pip::PointF& pos) const
-{
-  return currentScene->viewPointToRay(screenPointToView(pos));
 }
 
 void PipSystem::enableMouseTracking()
@@ -195,7 +179,7 @@ void PipSystem::postEvent(Pip::Event* event)
 
   if (event->isMouse()) {
     Pip::MouseEvent* me = static_cast<Pip::MouseEvent*>(event);
-    Pip::PointF pos = screenPointToView(me->pos);
+    Pip::PointF pos = me->pos;
     if (me->type == Pip::Event::MouseDown) {
       Entity* target = mouseGrabber ? mouseGrabber : currentScene->entityAt(pos);
       if (target) {

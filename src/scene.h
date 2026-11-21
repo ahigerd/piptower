@@ -4,6 +4,7 @@
 #include "entity.h"
 #include "geometry.h"
 #include "transform.h"
+#include <functional>
 #include <ranges>
 #include <vector>
 
@@ -18,6 +19,9 @@ using ComponentTransformView = std::ranges::transform_view<std::ranges::ref_view
 
 template <typename COMPONENT>
 using ComponentView = std::ranges::filter_view<ComponentTransformView<COMPONENT>, bool(*)(COMPONENT*)>;
+
+template <typename COMPONENT>
+using ComponentViewFunc = std::ranges::filter_view<ComponentTransformView<COMPONENT>, std::function<bool(COMPONENT*)>>;
 }
 
 class Scene
@@ -30,13 +34,21 @@ public:
   Matrix4 cameraMatrix() const;
   void applyCamera(BoundShader* shader);
 
+  Pip::PointF viewPointToScreen(const Pip::PointF& pos) const;
+  Pip::PointF screenPointToView(const Pip::PointF& pos) const;
+  Pip::Ray screenPointToRay(const Pip::PointF& pos) const;
   Pip::Ray viewPointToRay(const Pip::PointF& pos) const;
-  HUDElement* elementAt(const Pip::PointF& pos) const;
+  HUDElement* elementAt(const Pip::PointF& screenPos) const;
   MeshRenderer* meshAt(const Pip::PointF& pos) const;
   Entity* entityAt(const Pip::PointF& pos) const;
 
-  void onResize(int viewWidth, int viewHeight);
+  const Pip::RectF& viewRect() const { return view; }
+  void setViewRect(const Pip::RectF& rect);
+
+  void update(float deltaTime);
   void updateCamera();
+  void render();
+  void renderHUD();
 
   std::span<Entity* const> entities() const;
   void add(Entity* entity);
@@ -52,11 +64,12 @@ public:
 
   detail::ComponentView<HUDElement> hudElements() const;
   detail::ComponentView<Renderer> renderers() const;
-  detail::ComponentView<MeshRenderer> meshRenderers(bool fromMouse = false) const;
+  detail::ComponentViewFunc<MeshRenderer> meshRenderers(bool fromMouse = false) const;
 
 private:
   std::vector<Entity*> sceneEntities;
 
+  Pip::RectF view;
   Matrix4 viewMatrix;
   Matrix4 projMatrix;
   Matrix4 vpMatrix;

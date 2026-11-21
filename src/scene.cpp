@@ -42,9 +42,17 @@ void Scene::applyCamera(BoundShader* shader)
   glUniform3f(shader->uniform("cameraPos"), camera.position.x(), camera.position.y(), camera.position.z());
 }
 
-void Scene::onResize(int viewWidth, int viewHeight)
+void Scene::update(float deltaTime)
 {
-  float aspect = 1.f * viewWidth / viewHeight;
+  for (Entity* entity : entities()) {
+    entity->update(deltaTime);
+  }
+}
+
+void Scene::setViewRect(const Pip::RectF& rect)
+{
+  view = rect;
+  float aspect = 1.f * view.width / view.height;
   float nearHeight = 2.0f;
   float nearWidth = nearHeight * aspect;
   projMatrix = Transform::perspective(nearWidth, nearHeight, 1.f, 100.f);
@@ -54,6 +62,40 @@ void Scene::updateCamera()
 {
   viewMatrix = camera.matrix().inverted();
   vpMatrix = projMatrix * viewMatrix;
+}
+
+void Scene::render()
+{
+  updateCamera();
+  for (Renderer* renderer : renderers()) {
+    renderer->render(this);
+  }
+}
+
+void Scene::renderHUD()
+{
+  for (HUDElement* element : hudElements()) {
+    element->render(this);
+  }
+}
+
+Pip::PointF Scene::viewPointToScreen(const Pip::PointF& pos) const
+{
+  float x = (pos.x + 1.0f) * 0.5f * view.width;
+  float y = (1.0f - pos.y) * 0.5f * view.height;
+  return Pip::PointF(x, y);
+}
+
+Pip::PointF Scene::screenPointToView(const Pip::PointF& pos) const
+{
+  float x = (pos.x / view.width) * 2 - 1;
+  float y = -(pos.y / view.height) * 2 + 1;
+  return Pip::PointF(x, y);
+}
+
+Pip::Ray Scene::screenPointToRay(const Pip::PointF& pos) const
+{
+  return viewPointToRay(screenPointToView(pos));
 }
 
 Pip::Ray Scene::viewPointToRay(const Pip::PointF& pos) const
@@ -69,9 +111,8 @@ Pip::Ray Scene::viewPointToRay(const Pip::PointF& pos) const
   return Pip::Ray(near, dir);
 }
 
-HUDElement* Scene::elementAt(const Pip::PointF& pos) const
+HUDElement* Scene::elementAt(const Pip::PointF& screenPos) const
 {
-  Pip::PointF screenPos = PIP->viewPointToScreen(pos);
   int zLevel = -1;
   HUDElement* target = nullptr;
   for (HUDElement* child : hudElements()) {
@@ -148,12 +189,15 @@ detail::ComponentView<Renderer> Scene::renderers() const
   return components<Renderer>();
 }
 
-detail::ComponentView<MeshRenderer> Scene::meshRenderers(bool fromMouse) const
+detail::ComponentViewFunc<MeshRenderer> Scene::meshRenderers(bool fromMouse) const
 {
-    return sceneEntities |
-      std::views::transform(+[](Entity* e) -> MeshRenderer* {
-        Renderer* r = e->component<Renderer>();
-        return dynamic_cast<MeshRenderer*>(r);
-      }) |
-      std::views::filter(+[](MeshRenderer* c) -> bool { return bool(c); });
+  std::function<bool(MeshRenderer*)> predicate = [fromMouse](MeshRenderer* c) {
+    return c && (!fromMouse || !c->mouseIgnore);
+  };
+  return sceneEntities |
+    std::views::transform(+[](Entity* e) -> MeshRenderer* {
+      Renderer* r = e->component<Renderer>();
+      return dynamic_cast<MeshRenderer*>(r);
+    }) |
+    std::views::filter(predicate);
 }

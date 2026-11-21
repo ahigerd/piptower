@@ -4,7 +4,6 @@
 #include <chrono>
 #include <string>
 #include <vector>
-#include "geometry.h"
 
 namespace Pip {
 class Event;
@@ -36,10 +35,6 @@ public:
   inline int height() const { return windowHeight; }
   inline GLFWwindow* glfwWindow() const { return window; }
   inline NVGcontext* nvgContext() const { return nvgCtx; }
-
-  Pip::PointF viewPointToScreen(const Pip::PointF& pos) const;
-  Pip::PointF screenPointToView(const Pip::PointF& pos) const;
-  Pip::Ray screenPointToRay(const Pip::PointF& pos) const;
 
   void enableMouseTracking();
   void disableMouseTracking();

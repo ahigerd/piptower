@@ -12,7 +12,7 @@ Renderer::~Renderer()
   // no-op
 }
 
-void Renderer::render()
+void Renderer::render(Scene* scene)
 {
-  onRender();
+  onRender(scene);
 }

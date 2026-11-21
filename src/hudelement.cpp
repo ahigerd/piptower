@@ -1,5 +1,6 @@
 #include "hudelement.h"
 #include "pipsystem.h"
+#include "scene.h"
 #include "nanovg/nanovg.h"
 #include <algorithm>
 
@@ -46,18 +47,18 @@ Pip::RectF HUDElement::windowBounds() const
   return Pip::RectF(offset.x, offset.y, bounds.width, bounds.height);
 }
 
-void HUDElement::render()
+void HUDElement::render(Scene* scene)
 {
   ctx = PIP->nvgContext();
   nvgSave(ctx);
   nvgReset(ctx);
 
-  onHUDRender();
+  onHUDRender(scene);
 
   nvgRestore(ctx);
 
   for (HUDElement* child : m_children)
-    child->render();
+    child->render(scene);
 }
 
 void HUDElement::setStrokeWidth(float width)

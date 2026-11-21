@@ -8,6 +8,7 @@
 class BoundShader;
 class GLShader;
 class Mesh;
+class Scene;
 
 class MeshRenderer : public Renderer
 {
@@ -26,7 +27,7 @@ public:
   bool mouseIgnore;
 
 protected:
-  void onRender();
+  void onRender(Scene* scene) override;
 };
 
 #endif

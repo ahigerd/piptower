@@ -9,6 +9,7 @@
 #include "path.h"
 #include "nanovg/nanovg.h"
 
+class Scene;
 struct NVGcontext;
 
 namespace Pip {
@@ -31,10 +32,10 @@ public:
   Pip::PointF windowOffset() const;
   Pip::RectF windowBounds() const;
 
-  void render();
+  void render(Scene*);
 
 protected:
-  virtual void onHUDRender() = 0;
+  virtual void onHUDRender(Scene*) = 0;
 
   void setStrokeWidth(float width);
   void setStrokeStyle(const NVGcolor& color);

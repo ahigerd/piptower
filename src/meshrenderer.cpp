@@ -162,9 +162,7 @@ float MeshRenderer::raycastAABB(const Pip::Ray& ray) const
   return tMin;
 }
 
-
-
-void MeshRenderer::onRender()
+void MeshRenderer::onRender(Scene* scene)
 {
   // If no mesh, or no mesh loaded, don't draw anything
   if (!mesh || !*mesh)
@@ -177,6 +175,6 @@ void MeshRenderer::onRender()
 
   glUniformMatrix4fv(shader->uniform("model"), 1, GL_FALSE, entity->transform.matrix());
   glUniformMatrix3fv(shader->uniform("normMtx"), 1, GL_FALSE, entity->transform.normalMatrix());
-  PIP->currentScene->applyCamera(shader.get());
+  scene->applyCamera(shader.get());
   mesh->draw(shader.get(), "pos", "norm");
 }
