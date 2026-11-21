@@ -63,6 +63,8 @@ bool Mesh::load(const std::string& path)
   int offset = 0;
   const auto& vs = attrib.vertices;
   const auto& ns = attrib.normals;
+  const auto& uvs = attrib.texcoords;
+  const auto& ws = attrib.texcoord_ws;
   for (const auto& shape : shapes) {
     if (shape.mesh.indices.empty()) {
       continue;
@@ -80,6 +82,11 @@ bool Mesh::load(const std::string& path)
           base = 3 * idx.normal_index;
           mesh.normals.emplace_back(Vector3({{ ns[base], ns[base + 1], ns[base + 2] }}));
         }
+
+        if (idx.texcoord_index >= 0) {
+          base = 2 * idx.texcoord_index;
+          mesh.uv.emplace_back(Vector3({{ uvs[base], uvs[base + 1], ws[idx.texcoord_index] }}));
+        }
       }
     }
   }
@@ -87,17 +94,19 @@ bool Mesh::load(const std::string& path)
   return true;
 }
 
-void Mesh::draw(BoundShader* shader, const std::string& vertexAttr, const std::string& normAttr)
+void Mesh::draw(BoundShader* shader)
 {
   for (auto& [matId, mesh] : meshes) {
-    auto [r, g, b] = mats[matId].diffuse;
-    auto [sr, sg, sb] = mats[matId].specular;
-    glUniform3f(shader->uniform("color"), r, g, b);
-    glUniform3f(shader->uniform("specular"), sr, sg, sb);
-    glUniform1f(shader->uniform("shiny"), mats[matId].shininess);
-    shader->bindVBO(vertexAttr, &mesh.vertices);
-    if (!normAttr.empty())
-      shader->bindVBO(normAttr, &mesh.normals);
+    if (matId >= 0) {
+      auto [r, g, b] = mats[matId].diffuse;
+      auto [sr, sg, sb] = mats[matId].specular;
+      glUniform3f(shader->uniform("color"), r, g, b);
+      glUniform3f(shader->uniform("specular"), sr, sg, sb);
+      glUniform1f(shader->uniform("shiny"), mats[matId].shininess);
+    }
+    shader->bindVBO("pos", &mesh.vertices);
+    shader->bindVBO("norm", &mesh.normals, true);
+    shader->bindVBO("uv", &mesh.uv, true);
     glDrawArrays(GL_TRIANGLES, 0, mesh.vertices.count());
   }
 }

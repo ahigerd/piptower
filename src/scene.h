@@ -34,6 +34,9 @@ public:
   Matrix4 cameraMatrix() const;
   void applyCamera(BoundShader* shader);
 
+  Vector3 lightDirection;
+  Matrix4 lightMatrix;
+
   Pip::PointF viewPointToScreen(const Pip::PointF& pos) const;
   Pip::PointF screenPointToView(const Pip::PointF& pos) const;
   Pip::Ray screenPointToRay(const Pip::PointF& pos) const;
@@ -74,6 +77,10 @@ private:
   Matrix4 viewMatrix;
   Matrix4 projMatrix;
   Matrix4 vpMatrix;
+
+  void initShadow();
+  std::uint32_t shadowFBO;
+  std::uint32_t shadowTex;
 };
 
 #endif

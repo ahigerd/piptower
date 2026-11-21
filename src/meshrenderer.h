@@ -3,10 +3,7 @@
 
 #include "renderer.h"
 #include "geometry.h"
-#include <memory>
 
-class BoundShader;
-class GLShader;
 class Mesh;
 class Scene;
 
@@ -16,18 +13,16 @@ public:
   MeshRenderer(Entity* entity, Mesh* mesh = nullptr);
   MeshRenderer(Entity* entity, const std::string& path);
 
-  void setShader(GLShader* shader);
-
   Pip::AABB aabb() const;
   Pip::RectF screenRect() const;
   float raycastAABB(const Pip::Ray& ray) const;
 
   Mesh* mesh;
-  std::unique_ptr<BoundShader> shader;
-  bool mouseIgnore;
+  bool mouseIgnore; // invisible to mouse-based raycasts
+  bool isBackground; // visible to shadow-depth raycasts
 
 protected:
-  void onRender(Scene* scene) override;
+  void onRender(Scene* scene, BoundShader* shader) override;
 };
 
 #endif

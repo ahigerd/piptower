@@ -2,19 +2,31 @@
 #define PIP_RENDERER_H
 
 #include "entity.h"
+#include <memory>
 
+class BoundShader;
+class GLShader;
 class Scene;
 
 class Renderer : public Component<Renderer>
 {
 public:
+  enum Pass {
+    Shadow,
+    Render,
+  };
+
   Renderer(Entity* entity);
   virtual ~Renderer();
 
-  void render(Scene* scene);
+  void setShader(GLShader* shader);
+  std::unique_ptr<BoundShader> shader;
+  std::unique_ptr<BoundShader> shadowShader;
+
+  void render(Scene* scene, Pass pass);
 
 protected:
-  virtual void onRender(Scene*) = 0;
+  virtual void onRender(Scene*, BoundShader*) = 0;
 };
 
 #endif

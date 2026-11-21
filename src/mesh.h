@@ -30,7 +30,7 @@ public:
   operator bool() const;
 
   bool load(const std::string& path);
-  void draw(BoundShader* shader, const std::string& vertexAttr, const std::string& normAttr = std::string());
+  void draw(BoundShader* shader);
 
   Pip::AABB aabb() const;
 
@@ -40,6 +40,7 @@ private:
   struct MeshBuffers {
     GLBuffer<Vector3> vertices;
     GLBuffer<Vector3> normals;
+    GLBuffer<Vector3> uv;
   };
   std::map<int /* materialID */, MeshBuffers> meshes;
 

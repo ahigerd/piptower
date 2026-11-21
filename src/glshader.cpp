@@ -224,10 +224,12 @@ BoundShader::UseReleaser BoundShader::use()
   return UseReleaser(this, std::move(shaderUse));
 }
 
-bool BoundShader::bindVBO(const std::string& vertexVar, GLBufferBase* buffer)
+bool BoundShader::bindVBO(const std::string& vertexVar, GLBufferBase* buffer, bool optional)
 {
   auto iter = vertexVars.find(vertexVar);
   if (iter == vertexVars.end()) {
+    if (optional)
+      return true;
     std::cerr << "[WARN] bindVBO: Unknown shader variable " << vertexVar << std::endl;
     return false;
   }

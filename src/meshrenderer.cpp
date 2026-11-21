@@ -5,20 +5,15 @@
 #include "scene.h"
 
 MeshRenderer::MeshRenderer(Entity* entity, Mesh* mesh)
-: Renderer(entity), mesh(mesh), mouseIgnore(true)
+: Renderer(entity), mesh(mesh), mouseIgnore(true), isBackground(false)
 {
   // initializers only
 }
 
 MeshRenderer::MeshRenderer(Entity* entity, const std::string& path)
-: Renderer(entity), mesh(Mesh::loadCached(path)), mouseIgnore(true)
+: Renderer(entity), mesh(Mesh::loadCached(path)), mouseIgnore(true), isBackground(false)
 {
   // initializers only
-}
-
-void MeshRenderer::setShader(GLShader* shader)
-{
-  this->shader = shader->bind();
 }
 
 Pip::AABB MeshRenderer::aabb() const
@@ -162,19 +157,12 @@ float MeshRenderer::raycastAABB(const Pip::Ray& ray) const
   return tMin;
 }
 
-void MeshRenderer::onRender(Scene* scene)
+void MeshRenderer::onRender(Scene* scene, BoundShader* shader)
 {
   // If no mesh, or no mesh loaded, don't draw anything
   if (!mesh || !*mesh)
     return;
 
-  if (!shader)
-    setShader(GLShader::loadCached("basic"));
-
-  auto u = shader->use();
-
-  glUniformMatrix4fv(shader->uniform("model"), 1, GL_FALSE, entity->transform.matrix());
   glUniformMatrix3fv(shader->uniform("normMtx"), 1, GL_FALSE, entity->transform.normalMatrix());
-  scene->applyCamera(shader.get());
-  mesh->draw(shader.get(), "pos", "norm");
+  mesh->draw(shader);
 }

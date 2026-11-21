@@ -84,7 +84,7 @@ public:
   inline std::uint32_t handle() const { return shader->handle(); }
   inline std::uint32_t vaoHandle() const { return vao; }
 
-  bool bindVBO(const std::string& vertexVar, GLBufferBase* buffer);
+  bool bindVBO(const std::string& vertexVar, GLBufferBase* buffer, bool optional = false);
 
   std::int32_t uniform(const std::string& name) const;
 };
