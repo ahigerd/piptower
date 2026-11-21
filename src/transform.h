@@ -20,6 +20,7 @@ public:
   static Matrix4 scaling(float x, float y, float z);
   inline static Matrix4 scaling(float f) { return scaling(f, f, f); }
   static Matrix4 perspective(float width, float height, float near, float far);
+  static Matrix4 orthographic(float width, float height, float near, float far);
 
   Transform();
   Transform(const Vector3& pos, const Vector4& orientation = Vector4::identity());

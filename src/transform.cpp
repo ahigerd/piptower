@@ -119,6 +119,18 @@ Matrix4 Transform::perspective(float width, float height, float near, float far)
   });
 }
 
+Matrix4 Transform::orthographic(float width, float height, float near, float far)
+{
+  float depth = far - near;
+
+  return Matrix4({
+    { 2 / width, 0, 0, 0 },
+    { 0, 2 / height, 0, 0 },
+    { 0, 0, -2 / depth, 0 },
+    { 0, 0, (far + near) / -depth, 1 },
+  });
+}
+
 Transform::Transform()
 : orientation(Vector4::identity())
 {

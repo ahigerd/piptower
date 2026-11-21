@@ -187,6 +187,7 @@ void PipSystem::postEvent(Pip::Event* event)
         if (listener) {
           listener->mouseDownEvent(me);
           mouseGrabber = target;
+          return;
         }
       }
     } else if (me->type == Pip::Event::MouseUp) {

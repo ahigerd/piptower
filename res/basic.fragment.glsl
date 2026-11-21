@@ -8,6 +8,8 @@ in vec3 fragNorm;
 uniform vec3 lightDir;
 uniform vec3 cameraPos;
 uniform vec3 color;
+uniform vec3 specular;
+uniform float shiny;
 
 out vec4 fragColor;
 
@@ -18,8 +20,8 @@ void main() {
 
   vec3 viewDir = normalize(cameraPos - fragPos);
   vec3 halfDir = normalize(lightDir + viewDir);
-  float spec = pow(max(dot(normalize(fragNorm), halfDir), 0.0), 50.0f);
-  vec3 specular = 2.0f * vec3(spec, spec, spec);
+  float spec = pow(max(dot(normalize(fragNorm), halfDir), 0.0), shiny);
+  vec3 specular = 2.0f * spec * specular;
 
   fragColor = vec4((color + lightColor + specular), 1.0f);
 }

@@ -91,7 +91,10 @@ void Mesh::draw(BoundShader* shader, const std::string& vertexAttr, const std::s
 {
   for (auto& [matId, mesh] : meshes) {
     auto [r, g, b] = mats[matId].diffuse;
+    auto [sr, sg, sb] = mats[matId].specular;
     glUniform3f(shader->uniform("color"), r, g, b);
+    glUniform3f(shader->uniform("specular"), sr, sg, sb);
+    glUniform1f(shader->uniform("shiny"), mats[matId].shininess);
     shader->bindVBO(vertexAttr, &mesh.vertices);
     if (!normAttr.empty())
       shader->bindVBO(normAttr, &mesh.normals);

@@ -9,16 +9,23 @@
 Scene::Scene()
 {
   PIP->scenes.push_back(this);
-  camera.position.y() = 10;
-  camera.position.z() = 10;
-  projMatrix = Transform::perspective(2, 2, 1, 100);
+  camera.position.x() = -10;
+  camera.position.y() = 15;
+  camera.position.z() = 0;
+  camera.setEulerAngles(M_PI / -4, M_PI / -4, 0);
+
+  Entity* field = new Entity();
+  MeshRenderer* fr = new MeshRenderer(field, "res/field.obj");
+  field->transform.position.x() = 0;
+  field->transform.position.y() = -1;
+  field->transform.position.z() = -15;
+  add(field);
 
   for (int i = -2; i <= 2; i++) {
     DieEntity* die = new DieEntity();
     die->transform.position.x() = 3 * i;
+    die->transform.position.y() = 1;
     add(static_cast<Entity*>(die));
-    if (i == 0)
-      camera.lookAt(die->transform);
   }
 }
 
@@ -53,9 +60,14 @@ void Scene::setViewRect(const Pip::RectF& rect)
 {
   view = rect;
   float aspect = 1.f * view.width / view.height;
-  float nearHeight = 2.0f;
+  float nearHeight = 20.0f;
   float nearWidth = nearHeight * aspect;
-  projMatrix = Transform::perspective(nearWidth, nearHeight, 1.f, 100.f);
+  if (nearWidth < 27.f) {
+    nearWidth = 27.f;
+    nearHeight = nearWidth / aspect;
+  }
+  // projMatrix = Transform::perspective(nearWidth, nearHeight, 1.f, 100.f);
+  projMatrix = Transform::orthographic(nearWidth, nearHeight, 1.f, 100.f);
 }
 
 void Scene::updateCamera()
@@ -135,7 +147,7 @@ HUDElement* Scene::elementAt(const Pip::PointF& screenPos) const
 
 MeshRenderer* Scene::meshAt(const Pip::PointF& pos) const
 {
-  Pip::Ray ray = viewPointToRay(pos);
+  Pip::Ray ray = screenPointToRay(pos);
   MeshRenderer* target = nullptr;
   float closest = std::numeric_limits<float>::max();
   for (MeshRenderer* _r : meshRenderers(true)) {

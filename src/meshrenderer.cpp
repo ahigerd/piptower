@@ -5,13 +5,13 @@
 #include "scene.h"
 
 MeshRenderer::MeshRenderer(Entity* entity, Mesh* mesh)
-: Renderer(entity), mesh(mesh), mouseIgnore(false)
+: Renderer(entity), mesh(mesh), mouseIgnore(true)
 {
   // initializers only
 }
 
 MeshRenderer::MeshRenderer(Entity* entity, const std::string& path)
-: Renderer(entity), mesh(Mesh::loadCached(path)), mouseIgnore(false)
+: Renderer(entity), mesh(Mesh::loadCached(path)), mouseIgnore(true)
 {
   // initializers only
 }
