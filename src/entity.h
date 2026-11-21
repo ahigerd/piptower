@@ -1,6 +1,7 @@
 #ifndef PIP_ENTITY_H
 #define PIP_ENTITY_H
 
+#include "handle.h"
 #include "transform.h"
 #include <concepts>
 #include <map>
@@ -36,12 +37,15 @@ class Component : public BaseComponent
 protected:
   Component(Entity* entity) : BaseComponent(entity, typeid(CRTP)) { addToEntity<CRTP>(); }
 
-private:
+public:
+  using Handle = HandleOwner<CRTP>::Handle;
 };
 
 class Entity
 {
 public:
+  using Handle = HandleOwner<Entity>::Handle;
+
   Entity();
   virtual ~Entity();
 
@@ -72,6 +76,7 @@ private:
   friend class BaseComponent;
 
   std::map<std::type_index, std::unique_ptr<BaseComponent>> rawComponents;
+  HandleOwner<Entity> handleOwner;
 };
 
 template <typename CRTP>

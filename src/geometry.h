@@ -3,6 +3,7 @@
 
 #include "matrix.h"
 #include <iostream>
+#include <tuple>
 
 namespace Pip {
 
@@ -15,6 +16,10 @@ struct PointF
 
   PointF& operator=(const PointF&) = default;
   PointF& operator=(PointF&&) = default;
+
+  // structured bindings
+  template <std::size_t I>
+  float& get() requires (0 <= I && I < 2) { return point[I]; }
 
   union
   {
@@ -39,6 +44,10 @@ struct RectF
 
   Pip::PointF center() const;
   bool contains(const PointF& pos) const;
+
+  // structured bindings
+  template <std::size_t I>
+  float& get() requires (0 <= I && I < 4) { return bounds[I]; }
 
   union
   {
@@ -65,6 +74,10 @@ struct AABB
 
   Vector3 center() const;
   bool contains(const Vector3& pos) const;
+
+  // structured bindings
+  template <std::size_t I>
+  float& get() requires (0 <= I && I < 6) { return bounds[I]; }
 
   union
   {
@@ -99,5 +112,23 @@ std::ostream& operator<<(std::ostream&, const PointF&);
 std::ostream& operator<<(std::ostream&, const Ray&);
 
 }
+
+// Structured binding helpers
+namespace std {
+template <>
+struct tuple_size<Pip::PointF> : std::integral_constant<std::size_t, 2> {};
+template <>
+struct tuple_size<Pip::RectF> : std::integral_constant<std::size_t, 4> {};
+template <>
+struct tuple_size<Pip::AABB> : std::integral_constant<std::size_t, 6> {};
+
+template <std::size_t I>
+struct tuple_element<I, Pip::PointF> { using type = float; };
+template <std::size_t I>
+struct tuple_element<I, Pip::RectF> { using type = float; };
+template <std::size_t I>
+struct tuple_element<I, Pip::AABB> { using type = float; };
+}
+
 
 #endif

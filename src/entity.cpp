@@ -20,6 +20,7 @@ BaseComponent::~BaseComponent()
 }
 
 Entity::Entity()
+: handleOwner(this)
 {
   // initializers only
 }
