@@ -2,6 +2,7 @@
 #include "glshader.h"
 #include "mesh.h"
 #include "pipsystem.h"
+#include "scene.h"
 
 MeshRenderer::MeshRenderer(Entity* entity, Mesh* mesh)
 : Renderer(entity), mesh(mesh), mouseIgnore(false)
@@ -60,7 +61,7 @@ Pip::RectF MeshRenderer::screenRect() const
     return Pip::RectF();
 
   Pip::AABB aabb = mesh->aabb();
-  Matrix4 mvp = PIP->cameraMatrix() * entity->transform.matrix();
+  Matrix4 mvp = PIP->currentScene->cameraMatrix() * entity->transform.matrix();
 
   Vector3 p0({{ aabb.x, aabb.y, aabb.z }});
   Vector3 p1({{ aabb.x + aabb.width, aabb.y + aabb.height, aabb.z + aabb.depth }});
@@ -176,6 +177,6 @@ void MeshRenderer::onRender()
 
   glUniformMatrix4fv(shader->uniform("model"), 1, GL_FALSE, entity->transform.matrix());
   glUniformMatrix3fv(shader->uniform("normMtx"), 1, GL_FALSE, entity->transform.normalMatrix());
-  PIP->applyCamera(shader.get());
+  PIP->currentScene->applyCamera(shader.get());
   mesh->draw(shader.get(), "pos", "norm");
 }

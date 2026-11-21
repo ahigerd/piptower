@@ -2,15 +2,13 @@
 #include "event.h"
 #include "glshader.h"
 #include "hudelement.h"
-#include "mesh.h"
 #include "meshrenderer.h"
 #include "mousebuttonlistener.h"
 #include "mousemovelistener.h"
 #include "renderer.h"
-#include "transform.h"
+#include "scene.h"
 #include <GLFW/glfw3.h>
 #include <GLES3/gl3.h>
-#include <algorithm>
 #include <cstdlib>
 #include <iostream>
 #include "dieentity.h"
@@ -55,7 +53,7 @@ PipSystem* PipSystem::instance()
 }
 
 PipSystem::PipSystem()
-: mouseGrabber(nullptr), lastHover(nullptr), window(nullptr), windowWidth(0), windowHeight(0)
+: mouseGrabber(nullptr), lastHover(nullptr), window(nullptr), viewWidth(0), viewHeight(0), windowWidth(0), windowHeight(0)
 {
   PipSystem_instance = this;
 
@@ -72,20 +70,10 @@ PipSystem::PipSystem()
 
   nvgCtx = nvgCreateGLES3(NVG_ANTIALIAS);
 
-  camera.position.y() = 10;
-  camera.position.z() = 10;
-  projMatrix = Transform::perspective(2, 2, 1, 100);
-
   // precache shader
   GLShader::loadCached("basic");
 
-  for (int i = -2; i <= 2; i++) {
-    DieEntity* die = new DieEntity();
-    die->transform.position.x() = 3 * i;
-    add(static_cast<Entity*>(die));
-    if (i == 0)
-      PIP->camera.lookAt(die->transform);
-  }
+  currentScene = new Scene();
 }
 
 PipSystem::~PipSystem()
@@ -117,14 +105,6 @@ int PipSystem::exec()
   return 0;
 }
 
-void PipSystem::recalcProj()
-{
-  float aspect = 1.f * viewWidth / viewHeight;
-  float nearHeight = 2.0f;
-  float nearWidth = nearHeight * aspect;
-  projMatrix = Transform::perspective(nearWidth, nearHeight, 1.f, 100.f);
-}
-
 void PipSystem::processEvents()
 {
   glfwGetWindowSize(window, &windowWidth, &windowHeight);
@@ -133,7 +113,7 @@ void PipSystem::processEvents()
   if (newWidth != viewWidth || newHeight != viewHeight) {
     viewWidth = newWidth;
     viewHeight = newHeight;
-    recalcProj();
+    currentScene->onResize(viewWidth, viewHeight);
   }
   if (viewWidth == 0 || viewHeight == 0 || windowWidth == 0 || windowHeight == 0) {
     glfwPollEvents();
@@ -144,7 +124,6 @@ void PipSystem::processEvents()
   glViewport(0, 0, viewWidth, viewHeight);
   glEnable(GL_CULL_FACE);
   glEnable(GL_DEPTH_TEST);
-  //glEnable(GL_MULTISAMPLE);
   glDepthFunc(GL_LESS);
   glClearColor(0, 0, 0, 1);
   glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
@@ -154,134 +133,49 @@ void PipSystem::processEvents()
   std::chrono::duration<float> duration = frameTimer - lastFrame;
   float deltaTime = duration.count();
 
-  for (Entity* entity : entities) {
+  for (Entity* entity : currentScene->entities()) {
     entity->update(deltaTime);
   }
 
-  viewMatrix = camera.matrix().inverted();
-  vpMatrix = projMatrix * viewMatrix;
-
-  for (Renderer* renderer : renderers) {
+  currentScene->updateCamera();
+  for (Renderer* renderer : currentScene->renderers()) {
     renderer->render();
   }
 
   nvgBeginFrame(nvgCtx, windowWidth, windowHeight, pixelRatio);
-
-  for (HUDElement* element : huds) {
+  for (HUDElement* element : currentScene->hudElements()) {
     element->render();
   }
-
   nvgEndFrame(nvgCtx);
 
   glfwSwapBuffers(window);
   glfwPollEvents();
 }
 
-void PipSystem::add(Entity* entity)
-{
-  entities.push_back(entity);
-  add(entity->component<HUDElement>());
-  add(entity->component<Renderer>());
-}
-
 void PipSystem::remove(Entity* entity)
 {
-  auto iter = std::find(entities.begin(), entities.end(), entity);
-  if (iter != entities.end())
-    entities.erase(iter);
-}
-
-void PipSystem::add(HUDElement* hud)
-{
-  if (!hud)
-    return;
-  huds.push_back(hud);
-}
-
-void PipSystem::remove(HUDElement* hud)
-{
-  auto iter = std::find(huds.begin(), huds.end(), hud);
-  if (iter != huds.end())
-    huds.erase(iter);
-}
-
-void PipSystem::add(Renderer* renderer)
-{
-  if (!renderer)
-    return;
-  renderers.push_back(renderer);
-}
-
-void PipSystem::remove(Renderer* renderer)
-{
-  auto iter = std::find(renderers.begin(), renderers.end(), renderer);
-  if (iter != renderers.end())
-    renderers.erase(iter);
-}
-
-HUDElement* PipSystem::elementAt(const Pip::PointF& pos) const
-{
-  int zLevel = -1;
-  HUDElement* target = nullptr;
-  for (HUDElement* child : huds) {
-    if (!child->windowBounds().contains(pos)) {
-      continue;
-    }
-    int childZLevel = 0;
-    HUDElement* p = child->parent();
-    while (p) {
-      ++childZLevel;
-      p = p->parent();
-    }
-    if (childZLevel > zLevel) {
-      zLevel = childZLevel;
-      target = child;
-    }
+  for (Scene* scene : scenes) {
+    scene->remove(entity);
   }
-  return target;
+}
+
+Pip::PointF PipSystem::viewPointToScreen(const Pip::PointF& pos) const
+{
+  float x = (pos.x + 1.0f) * 0.5f * windowWidth;
+  float y = (1.0f - pos.y) * 0.5f * windowHeight;
+  return Pip::PointF(x, y);
+}
+
+Pip::PointF PipSystem::screenPointToView(const Pip::PointF& pos) const
+{
+  float x = (pos.x / windowWidth) * 2 - 1;
+  float y = -(pos.y / windowHeight) * 2 + 1;
+  return Pip::PointF(x, y);
 }
 
 Pip::Ray PipSystem::screenPointToRay(const Pip::PointF& pos) const
 {
-  float x = (pos.x / windowWidth) * 2 - 1;
-  float y = -(pos.y / windowHeight) * 2 + 1;
-  Matrix4 proj = vpMatrix.inverted();
-  Vector4 near = proj * Vector4({{ x, y, -1, 1 }});
-  Vector4 far = proj * Vector4({{ x, y, 1, 1 }});
-  near *= 1.f / near.w();
-  far *= 1.f / far.w();
-  Vector4 dir = far - near;
-  dir.normalize();
-  return Pip::Ray(near, dir);
-}
-
-MeshRenderer* PipSystem::meshAt(const Pip::PointF& pos) const
-{
-  Pip::Ray ray = screenPointToRay(pos);
-  MeshRenderer* target = nullptr;
-  float closest = std::numeric_limits<float>::max();
-  for (Renderer* _r : renderers) {
-    MeshRenderer* r = dynamic_cast<MeshRenderer*>(_r);
-    if (!r || r->mouseIgnore)
-      continue;
-    float dist = r->raycastAABB(ray);
-    if (dist >= 0 && dist < closest) {
-      closest = dist;
-      target = r;
-    }
-  }
-  return target;
-}
-
-Entity* PipSystem::entityAt(const Pip::PointF& pos) const
-{
-  HUDElement* hud = elementAt(pos);
-  if (hud)
-    return hud->entity;
-  MeshRenderer* mesh = meshAt(pos);
-  if (mesh)
-    return mesh->entity;
-  return nullptr;
+  return currentScene->viewPointToRay(screenPointToView(pos));
 }
 
 void PipSystem::enableMouseTracking()
@@ -296,10 +190,14 @@ void PipSystem::disableMouseTracking()
 
 void PipSystem::postEvent(Pip::Event* event)
 {
+  if (!currentScene || !event)
+    return;
+
   if (event->isMouse()) {
     Pip::MouseEvent* me = static_cast<Pip::MouseEvent*>(event);
+    Pip::PointF pos = screenPointToView(me->pos);
     if (me->type == Pip::Event::MouseDown) {
-      Entity* target = mouseGrabber ? mouseGrabber : entityAt(me->pos);
+      Entity* target = mouseGrabber ? mouseGrabber : currentScene->entityAt(pos);
       if (target) {
         MouseButtonListener* listener = target->component<MouseButtonListener>();
         if (listener) {
@@ -314,7 +212,7 @@ void PipSystem::postEvent(Pip::Event* event)
           listener->mouseUpEvent(me);
         }
       } else {
-        Entity* target = entityAt(me->pos);
+        Entity* target = currentScene->entityAt(pos);
         if (target) {
           MouseButtonListener* listener = target->component<MouseButtonListener>();
           if (listener) {
@@ -324,7 +222,7 @@ void PipSystem::postEvent(Pip::Event* event)
       }
       mouseGrabber = nullptr;
     } else {
-      for (HUDElement* element : huds) {
+      for (HUDElement* element : currentScene->hudElements()) {
         MouseMoveListener* listener = element->component<MouseMoveListener>();
         if (!listener)
           continue;
@@ -341,7 +239,7 @@ void PipSystem::postEvent(Pip::Event* event)
           listener->leaveEvent(&leaveEvent);
         }
       }
-      Entity* target = entityAt(me->pos);
+      Entity* target = currentScene->entityAt(pos);
       if (!target)
         return;
       if (lastHover && target != lastHover) {
@@ -381,17 +279,4 @@ bool PipSystem::glError()
     hasError = true;
   }
   return hasError;
-}
-
-Matrix4 PipSystem::cameraMatrix() const
-{
-  return vpMatrix;
-}
-
-void PipSystem::applyCamera(BoundShader* shader)
-{
-  glUniformMatrix4fv(shader->uniform("view"), 1, GL_FALSE, viewMatrix);
-  glUniformMatrix4fv(shader->uniform("proj"), 1, GL_FALSE, projMatrix);
-  glUniform3f(shader->uniform("lightDir"), 0.5f, 1.5f, -1.f);
-  glUniform3f(shader->uniform("cameraPos"), camera.position.x(), camera.position.y(), camera.position.z());
 }

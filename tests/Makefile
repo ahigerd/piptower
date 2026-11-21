@@ -17,6 +17,7 @@ $(TEST_OBJECTS): ../.build_tests/%.$(OBJ): %.cpp Makefile
 
 ../.build_tests/Makefile.d: $(TESTS) $(TEST_HEADERS) ../src/Makefile Makefile
 	@rm -f $@
-	$(foreach src, $(TESTS), $(CXX) $(CXXFLAGS) -MT $(patsubst %.cpp, ../$(BUILDPATH)/%.o, $(src)) -MM -MF - $(src) >> $@;)
+	@mkdir -p $(dir $@)
+	$(foreach src, $(TESTS), $(CXX) $(CXXFLAGS) -MT $(patsubst %.cpp, ../.build_tests/%.o, $(src)) -MM -MF - $(src) >> $@;)
 
 -include ../.build_tests/Makefile.d

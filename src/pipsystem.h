@@ -5,7 +5,6 @@
 #include <string>
 #include <vector>
 #include "geometry.h"
-#include "transform.h"
 
 namespace Pip {
 class Event;
@@ -17,10 +16,12 @@ class GLFWwindow;
 class HUDElement;
 class MeshRenderer;
 class Renderer;
+class Scene;
 struct NVGcontext;
 
 class PipSystem
 {
+  friend class Scene;
 public:
   static PipSystem* instance();
 
@@ -29,24 +30,16 @@ public:
 
   int exec();
 
-  void add(Entity* entity);
   void remove(Entity* entity);
-
-  void add(HUDElement* hud);
-  void remove(HUDElement* hud);
-
-  void add(Renderer* hud);
-  void remove(Renderer* hud);
-
-  Pip::Ray screenPointToRay(const Pip::PointF& pos) const;
-  HUDElement* elementAt(const Pip::PointF& pos) const;
-  MeshRenderer* meshAt(const Pip::PointF& pos) const;
-  Entity* entityAt(const Pip::PointF& pos) const;
 
   inline int width() const { return windowWidth; }
   inline int height() const { return windowHeight; }
   inline GLFWwindow* glfwWindow() const { return window; }
   inline NVGcontext* nvgContext() const { return nvgCtx; }
+
+  Pip::PointF viewPointToScreen(const Pip::PointF& pos) const;
+  Pip::PointF screenPointToView(const Pip::PointF& pos) const;
+  Pip::Ray screenPointToRay(const Pip::PointF& pos) const;
 
   void enableMouseTracking();
   void disableMouseTracking();
@@ -54,19 +47,14 @@ public:
 
   static bool glError();
 
-  Transform camera;
-  Matrix4 cameraMatrix() const;
-  void applyCamera(BoundShader* shader);
+  Scene* currentScene;
 
 private:
   void processEvents();
-  void recalcProj();
   void onError(int error, const std::string& desc);
 
   std::chrono::time_point<std::chrono::steady_clock> frameTimer;
-  std::vector<Entity*> entities;
-  std::vector<Renderer*> renderers;
-  std::vector<HUDElement*> huds;
+  std::vector<Scene*> scenes;
   Entity* mouseGrabber;
   Entity* lastHover;
   GLFWwindow* window;
@@ -76,10 +64,6 @@ private:
   int windowWidth;
   int windowHeight;
   float pixelRatio;
-
-  Matrix4 viewMatrix;
-  Matrix4 projMatrix;
-  Matrix4 vpMatrix;
 };
 
 #define PIP PipSystem::instance()

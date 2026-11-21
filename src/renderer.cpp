@@ -9,7 +9,7 @@ Renderer::Renderer(Entity* entity)
 
 Renderer::~Renderer()
 {
-  PIP->remove(this);
+  // no-op
 }
 
 void Renderer::render()

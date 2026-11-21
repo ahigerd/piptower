@@ -14,8 +14,6 @@ HUDElement::~HUDElement()
 {
   if (m_parent)
     m_parent->remove(this);
-
-  PIP->remove(this);
 }
 
 void HUDElement::add(HUDElement* child)
