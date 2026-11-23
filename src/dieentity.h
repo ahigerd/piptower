@@ -4,7 +4,7 @@
 #include "entity.h"
 #include "mousebuttonlistener.h"
 
-class MeshRenderer;
+class DieRenderer;
 
 class DieEntity : public Entity, public MouseButtonListener
 {
@@ -28,6 +28,9 @@ private:
   float recallTime;
   float rollTime;
   int rollValue;
+
+  DieRenderer* renderer;
+  float glowTime;
 };
 
 #endif

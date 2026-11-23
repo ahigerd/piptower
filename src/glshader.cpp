@@ -43,17 +43,14 @@ GLShader::~GLShader()
   }
 }
 
-bool GLShader::addShader(GLShader::Type type, const std::string& name, int n)
+static std::string readFile(const std::string& path)
 {
-  std::string shaderType = type == Fragment ? "fragment" : "vertex";
-  std::string filename = std::format("res/{}.{}.glsl", name, shaderType);
-
   std::ifstream stream;
   // open at end of file to get size
-  stream.open(filename, std::ios::in | std::ios::ate);
+  stream.open(path, std::ios::in | std::ios::ate);
   if (!stream) {
     // TODO: error
-    return false;
+    return std::string();
   }
 
   auto size = stream.tellg();
@@ -61,7 +58,43 @@ bool GLShader::addShader(GLShader::Type type, const std::string& name, int n)
   std::string buffer(size, '\0');
   stream.read(buffer.data(), size);
 
+  return buffer;
+}
+
+bool GLShader::addShader(GLShader::Type type, const std::string& name, int n)
+{
+  std::string shaderType = type == Fragment ? "fragment" : "vertex";
+  std::string filename = std::format("res/{}.{}.glsl", name, shaderType);
+  std::string buffer = readFile(filename);
+  if (buffer.empty()) {
+    std::cerr << "[ERROR] " << filename << ": unable to read file" << std::endl;
+    return false;
+  }
+
   int pos = 0;
+  while ((pos = buffer.find("#include ")) != std::string::npos) {
+    int start = pos;
+    pos += sizeof("#include ") - 1; // subtract off null terminator
+    int nlPos = buffer.find("\n", pos);
+    std::string includePath = buffer.substr(pos, nlPos - pos);
+    while (includePath.size() > 2 && includePath.back() == ' ')
+      includePath.pop_back();
+    if (includePath.size() < 2 || includePath.front() != '"' || includePath.back() != '"') {
+      std::cerr << "[ERROR] " << filename << ": Error in #include directive: " << includePath << std::endl;
+      return false;
+    }
+    includePath.pop_back();
+    includePath[0] = '/'; // replace quote with slash
+    includePath = "res" + includePath;
+    std::string src = readFile(includePath);
+    if (src.empty()) {
+      std::cerr << "[ERROR] " << filename << ": unable to read included file " << includePath << std::endl;
+      return false;
+    }
+    buffer.replace(start, nlPos - start, src);
+  }
+
+  pos = 0;
   while ((pos = buffer.find("<N>", pos)) != std::string::npos) {
     buffer.replace(pos, 3, std::to_string(n));
     pos += 3;

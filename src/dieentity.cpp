@@ -1,12 +1,38 @@
 #include "dieentity.h"
+#include "glshader.h"
+#include "mesh.h"
 #include "meshrenderer.h"
 #include <cstdlib>
 
-DieEntity::DieEntity()
-: MouseButtonListener(this), spin(true), recallTime(0), rollTime(0), rollValue(-1)
+class DieRenderer : public MeshRenderer
 {
-  MeshRenderer* mr = new MeshRenderer(this, "res/die.obj");
-  mr->mouseIgnore = false;
+public:
+  DieRenderer(Entity* entity) : MeshRenderer(entity, "res/die.obj")
+  {
+    setShader(GLShader::loadCached("die"));
+  }
+
+  float glow;
+
+  void onRender(Scene* scene, BoundShader* shader)
+  {
+    // If no mesh, or no mesh loaded, don't draw anything
+    if (!mesh || !*mesh)
+      return;
+
+    glUniformMatrix3fv(shader->uniform("normMtx"), 1, GL_FALSE, entity->transform.normalMatrix());
+    glUniform1f(shader->uniform("glowStrength"), glow);
+    glUniform3f(shader->uniform("glowColor"), 0, 1.f, 1.f);
+    mesh->draw(shader);
+  }
+};
+
+DieEntity::DieEntity()
+: MouseButtonListener(this), spin(true), recallTime(0), rollTime(0), rollValue(-1), glowTime(0)
+{
+  renderer = new DieRenderer(this);
+  renderer->mouseIgnore = false;
+  renderer->glow = 2.0f;
 }
 
 void DieEntity::start()
@@ -17,6 +43,9 @@ void DieEntity::start()
 
 void DieEntity::update(float deltaTime)
 {
+  glowTime += deltaTime * 10;
+  renderer->glow = 1.0f + std::sin(glowTime);
+
   if (recallTime > 0) {
     recallTime -= deltaTime;
     if (recallTime <= 0)
