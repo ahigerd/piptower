@@ -9,13 +9,18 @@ class DieRenderer;
 class DieEntity : public Entity, public MouseButtonListener
 {
 public:
-  DieEntity();
+  DieEntity(int dieIndex);
 
   void start() override;
   void update(float deltaTime) override;
 
   void mouseDownEvent(Pip::MouseEvent* event) override;
   void mouseUpEvent(Pip::MouseEvent* event) override;
+  void roll();
+  void recall();
+
+  int value() const;
+  void setCombo(int power, bool isSecond);
 
 private:
   void newSpin();
@@ -24,13 +29,24 @@ private:
   Vector3 angleVec;
   Vector3 targetVec;
   Vector3 localAxis;
-  bool spin;
+
+  enum State {
+    Idle,
+    Rolling,
+    Rolled,
+    Recalling,
+  };
+  State state;
+
+  int dieIndex;
   float recallTime;
   float rollTime;
   int rollValue;
 
   DieRenderer* renderer;
   float glowTime;
+  int comboPower;
+  bool isSecondCombo;
 };
 
 #endif

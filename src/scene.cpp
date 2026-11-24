@@ -1,5 +1,5 @@
 #include "scene.h"
-#include "dieentity.h"
+#include "dicehand.h"
 #include "glshader.h"
 #include "hudelement.h"
 #include "meshrenderer.h"
@@ -29,12 +29,7 @@ Scene::Scene()
   field->transform.position.z() = -11.5;
   add(field);
 
-  for (int i = -2; i <= 2; i++) {
-    DieEntity* die = new DieEntity();
-    die->transform.position.x() = 3 * i;
-    die->transform.position.y() = 1;
-    add(static_cast<Entity*>(die));
-  }
+  DiceHand* dh = new DiceHand(this);
 }
 
 Scene::~Scene()

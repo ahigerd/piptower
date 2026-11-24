@@ -7,12 +7,15 @@
 class DieRenderer : public MeshRenderer
 {
 public:
-  DieRenderer(Entity* entity) : MeshRenderer(entity, "res/die.obj")
+  DieRenderer(Entity* entity)
+  : MeshRenderer(entity, "res/die.obj"), glow(0), isSecond(false)
   {
+    mouseIgnore = false;
     setShader(GLShader::loadCached("die"));
   }
 
   float glow;
+  bool isSecond;
 
   void onRender(Scene* scene, BoundShader* shader)
   {
@@ -22,17 +25,19 @@ public:
 
     glUniformMatrix3fv(shader->uniform("normMtx"), 1, GL_FALSE, entity->transform.normalMatrix());
     glUniform1f(shader->uniform("glowStrength"), glow);
-    glUniform3f(shader->uniform("glowColor"), 0, 1.f, 1.f);
+    if (isSecond) {
+      glUniform3f(shader->uniform("glowColor"), 1.f, 0.4f, 0);
+    } else {
+      glUniform3f(shader->uniform("glowColor"), 0, 1.f, 1.f);
+    }
     mesh->draw(shader);
   }
 };
 
-DieEntity::DieEntity()
-: MouseButtonListener(this), spin(true), recallTime(0), rollTime(0), rollValue(-1), glowTime(0)
+DieEntity::DieEntity(int dieIndex)
+: MouseButtonListener(this), state(Idle), dieIndex(dieIndex), recallTime(0), rollTime(0), rollValue(-1), glowTime(0)
 {
   renderer = new DieRenderer(this);
-  renderer->mouseIgnore = false;
-  renderer->glow = 2.0f;
 }
 
 void DieEntity::start()
@@ -43,13 +48,12 @@ void DieEntity::start()
 
 void DieEntity::update(float deltaTime)
 {
-  glowTime += deltaTime * 10;
-  renderer->glow = 1.0f + std::sin(glowTime);
-
-  if (recallTime > 0) {
+  if (state == Recalling) {
     recallTime -= deltaTime;
-    if (recallTime <= 0)
+    if (recallTime <= 0) {
       recallTime = 0;
+      state = Idle;
+    }
 
     float t = 1.f - recallTime * 4.f;
     float invT = 1.f - t;
@@ -59,11 +63,22 @@ void DieEntity::update(float deltaTime)
     return;
   }
 
-  if (!spin)
+  if (state == Rolled) {
+    if (comboPower > 0) {
+      glowTime += deltaTime * 5;
+      float threshold = 0.75f + comboPower * 0.25f;
+      if (glowTime > threshold) {
+        renderer->glow = threshold + std::sin(glowTime - threshold) * 0.5f;
+      } else if (glowTime > 0 && comboPower > 0) {
+        renderer->glow = glowTime;
+      } else {
+        renderer->glow = 0;
+      }
+    }
     return;
+  }
 
-  // idle spin
-  if (rollValue < 0) {
+  if (state == Idle) {
     transform.orientation = Transform::fromAxisAngle(angleVec, deltaTime * 10.f) * transform.orientation;
     transform.orientation.normalize();
     return;
@@ -72,8 +87,8 @@ void DieEntity::update(float deltaTime)
   if (rollTime > 0) {
     rollTime -= deltaTime;
     if (rollTime <= 0) {
-      spin = false;
       rollTime = 0;
+      state = Rolled;
     }
   }
 
@@ -109,18 +124,21 @@ void DieEntity::newSpin()
 
 void DieEntity::mouseDownEvent(Pip::MouseEvent* event)
 {
-  if (!spin && rollTime <= 0) {
-    recallTime = 0.25f;
-    transform.position = origin;
-    spin = true;
-    rollValue = -1;
-    newSpin();
-    return;
-  }
-  if (!spin || rollTime <= 0) {
-    spin = true;
+  if (state == Idle)
+    roll();
+  else if (state == Rolled)
+    recall();
+}
+
+void DieEntity::roll()
+{
+  if (state == Idle) {
+    state = Rolling;
     rollTime = 1;
     rollValue = std::rand() % 6;
+    comboPower = 0;
+    glowTime = 0;
+    renderer->glow = 0;
 
     static Vector3 axis[] = { Pip::vRight, Pip::vForward, Pip::vUp, Pip::vDown, Pip::vBack, Pip::vLeft };
     targetVec = axis[rollValue];
@@ -129,7 +147,36 @@ void DieEntity::mouseDownEvent(Pip::MouseEvent* event)
   }
 }
 
+void DieEntity::recall()
+{
+  if (state == Rolled) {
+    state = Recalling;
+    recallTime = 0.25f;
+    rollValue = -1;
+    comboPower = 0;
+    glowTime = 0;
+    renderer->glow = 0;
+    newSpin();
+  }
+}
+
 void DieEntity::mouseUpEvent(Pip::MouseEvent*)
 {
   // no-op
+}
+
+int DieEntity::value() const
+{
+  if (state != Rolled)
+    return 0;
+  return rollValue + 1;
+}
+
+void DieEntity::setCombo(int power, bool isSecond)
+{
+  comboPower = power;
+  isSecondCombo = isSecond;
+  glowTime = -dieIndex;
+  renderer->glow = 0;
+  renderer->isSecond = isSecond;
 }

@@ -11,7 +11,6 @@
 #include <GLES3/gl3.h>
 #include <cstdlib>
 #include <iostream>
-#include "dieentity.h"
 
 #define NANOVG_GLES3 1
 #include "nanovg/nanovg.h"
