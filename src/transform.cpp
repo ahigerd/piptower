@@ -132,15 +132,34 @@ Matrix4 Transform::orthographic(float width, float height, float near, float far
 }
 
 Transform::Transform()
-: orientation(Vector4::identity())
+: orientation(Vector4::identity()), handleOwner(this)
 {
   // initializers only
 }
 
 Transform::Transform(const Vector3& pos, const Vector4& orientation)
-: position(pos), orientation(orientation)
+: position(pos), orientation(orientation), handleOwner(this)
 {
   // initializers only
+}
+
+Handle<Transform> Transform::handle() const
+{
+  return handleOwner.get();
+}
+
+Vector3 Transform::globalPosition() const
+{
+  if (!parent)
+    return position;
+  return (parent->matrix() * Vector4(position, 1.f)).xyz();
+}
+
+Vector4 Transform::globalOrientation() const
+{
+  if (!parent)
+    return orientation;
+  return parent->orientation * orientation;
 }
 
 Vector3 Transform::forward() const
@@ -209,7 +228,7 @@ void Transform::setEulerAngles(float pitch, float yaw, float roll)
 }
 
 
-Matrix4 Transform::matrix() const
+Matrix4 Transform::matrix(const Vector3& meshOrigin) const
 {
   auto [x, y, z, w] = orientation;
   float xx2 = x * x * 2, yy2 = y * y * 2, zz2 = z * z * 2;
@@ -218,6 +237,7 @@ Matrix4 Transform::matrix() const
 
   auto [sx, sy, sz] = scale;
   auto [px, py, pz] = position;
+  auto [ox, oy, oz] = meshOrigin;
 
   float m00 = (1 - (yy2 + zz2)) * sx;
   float m01 = (xy2 + wz2) * sx;
@@ -231,16 +251,25 @@ Matrix4 Transform::matrix() const
   float m21 = (yz2 - wx2) * sz;
   float m22 = (1 - (xx2 + yy2)) * sz;
 
-  return Matrix4({
+  float tx = px - (ox * m00 + oy * m10 + oz * m20);
+  float ty = py - (ox * m01 + oy * m11 + oz * m21);
+  float tz = pz - (ox * m02 + oy * m12 + oz * m22);
+
+  Matrix4 result({
     { m00, m01, m02, 0 },
     { m10, m11, m12, 0 },
     { m20, m21, m22, 0 },
-    { px,  py,  pz,  1 },
+    { tx,  ty,  tz,  1 },
   });
+  if (parent) {
+    return parent->matrix() * result;
+  }
+  return result;
 }
 
 Matrix3 Transform::normalMatrix() const
 {
+  // TODO: this can be optimized by directly calculating the inverted matrix
   Matrix4 mat = matrix();
   mat.invert();
   return Matrix3({
@@ -250,8 +279,16 @@ Matrix3 Transform::normalMatrix() const
   });
 }
 
-void Transform::lookAt(const Vector3& target, const Vector3& _up)
+void Transform::lookAt(const Vector3& globalTarget, const Vector3& globalUp)
 {
+  Vector3 target = globalTarget;
+  Vector3 _up = globalUp;
+
+  if (parent) {
+    target = (parent->matrix().inverted() * Vector4(target, 1.f)).xyz();
+    _up.rotate(parent->globalOrientation().inverted());
+  }
+
   Vector3 forward = target - position;
   if (forward.lengthSquared() < 1e-8f)
     return; // degenerate case: can't look at self

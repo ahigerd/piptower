@@ -1,6 +1,7 @@
 #ifndef PIP_TRANSFORM_H
 #define PIP_TRANSFORM_H
 
+#include "handle.h"
 #include "matrix.h"
 
 class Transform
@@ -25,9 +26,15 @@ public:
   Transform();
   Transform(const Vector3& pos, const Vector4& orientation = Vector4::identity());
 
+  Handle<Transform> handle() const;
+
+  Handle<Transform> parent;
   Vector3 position;
   Vector4 orientation;
   Vector3 scale = Vector3({{1, 1, 1}});
+
+  Vector3 globalPosition() const;
+  Vector4 globalOrientation() const;
 
   Vector3 forward() const;
   Vector3 right() const;
@@ -38,10 +45,13 @@ public:
   float roll() const;
   void setEulerAngles(float pitch, float yaw, float roll);
 
-  Matrix4 matrix() const;
+  Matrix4 matrix(const Vector3& meshOrigin = Vector3({{ 0, 0, 0 }})) const;
   Matrix3 normalMatrix() const;
 
   void lookAt(const Vector3& target, const Vector3& up = Pip::vUp);
-  inline void lookAt(const Transform& target, const Vector3& up = Pip::vUp) { lookAt(target.position, up); }
+  inline void lookAt(const Transform& target, const Vector3& up = Pip::vUp) { lookAt(target.globalPosition(), up); }
+
+private:
+  mutable HandleOwner<Transform> handleOwner;
 };
 #endif

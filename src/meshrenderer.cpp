@@ -21,33 +21,12 @@ Pip::AABB MeshRenderer::aabb() const
   if (!mesh)
     return Pip::AABB();
 
-  auto aabb = mesh->aabb();
+  Pip::AABB aabb = shapeName.empty() ? mesh->aabb() : mesh->aabb(shapeName);
+  Matrix4 mtx = entity->transform.matrix(origin);
 
-  auto [sx, sy, sz] = entity->transform.scale;
-  auto [cx, cy, cz] = aabb.center();
-  Vector4 q = entity->transform.orientation.normalized();
-
-  Vector3 c({{ cx * sx, cy * sy, cz * sz }});
-  Vector3 e({{
-    aabb.width * .5f * std::abs(sx),
-    aabb.height * .5f * std::abs(sy),
-    aabb.depth * .5f * std::abs(sz),
-  }});
-
-  Vector3 basisX = Pip::vRight.rotated(q);
-  Vector3 basisY = Pip::vUp.rotated(q);
-  Vector3 basisZ = Pip::vBack.rotated(q);
-
-  Vector3 wc = c.rotated(q) + entity->transform.position;
-  Vector3 we({{
-    std::abs(basisX.x()) * e.x() + std::abs(basisY.x()) * e.y() + std::abs(basisZ.x()) * e.z(),
-    std::abs(basisX.y()) * e.x() + std::abs(basisY.y()) * e.y() + std::abs(basisZ.y()) * e.z(),
-    std::abs(basisX.z()) * e.x() + std::abs(basisY.z()) * e.y() + std::abs(basisZ.z()) * e.z()
-  }});
-
-  Vector3 min = wc - we;
-  Vector3 size = we * 2.0f;
-  return Pip::AABB(min.x(), min.y(), min.z(), size.x(), size.y(), size.z());
+  Vector3 c = (mtx * Vector4(aabb.center(), 1.f)).xyz();
+  Vector3 e = (mtx.abs() * Vector4(aabb.extents(), 0.f)).xyz();
+  return Pip::AABB(c - e, c + e);
 }
 
 Pip::RectF MeshRenderer::screenRect() const
@@ -55,8 +34,8 @@ Pip::RectF MeshRenderer::screenRect() const
   if (!mesh)
     return Pip::RectF();
 
-  Pip::AABB aabb = mesh->aabb();
-  Matrix4 mvp = PIP->currentScene->cameraMatrix() * entity->transform.matrix();
+  Pip::AABB aabb = shapeName.empty() ? mesh->aabb() : mesh->aabb(shapeName);
+  Matrix4 mvp = PIP->currentScene->cameraMatrix() * entity->transform.matrix(origin);
 
   Vector3 p0({{ aabb.x, aabb.y, aabb.z }});
   Vector3 p1({{ aabb.x + aabb.width, aabb.y + aabb.height, aabb.z + aabb.depth }});
@@ -105,25 +84,16 @@ Pip::RectF MeshRenderer::screenRect() const
   return Pip::RectF(minX, minY, maxX - minX, maxY - minY);
 }
 
-float MeshRenderer::raycastAABB(const Pip::Ray& ray) const
+float MeshRenderer::raycastAABB(const Pip::Ray& globalRay) const
 {
   if (!mesh)
     return -1.0f;
 
-  Vector4 rot = entity->transform.orientation.inverted();
-  auto [sx, sy, sz] = entity->transform.scale;
+  Matrix4 mtx = entity->transform.matrix(origin);
+  mtx.invert();
+  Pip::Ray ray(mtx * Vector4(globalRay.origin, 1.f), mtx * Vector4(globalRay.direction, 0.f));
 
-  Vector3 origin = (ray.origin - entity->transform.position).rotated(rot);
-  origin.x() /= sx;
-  origin.y() /= sy;
-  origin.z() /= sz;
-
-  Vector3 dir = ray.direction.rotated(rot);
-  dir.x() /= sx;
-  dir.y() /= sy;
-  dir.z() /= sz;
-
-  Pip::AABB aabb = mesh->aabb();
+  Pip::AABB aabb = shapeName.empty() ? mesh->aabb() : mesh->aabb(shapeName);
   Vector3 minPt({{ aabb.x, aabb.y, aabb.z }});
   Vector3 maxPt({{ aabb.x + aabb.width, aabb.y + aabb.height, aabb.z + aabb.depth }});
 
@@ -131,8 +101,8 @@ float MeshRenderer::raycastAABB(const Pip::Ray& ray) const
   float tMax = std::numeric_limits<float>::max();
 
   for (int i = 0; i < 3; i++) {
-    float o = origin.data[0][i];
-    float d = dir.data[0][i];
+    float o = ray.origin.data[0][i];
+    float d = ray.direction.data[0][i];
     float bMin = minPt.data[0][i];
     float bMax = maxPt.data[0][i];
 
@@ -164,5 +134,8 @@ void MeshRenderer::onRender(Scene* scene, BoundShader* shader)
     return;
 
   glUniformMatrix3fv(shader->uniform("normMtx"), 1, GL_FALSE, entity->transform.normalMatrix());
-  mesh->draw(shader);
+  if (shapeName.empty())
+    mesh->draw(shader);
+  else
+    mesh->draw(shapeName, shader);
 }

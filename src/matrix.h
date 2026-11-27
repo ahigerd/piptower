@@ -51,9 +51,18 @@ public:
   Matrix(const Matrix<W, H>&) = default;
   Matrix(Matrix<W, H>&&) = default;
 
+  Matrix(const Matrix<1, 3>& xyz, float w) requires (W == 1 && H == 4)
+  {
+    data[0][0] = xyz.x();
+    data[0][1] = xyz.y();
+    data[0][2] = xyz.z();
+    data[0][3] = w;
+  }
+
   Matrix<W, H>& operator=(const Matrix<W, H>&) = default;
   Matrix<W, H>& operator=(Matrix<W, H>&&) = default;
 
+  [[nodiscard]]
   bool operator==(const Matrix<W, H>& rhs) const
   {
     for (int i = 0; i < W; i++) {
@@ -75,6 +84,7 @@ public:
     return *this;
   }
 
+  [[nodiscard]]
   Matrix<W, H> operator+(const Matrix<W, H>& rhs) const
   {
     return Matrix<W, H>(*this) += rhs;
@@ -90,6 +100,7 @@ public:
     return *this;
   }
 
+  [[nodiscard]]
   Matrix<W, H> operator-(const Matrix<W, H>& rhs) const
   {
     return Matrix<W, H>(*this) -= rhs;
@@ -105,22 +116,26 @@ public:
     return *this;
   }
 
+  [[nodiscard]]
   Matrix<W, H> operator*(float scalar) const
   {
     return Matrix<W, H>(*this) *= scalar;
   }
 
+  [[nodiscard]]
   Matrix<W, H> operator-() const requires (W > 1 || H > 1)
   {
     return *this * -1;
   }
 
+  [[nodiscard]]
   float operator-() const requires (W == 1 && H == 1)
   {
     return -data[0][0];
   }
 
   template <int K>
+  [[nodiscard]]
   Matrix<K, H> operator*(const Matrix<K, W>& rhs) const
   {
     Matrix<K, H> result;
@@ -139,28 +154,33 @@ public:
     return *this = *this * rhs;
   }
 
+  [[nodiscard]]
   std::span<float, H> column(int c)
   {
     return std::span<float, H>(data[c], H);
   }
 
+  [[nodiscard]]
   std::span<const float, H> column(int c) const
   {
     return std::span<const float, H>(data[c], H);
   }
 
+  [[nodiscard]]
   StrideSpan<float, H> row(int r)
   {
     auto span = std::span<float>(&data[0][r], W * H - r);
     return StrideSpan<float, H>(span);
   }
 
+  [[nodiscard]]
   StrideSpan<const float, H> row(int r) const
   {
     auto span = std::span<const float>(&data[0][r], W * H - r);
     return StrideSpan<const float, H>(span);
   }
 
+  [[nodiscard]]
   Matrix<H, W> transposed() const
   {
     Matrix<H, W> result;
@@ -175,13 +195,27 @@ public:
   Matrix<1, 4>& invert() requires (W == 1 && H == 4);
   Matrix<W, H>& invert() requires (W == H);
 
+  [[nodiscard]]
   Matrix<W, H> inverted() const requires (W == H || (W == 1 && H == 4))
   {
     Matrix<W, H> result(*this);
     return result.invert();
   }
 
+  Matrix<W, H> abs() const
+  {
+    Matrix<W, H> result;
+    for (int i = 0; i < W; i++) {
+      for (int j = 0; j < H; j++) {
+        result.data[i][j] = std::abs(data[i][j]);
+      }
+    }
+    return result;
+  }
+
+  [[nodiscard]]
   std::span<float, H> operator[](int c) { return column(c); }
+  [[nodiscard]]
   std::span<const float, H> operator[](int c) const { return column(c); }
 
   operator float() const requires (W == 1 && H == 1) { return data[0][0]; }
@@ -195,16 +229,27 @@ public:
   template <std::size_t I>
   float get() const requires (W == 1 && H > I) { return data[0][I]; }
 
+  [[nodiscard]]
   inline float& x() requires (W == 1)          { return data[0][0]; }
+  [[nodiscard]]
   inline float& y() requires (W == 1 && H > 1) { return data[0][1]; }
+  [[nodiscard]]
   inline float& z() requires (W == 1 && H > 2) { return data[0][2]; }
+  [[nodiscard]]
   inline float& w() requires (W == 1 && H > 3) { return data[0][3]; }
 
+  [[nodiscard]]
   inline float x() const requires (W == 1)          { return data[0][0]; }
+  [[nodiscard]]
   inline float y() const requires (W == 1 && H > 1) { return data[0][1]; }
+  [[nodiscard]]
   inline float z() const requires (W == 1 && H > 2) { return data[0][2]; }
+  [[nodiscard]]
   inline float w() const requires (W == 1 && H > 3) { return data[0][3]; }
 
+  Matrix<1, 3> xyz() const requires (W == 1 && H >= 3) { return Matrix<1, 3>({{ x(), y(), z() }}); }
+
+  [[nodiscard]]
   float dot(const Matrix<W, H>& other) const requires (W == 1)
   {
     float result = 0;
@@ -213,11 +258,15 @@ public:
     return result;
   }
 
+  [[nodiscard]]
   Matrix<1, 3> cross(const Matrix<1, 3>& other) const requires (W == 1 && H == 3);
+  [[nodiscard]]
   float lengthSquared() const requires (W == 1) { return dot(*this); }
+  [[nodiscard]]
   float length() const requires (W == 1) { return std::sqrt(lengthSquared()); }
 
   Matrix<1, 3>& rotate(const Matrix<1, 4>& quat) requires (W == 1 && H == 3);
+  [[nodiscard]]
   Matrix<1, 3> rotated(const Matrix<1, 4>& quat) const requires (W == 1 && H == 3);
 
   Matrix<1, H>& normalize() requires (W == 1)
@@ -228,12 +277,14 @@ public:
     return *this;
   }
 
+  [[nodiscard]]
   Matrix<1, H> normalized() const requires (W == 1)
   {
     Matrix<1, H> result(*this);
     return result.normalize();
   }
 
+  [[nodiscard]]
   std::string toString() const
   {
     std::ostringstream ss;
@@ -282,6 +333,7 @@ using Matrix4 = Matrix<4, 4>;
 
 // Quaternion multiplication
 Vector4 operator*(const Vector4& lhs, const Vector4& rhs);
+inline Vector4& operator*=(Vector4& lhs, const Vector4& rhs) { return lhs = lhs * rhs; }
 
 // Invert using Gauss-Jordan elimination with partial pivoting
 template <int W, int H>

@@ -64,14 +64,41 @@ AABB::AABB(const Vector3& v0, const Vector3& v1)
     std::swap(y0, y1);
   if (z0 > z1)
     std::swap(z0, z1);
+  x = x0;
+  y = y0;
+  z = z0;
   width = x1 - x0;
   height = y1 - y0;
   depth = z1 - z0;
 }
 
+void AABB::unite(const AABB& other)
+{
+  float x1 = x + width;
+  float y1 = y + height;
+  float z1 = z + depth;
+  float ox1 = other.x + other.width;
+  float oy1 = other.y + other.height;
+  float oz1 = other.z + other.depth;
+  if (other.x < x)
+    x = other.x;
+  if (other.y < y)
+    y = other.y;
+  if (other.z < z)
+    z = other.z;
+  width = (ox1 > x1 ? ox1 : x1) - x;
+  height = (oy1 > y1 ? oy1 : y1) - y;
+  depth = (oz1 > z1 ? oz1 : z1) - z;
+}
+
 Vector3 AABB::center() const
 {
   return Vector3({{ x + width * .5f, y + height * .5f, z + depth * .5f }});
+}
+
+Vector3 AABB::extents() const
+{
+  return Vector3({{ width * .5f, height * .5f, depth * .5f }});
 }
 
 bool AABB::contains(const Vector3& pos) const
@@ -90,8 +117,7 @@ Ray::Ray(const Vector3& origin, const Vector3& direction)
 }
 
 Ray::Ray(const Vector4& origin, const Vector4& direction)
-: origin({{ origin.x(), origin.y(), origin.z() }}),
-  direction({{ direction.x(), direction.y(), direction.z() }})
+: origin(origin.xyz()), direction(direction.xyz())
 {
   // initializers only
 }

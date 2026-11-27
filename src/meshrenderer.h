@@ -18,6 +18,7 @@ public:
   float raycastAABB(const Pip::Ray& ray) const;
 
   Mesh* mesh;
+  std::string shapeName; // empty: render all
   bool mouseIgnore; // invisible to mouse-based raycasts
   bool isBackground; // visible to shadow-depth raycasts
 

@@ -1,5 +1,5 @@
-#ifndef PIP_GEOMEfloatRY_H
-#define PIP_GEOMEfloatRY_H
+#ifndef PIP_GEOMETRY_H
+#define PIP_GEOMETRY_H
 
 #include "matrix.h"
 #include <iostream>
@@ -72,7 +72,10 @@ struct AABB
   AABB& operator=(const AABB&) = default;
   AABB& operator=(AABB&&) = default;
 
+  void unite(const AABB& other);
+
   Vector3 center() const;
+  Vector3 extents() const;
   bool contains(const Vector3& pos) const;
 
   // structured bindings

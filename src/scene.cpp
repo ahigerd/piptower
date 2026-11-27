@@ -157,7 +157,8 @@ Pip::Ray Scene::screenPointToRay(const Pip::PointF& pos) const
 Pip::Ray Scene::viewPointToRay(const Pip::PointF& pos) const
 {
   auto [x, y] = pos;
-  Matrix4 proj = vpMatrix.inverted();
+  Matrix4 proj = vpMatrix;
+  proj.invert();
   Vector4 near = proj * Vector4({{ x, y, -1, 1 }});
   Vector4 far = proj * Vector4({{ x, y, 1, 1 }});
   near *= 1.f / near.w();

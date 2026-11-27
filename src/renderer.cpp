@@ -33,7 +33,7 @@ void Renderer::render(Scene* scene, Pass pass)
   }
 
   auto u = s->use();
-  glUniformMatrix4fv(s->uniform("model"), 1, GL_FALSE, entity->transform.matrix());
+  glUniformMatrix4fv(s->uniform("model"), 1, GL_FALSE, entity->transform.matrix(origin));
   glUniformMatrix4fv(s->uniform("light"), 1, GL_FALSE, scene->lightMatrix);
   if (pass != Shadow)
     scene->applyCamera(shader.get());

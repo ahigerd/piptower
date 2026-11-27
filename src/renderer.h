@@ -19,6 +19,8 @@ public:
   Renderer(Entity* entity);
   virtual ~Renderer();
 
+  Vector3 origin; // in local coordinates
+
   void setShader(GLShader* shader);
   std::unique_ptr<BoundShader> shader;
   std::unique_ptr<BoundShader> shadowShader;

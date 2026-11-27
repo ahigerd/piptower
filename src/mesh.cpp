@@ -26,12 +26,12 @@ Mesh::Mesh()
 
 Mesh::operator bool() const
 {
-  return !meshes.empty();
+  return !shapes.empty();
 }
 
 bool Mesh::load(const std::string& path)
 {
-  meshes.clear();
+  shapes.clear();
   mats.clear();
 
   tinyobj::OptLoadConfig config;
@@ -55,24 +55,25 @@ bool Mesh::load(const std::string& path)
     return true;
   }
 
-  for (int i = 0; i < mats.size(); i++) {
-    meshes[i] = MeshBuffers();
-  }
-
   // TODO: rewrite to use an element array
   int offset = 0;
   const auto& vs = attrib.vertices;
   const auto& ns = attrib.normals;
   const auto& uvs = attrib.texcoords;
   const auto& ws = attrib.texcoord_ws;
+  int shapeIndex = 0;
   for (const auto& shape : shapes) {
     if (shape.mesh.indices.empty()) {
       continue;
     }
+    std::string shapeName = shape.name;
+    if (shapeName.empty())
+      shapeName = "shape_" + std::to_string(shapeIndex++);
+    Shape& meshShape = this->shapes[shapeName];
     std::size_t numFaces = shape.mesh.material_ids.size();
     for (std::size_t i = 0; i < numFaces; i++) {
       int matId = shape.mesh.material_ids[i];
-      MeshBuffers& mesh = meshes[matId];
+      MeshBuffers& mesh = meshShape.meshes[matId];
       for (std::size_t v = 0; v < 3; v++) {
         const auto& idx = shape.mesh.indices[3 * i + v];
         int base = 3 * idx.vertex_index;
@@ -96,7 +97,21 @@ bool Mesh::load(const std::string& path)
 
 void Mesh::draw(BoundShader* shader)
 {
-  for (auto& [matId, mesh] : meshes) {
+  for (auto& [_, shape] : shapes) {
+    draw(shape, shader);
+  }
+}
+
+void Mesh::draw(const std::string& shape, BoundShader* shader)
+{
+  auto iter = shapes.find(shape);
+  if (iter != shapes.end())
+    draw(iter->second, shader);
+}
+
+void Mesh::draw(Mesh::Shape& shape, BoundShader* shader)
+{
+  for (auto& [matId, mesh] : shape.meshes) {
     if (matId >= 0) {
       auto [r, g, b] = mats[matId].diffuse;
       auto [sr, sg, sb] = mats[matId].specular;
@@ -113,15 +128,37 @@ void Mesh::draw(BoundShader* shader)
 
 Pip::AABB Mesh::aabb() const
 {
-  if (meshes.empty())
+  if (shapes.empty())
     return Pip::AABB();
 
   if (cachedAabb.width == 0) {
+    for (const auto& [_, shape] : shapes) {
+      cachedAabb.unite(aabb(shape));
+    }
+  }
+  return cachedAabb;
+}
+
+Pip::AABB Mesh::aabb(const std::string& shape) const
+{
+  if (shapes.empty())
+    return Pip::AABB();
+
+  auto iter = shapes.find(shape);
+  if (iter == shapes.end())
+    return Pip::AABB();
+
+  return aabb(iter->second);
+}
+
+Pip::AABB Mesh::aabb(const Shape& shape) const
+{
+  if (shape.cachedAabb.width == 0) {
     using FLOAT = std::numeric_limits<float>;
     float x0 = FLOAT::max(), y0 = FLOAT::max(), z0 = FLOAT::max();
     float x1 = FLOAT::lowest(), y1 = FLOAT::lowest(), z1 = FLOAT::lowest();
 
-    for (const auto& [_, mesh] : meshes) {
+    for (const auto& [_, mesh] : shape.meshes) {
       for (const auto& v : mesh.vertices) {
         auto [x, y, z] = v;
         if (x < x0)
@@ -139,7 +176,7 @@ Pip::AABB Mesh::aabb() const
       }
     }
 
-    cachedAabb = Pip::AABB(x0, y0, z0, x1 - x0, y1 - y0, z1 - z0);
+    shape.cachedAabb = Pip::AABB(x0, y0, z0, x1 - x0, y1 - y0, z1 - z0);
   }
-  return cachedAabb;
+  return shape.cachedAabb;
 }

@@ -1,6 +1,8 @@
 #ifndef PIP_MESH_H
 #define PIP_MESH_H
 
+#include <map>
+#include <ranges>
 #include <string>
 #include <vector>
 #include "geometry.h"
@@ -31,8 +33,14 @@ public:
 
   bool load(const std::string& path);
   void draw(BoundShader* shader);
+  void draw(const std::string& shape, BoundShader* shader);
 
   Pip::AABB aabb() const;
+  Pip::AABB aabb(const std::string& shape) const;
+
+  auto shapeNames() const {
+    return shapes | std::views::keys;
+  }
 
 private:
   std::vector<Pip::Material> mats;
@@ -42,9 +50,16 @@ private:
     GLBuffer<Vector3> normals;
     GLBuffer<Vector3> uv;
   };
-  std::map<int /* materialID */, MeshBuffers> meshes;
+  struct Shape {
+    std::map<int /* materialID */, MeshBuffers> meshes;
+    mutable Pip::AABB cachedAabb;
+  };
+  std::map<std::string, Shape> shapes;
 
   mutable Pip::AABB cachedAabb;
+
+  Pip::AABB aabb(const Shape& shape) const;
+  void draw(Shape& shape, BoundShader* shader);
 };
 
 #endif

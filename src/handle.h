@@ -81,8 +81,12 @@ template <typename T>
 class Handle;
 
 template <typename T>
+class Handle;
+
+template <typename T>
 class HandleOwner : private detail::HandleOwnerBase
 {
+  friend class Handle<T>;
 public:
   using Handle = ::Handle<T>;
 
@@ -107,6 +111,7 @@ private:
 template <typename T>
 class Handle : public detail::HandleBase
 {
+  friend class HandleOwner<T>;
 public:
   Handle() = default;
   Handle(const Handle<T>&) = default;
