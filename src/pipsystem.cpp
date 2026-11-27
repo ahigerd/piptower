@@ -1,12 +1,12 @@
 #include "pipsystem.h"
 #include "event.h"
 #include "glshader.h"
-#include "hudelement.h"
-#include "meshrenderer.h"
-#include "mousebuttonlistener.h"
-#include "mousemovelistener.h"
-#include "renderer.h"
 #include "scene.h"
+#include "ecs/hudelement.h"
+#include "ecs/meshrenderer.h"
+#include "ecs/mousebuttonlistener.h"
+#include "ecs/mousemovelistener.h"
+#include "ecs/renderer.h"
 #include <GLFW/glfw3.h>
 #include <GLES3/gl3.h>
 #include <cstdlib>

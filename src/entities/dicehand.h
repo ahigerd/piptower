@@ -1,9 +1,9 @@
 #ifndef PIP_DICEHAND_H
 #define PIP_DICEHAND_H
 
-#include "entity.h"
-#include "hudelement.h"
-#include "mousebuttonlistener.h"
+#include "ecs/entity.h"
+#include "ecs/hudelement.h"
+#include "ecs/mousebuttonlistener.h"
 #include <memory>
 #include <vector>
 

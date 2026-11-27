@@ -1,10 +1,12 @@
 #include "scene.h"
-#include "dicehand.h"
 #include "glshader.h"
-#include "hudelement.h"
-#include "meshrenderer.h"
 #include "pipsystem.h"
+#include "ecs/hudelement.h"
+#include "ecs/meshrenderer.h"
 #include <GLES3/gl3.h>
+
+// TODO: load this somewhere less hacky
+#include "entities/dicehand.h"
 
 static const int SHADOW_SIZE = 2048;
 

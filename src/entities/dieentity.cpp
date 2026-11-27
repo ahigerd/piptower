@@ -1,7 +1,7 @@
 #include "dieentity.h"
 #include "glshader.h"
 #include "mesh.h"
-#include "meshrenderer.h"
+#include "ecs/meshrenderer.h"
 #include <cstdlib>
 
 class DieRenderer : public MeshRenderer

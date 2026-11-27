@@ -269,7 +269,6 @@ Matrix4 Transform::matrix(const Vector3& meshOrigin) const
 
 Matrix3 Transform::normalMatrix() const
 {
-  // TODO: this can be optimized by directly calculating the inverted matrix
   Matrix4 mat = matrix();
   mat.invert();
   return Matrix3({

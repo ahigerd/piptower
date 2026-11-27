@@ -1,8 +1,8 @@
 #ifndef PIP_DIEENTITY_H
 #define PIP_DIEENTITY_H
 
-#include "entity.h"
-#include "mousebuttonlistener.h"
+#include "ecs/entity.h"
+#include "ecs/mousebuttonlistener.h"
 
 class DieRenderer;
 

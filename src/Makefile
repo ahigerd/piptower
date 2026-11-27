@@ -1,7 +1,7 @@
 BUILDPATH ?= .build
 OBJ ?= o
 
-CXXFLAGS = -std=c++23
+CXXFLAGS = -std=c++23 -I$(CURDIR)
 ifeq ($(DEBUG),)
 	CXXFLAGS += -O2
 else

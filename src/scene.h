@@ -1,9 +1,9 @@
 #ifndef PIP_SCENE_H
 #define PIP_SCENE_H
 
-#include "entity.h"
 #include "geometry.h"
 #include "transform.h"
+#include "ecs/entity.h"
 #include <functional>
 #include <ranges>
 #include <vector>
