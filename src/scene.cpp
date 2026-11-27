@@ -6,6 +6,7 @@
 #include <GLES3/gl3.h>
 
 // TODO: load this somewhere less hacky
+#include "entities/battlefield.h"
 #include "entities/dicehand.h"
 
 static const int SHADOW_SIZE = 2048;
@@ -23,15 +24,8 @@ Scene::Scene()
   camera.position.z() = 0;
   camera.setEulerAngles(M_PI / -4, M_PI / -4, 0);
 
-  Entity* field = new Entity();
-  MeshRenderer* fr = new MeshRenderer(field, "res/field.obj");
-  fr->isBackground = true;
-  field->transform.position.x() = 0;
-  field->transform.position.y() = -1;
-  field->transform.position.z() = -11.5;
-  add(field);
-
-  DiceHand* dh = new DiceHand(this);
+  add(new Battlefield());
+  add(new DiceHand(this));
 }
 
 Scene::~Scene()
