@@ -11,7 +11,7 @@ class DieEntity : public Entity, public MouseButtonListener
 public:
   DieEntity(int dieIndex);
 
-  void start() override;
+  void start(Scene*) override;
   void update(float deltaTime) override;
 
   void mouseDownEvent(Pip::MouseEvent* event) override;

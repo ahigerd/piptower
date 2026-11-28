@@ -132,4 +132,14 @@ std::ostream& operator<<(std::ostream& os, const Ray& ray)
   return os << std::format("Ray(({},{},{})->({},{},{}))", ray.origin.x(), ray.origin.y(), ray.origin.z(), ray.direction.x(), ray.direction.y(), ray.direction.z());
 }
 
+float toDegrees(float rad)
+{
+  return rad / M_PI * 180.f;
+}
+
+float toRadians(float deg)
+{
+  return deg * M_PI / 180.f;
+}
+
 }

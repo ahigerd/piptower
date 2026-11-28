@@ -9,6 +9,7 @@
 #include <typeindex>
 
 class Entity;
+class Scene;
 
 class BaseComponent
 {
@@ -68,7 +69,7 @@ public:
       rawComponents.erase(iter);
   }
 
-  virtual void start();
+  virtual void start(Scene* scene);
   virtual void update(float deltaTime);
 
   Transform transform;

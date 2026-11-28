@@ -114,6 +114,9 @@ struct Ray
 std::ostream& operator<<(std::ostream&, const PointF&);
 std::ostream& operator<<(std::ostream&, const Ray&);
 
+float toDegrees(float rad);
+float toRadians(float deg);
+
 }
 
 // Structured binding helpers

@@ -30,7 +30,7 @@ Entity::~Entity()
   PIP->remove(this);
 }
 
-void Entity::start()
+void Entity::start(Scene*)
 {
   // base implementation does nothing
 }

@@ -40,7 +40,7 @@ DieEntity::DieEntity(int dieIndex)
   renderer = new DieRenderer(this);
 }
 
-void DieEntity::start()
+void DieEntity::start(Scene*)
 {
   origin = transform.position;
   newSpin();

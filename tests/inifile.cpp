@@ -20,22 +20,24 @@ protected:
   }
 };
 
-
-TEST(IniFileParse)
-{
-  std::string content = R"(
+static std::string testContent = R"(
 a=b
 [c]
 d=e
 [f]
 g=1
 i=2.3
+h/j=4
 # hash comment
 ; semicolon comment
 )";
+
+TEST(IniFileParse)
+{
   IniFileWarnLog ini;
-  expect(ini.parse(content));
-  expect(ini.errors.empty());
+  assert(ini.parse(testContent));
+  assert(ini.errors.empty());
+
   expect(ini["a"] == "b");
   expect(ini["c/d"] == "e");
   expect(ini["c"].empty());
@@ -46,6 +48,12 @@ i=2.3
   expect(c["d"] == "e");
   expect(c["a"].empty());
   expect(c["c/d"].empty());
+}
+
+TEST(IniFileKeys)
+{
+  IniFileWarnLog ini;
+  assert(ini.parse(testContent));
 
   bool found = false;
   for (const std::string& key : ini.keys()) {
@@ -67,6 +75,33 @@ i=2.3
     }
   }
   expect(foundG && foundI);
+}
+
+TEST(IniFileSections)
+{
+  IniFileWarnLog ini;
+  assert(ini.parse(testContent));
+
+  bool foundC = false, foundF = false;
+  for (const std::string& name : ini.sections()) {
+    if (name == "c") {
+      expect(!foundC);
+      foundC = true;
+    } else if (name == "f") {
+      expect(!foundF);
+      foundF = true;
+    } else {
+      expect(false);
+    }
+  }
+  expect(foundC && foundF);
+
+  bool foundH = false;
+  for (const std::string& name : ini.section("f").sections()) {
+    expect(!foundH);
+    expect(name == "h");
+    foundH = true;
+  }
 }
 
 TEST(IniFileWarn)

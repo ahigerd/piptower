@@ -25,6 +25,23 @@ Vector4 Transform::fromAxisAngle(const Vector3& axis, float radians)
   return Vector4({{ x * s, y * s, z * s, w }});
 }
 
+Vector4 Transform::fromEulerAngles(float pitch, float yaw, float roll)
+{
+  float cp = std::cos(pitch * 0.5f);
+  float sp = std::sin(pitch * 0.5f);
+  float cy = std::cos(yaw * 0.5f);
+  float sy = std::sin(yaw * 0.5f);
+  float cr = std::cos(roll * 0.5f);
+  float sr = std::sin(roll * 0.5f);
+
+  return Vector4({{
+    cy * sp * cr + sy * cp * sr,
+    sy * cp * cr - cy * sp * sr,
+    cy * cp * sr - sy * sp * cr,
+    cy * cp * cr + sy * sp * sr
+  }});
+}
+
 Vector4 Transform::slerp(float t, const Vector4& _from, const Vector4& _to)
 {
   Vector4 from = _from.normalized();
@@ -212,21 +229,8 @@ float Transform::roll() const
 
 void Transform::setEulerAngles(float pitch, float yaw, float roll)
 {
-  float cp = std::cos(pitch * 0.5f);
-  float sp = std::sin(pitch * 0.5f);
-  float cy = std::cos(yaw * 0.5f);
-  float sy = std::sin(yaw * 0.5f);
-  float cr = std::cos(roll * 0.5f);
-  float sr = std::sin(roll * 0.5f);
-
-  orientation = Vector4({{
-    cy * sp * cr + sy * cp * sr,
-    sy * cp * cr - cy * sp * sr,
-    cy * cp * sr - sy * sp * cr,
-    cy * cp * cr + sy * sp * sr
-  }});
+  orientation = fromEulerAngles(pitch, yaw, roll);
 }
-
 
 Matrix4 Transform::matrix(const Vector3& meshOrigin) const
 {

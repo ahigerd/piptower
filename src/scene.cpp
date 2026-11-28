@@ -3,6 +3,7 @@
 #include "pipsystem.h"
 #include "ecs/hudelement.h"
 #include "ecs/meshrenderer.h"
+#include "ecs/rig.h"
 #include <GLES3/gl3.h>
 
 // TODO: load this somewhere less hacky
@@ -26,6 +27,10 @@ Scene::Scene()
 
   add(new Battlefield());
   add(new DiceHand(this));
+  Rig* rig = new Rig("res/diesper.rig");
+  rig->transform.position = Vector3({{ 0, 1, -11.5 }});
+  add(rig);
+  rig->play("unfold");
 }
 
 Scene::~Scene()
@@ -56,11 +61,14 @@ void Scene::applyCamera(BoundShader* shader)
 
 void Scene::update(float deltaTime)
 {
-  for (Entity* entity : startingEntities) {
-    entity->start();
-    sceneEntities.push_back(entity);
+  while (!startingEntities.empty()) {
+    std::vector<Entity*> toStart;
+    toStart.swap(startingEntities);
+    for (Entity* entity : toStart) {
+      entity->start(this);
+      sceneEntities.push_back(entity);
+    }
   }
-  startingEntities.clear();
   for (Entity* entity : entities()) {
     entity->update(deltaTime);
   }

@@ -1,0 +1,46 @@
+#ifndef PIP_RIG_H
+#define PIP_RIG_H
+
+#include "entity.h"
+#include "rigdata.h"
+#include <map>
+#include <ranges>
+#include <string>
+
+class MeshRenderer;
+
+class Rig : public Entity
+{
+public:
+  using BonesMap = std::map<std::string, std::unique_ptr<Entity>>;
+  using BonesView = std::ranges::values_view<std::views::all_t<const BonesMap&>>;
+
+  Rig(const std::string& rigPath);
+  Rig(RigData* data);
+  virtual ~Rig();
+
+  void start(Scene* scene) override;
+  void update(float deltaTime) override;
+
+  Entity* bone(const std::string& name) const;
+  BonesView bones() const;
+
+  void play(const std::string& animName);
+  void stop();
+  void reset();
+  bool isPlaying() const;
+  std::string currentAnimationName() const;
+
+protected:
+  virtual MeshRenderer* createMeshRenderer(Entity* bone, Mesh* mesh);
+  void updateAnimation(float deltaTime);
+
+private:
+  RigData* data = nullptr;
+  std::map<std::string, std::unique_ptr<Entity>> m_bones;
+
+  const RigData::Animation* currentAnim = nullptr;
+  float animTime = 0.f;
+};
+
+#endif

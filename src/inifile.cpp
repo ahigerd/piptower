@@ -29,6 +29,8 @@ std::vector<std::string> IniSection::sections() const
     if (!k.starts_with(prefix))
       continue;
     int slash = k.find('/', prefixLen);
+    if (slash == std::string::npos)
+      continue;
     std::string section = k.substr(prefixLen, slash - prefixLen);
     if (std::find(result.begin(), result.end(), section) == result.end())
       result.push_back(section);
