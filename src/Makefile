@@ -18,13 +18,15 @@ ifeq ($(origin CXX),default)
 	CXX := em++
 endif
 	OBJ := wasm
-	# CXXFLAGS += -fsanitize=address
-	# LDFLAGS += -fsanitize=address
+	#CXXFLAGS += -fsanitize=address
+	#LDFLAGS += -fsanitize=address
+	LDFLAGS += -sSAFE_HEAP=1
 	# Start by allocating 256MB of RAM
 	LDFLAGS += -sALLOW_MEMORY_GROWTH=1 -sINITIAL_MEMORY=268435456
-	LDFLAGS += -sSAFE_HEAP=1 -sASSERTIONS=2 -sSTACK_OVERFLOW_CHECK=2
+	LDFLAGS += -sASSERTIONS=2 -sSTACK_OVERFLOW_CHECK=2
 	LDFLAGS += -sMIN_WEBGL_VERSION=2 -sMAX_WEBGL_VERSION=2
 	LDFLAGS += -sMODULARIZE -sEXPORT_ES6 -sUSE_GLFW=3
+	LDFLAGS += -Og -gsource-map -sABORT_ON_WASM_EXCEPTIONS=1
 	# LDFLAGS += -pthread -sGROWABLE_ARRAYBUFFERS=0 -sPTHREAD_POOL_SIZE=2
 else
 	CXXFLAGS += -DNANOVG_GLES3 $(shell pkg-config --cflags glfw3 glesv2) -pthread

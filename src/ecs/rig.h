@@ -25,7 +25,7 @@ public:
   Entity* bone(const std::string& name) const;
   BonesView bones() const;
 
-  void play(const std::string& animName);
+  void play(const std::string& animName, float speed = 1.f);
   void stop();
   void reset();
   bool isPlaying() const;
@@ -41,6 +41,7 @@ private:
 
   const RigData::Animation* currentAnim = nullptr;
   float animTime = 0.f;
+  float animSpeed = 1.f;
 };
 
 #endif

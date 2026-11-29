@@ -70,7 +70,7 @@ Rig::BonesView Rig::bones() const
   return m_bones | std::views::values;
 }
 
-void Rig::play(const std::string& animName)
+void Rig::play(const std::string& animName, float speed)
 {
   if (!data)
     return;
@@ -86,6 +86,7 @@ void Rig::play(const std::string& animName)
   }
 
   currentAnim = &iter->second;
+  animSpeed = speed;
   animTime = 0.f;
   updateAnimation(0.f);
 }
@@ -119,7 +120,7 @@ void Rig::updateAnimation(float deltaTime)
   if (!currentAnim || currentAnim->keyframes.empty())
     return;
 
-  animTime += deltaTime;
+  animTime += deltaTime * std::abs(animSpeed);
 
   const auto& frames = currentAnim->keyframes;
   float duration = currentAnim->duration();
@@ -136,6 +137,7 @@ void Rig::updateAnimation(float deltaTime)
     animTime = 0.f;
   }
 
+  float t = animSpeed < 0 ? duration - animTime : animTime;
   for (auto& [bone, child] : m_bones) {
     const RigData::Keyframe* prev = nullptr;
     const RigData::Keyframe* next = nullptr;
@@ -144,7 +146,7 @@ void Rig::updateAnimation(float deltaTime)
       if (!frame.rotations.contains(bone))
         continue;
 
-      if (frame.time <= animTime) {
+      if (frame.time <= t) {
         prev = &frame;
       } else {
         next = &frame;
@@ -156,8 +158,8 @@ void Rig::updateAnimation(float deltaTime)
     if (next) {
       Vector4 after = next->rotations.at(bone);
       float start = prev ? prev->time : 0.f;
-      float t = (animTime - start) / (next->time - start);
-      child->transform.orientation = Transform::slerp(t, before, after);
+      float v = (t - start) / (next->time - start);
+      child->transform.orientation = Transform::slerp(v, before, after);
     } else {
       child->transform.orientation = before;
     }

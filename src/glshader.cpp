@@ -202,6 +202,8 @@ BoundShader::BoundShader(GLShader* shader)
 
   glGetProgramiv(program, GL_ACTIVE_UNIFORMS, &numAttrs);
   glGetProgramiv(program, GL_ACTIVE_UNIFORM_MAX_LENGTH, &maxLen);
+  if (maxLen > nameBuf.size())
+    nameBuf.resize(maxLen);
 
   for (GLint i = 0; i < numAttrs; ++i) {
     GLsizei length = 0;
@@ -210,7 +212,6 @@ BoundShader::BoundShader(GLShader* shader)
     std::string name(nameBuf.data(), length);
     uniformVars[name] = glGetUniformLocation(program, name.c_str());
   }
-
 }
 
 BoundShader::~BoundShader()

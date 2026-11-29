@@ -9,6 +9,7 @@
 // TODO: load this somewhere less hacky
 #include "entities/battlefield.h"
 #include "entities/dicehand.h"
+#include "entities/diesper.h"
 
 static const int SHADOW_SIZE = 2048;
 
@@ -27,10 +28,7 @@ Scene::Scene()
 
   add(new Battlefield());
   add(new DiceHand(this));
-  Rig* rig = new Rig("res/diesper.rig");
-  rig->transform.position = Vector3({{ 0, 1, -11.5 }});
-  add(rig);
-  rig->play("unfold");
+  add(new Diesper());
 }
 
 Scene::~Scene()
