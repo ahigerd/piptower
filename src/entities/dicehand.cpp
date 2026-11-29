@@ -18,7 +18,7 @@ void DiceHand::createDice(int num)
   for (int i = 0; i < num; i++) {
     DieEntity* die = new DieEntity(i);
     die->transform.position.x() = x0 + 3.0f * i;
-    die->transform.position.y() = 1.0f;
+    die->transform.position.y() = 2.0f;
     scene->add(die);
     dice.emplace_back(die);
   }

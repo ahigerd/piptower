@@ -72,6 +72,8 @@ struct AABB
   AABB& operator=(const AABB&) = default;
   AABB& operator=(AABB&&) = default;
 
+  operator bool() const;
+
   void unite(const AABB& other);
 
   Vector3 center() const;
@@ -112,6 +114,7 @@ struct Ray
 };
 
 std::ostream& operator<<(std::ostream&, const PointF&);
+std::ostream& operator<<(std::ostream&, const AABB&);
 std::ostream& operator<<(std::ostream&, const Ray&);
 
 float toDegrees(float rad);

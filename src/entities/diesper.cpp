@@ -28,7 +28,7 @@ const StateMachine<Diesper::States, Diesper::Actions, Diesper*> states({
 Diesper::Diesper()
 : Rig("res/diesper.rig"), waitTime(1), state(states, this)
 {
-  transform.position = Vector3({{ 0, 1, -11.5 }});
+  transform.position = Vector3({{ 0, -3, -21.5 }});
 }
 
 void Diesper::start(Scene* scene)
@@ -47,6 +47,21 @@ void Diesper::update(float deltaTime)
   }
 
   updateAnimation(deltaTime);
+
+  switch (state.state()) {
+  case Walking:
+    transform.position.z() += 2.14f * deltaTime;
+  case UnfoldWait:
+    transform.position.y() = 0.0211915f;
+  default:
+    break;
+  }
+
+  /* // uncomment to find values of the above y offset constant
+  auto a = tightAABB();
+  float yOffset = transform.position.y() - a.y;
+  transform.position.y() = yOffset - 0.1f; // shove it into the ground a bit intentionally
+  */
 }
 
 void Diesper::onAnimationComplete(const std::string& name)

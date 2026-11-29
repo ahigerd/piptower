@@ -176,3 +176,23 @@ void Rig::onAnimationComplete(const std::string&)
 {
   // default implementation does nothing
 }
+
+Pip::AABB Rig::aabb() const
+{
+  Pip::AABB result;
+  for (const auto& [_, bone] : m_bones) {
+    MeshRenderer* mr = static_cast<MeshRenderer*>(bone->component<Renderer>());
+    result.unite(mr->aabb());
+  }
+  return result;
+}
+
+Pip::AABB Rig::tightAABB() const
+{
+  Pip::AABB result;
+  for (const auto& [bone, child] : m_bones) {
+    MeshRenderer* mr = static_cast<MeshRenderer*>(child->component<Renderer>());
+    result.unite(mr->mesh->tightAABB(bone, child->transform.matrix(mr->origin)));
+  }
+  return result;
+}

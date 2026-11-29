@@ -37,6 +37,8 @@ public:
 
   Pip::AABB aabb() const;
   Pip::AABB aabb(const std::string& shape) const;
+  Pip::AABB tightAABB(const Matrix4& transform) const;
+  Pip::AABB tightAABB(const std::string& shape, const Matrix4& transform) const;
 
   auto shapeNames() const {
     return shapes | std::views::keys;
@@ -59,6 +61,7 @@ private:
   mutable Pip::AABB cachedAabb;
 
   Pip::AABB aabb(const Shape& shape) const;
+  Pip::AABB tightAABB(const Shape& shape, const Matrix4& transform) const;
   void draw(Shape& shape, BoundShader* shader);
 };
 

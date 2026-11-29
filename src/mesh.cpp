@@ -131,7 +131,7 @@ Pip::AABB Mesh::aabb() const
   if (shapes.empty())
     return Pip::AABB();
 
-  if (cachedAabb.width == 0) {
+  if (!cachedAabb) {
     for (const auto& [_, shape] : shapes) {
       cachedAabb.unite(aabb(shape));
     }
@@ -163,15 +163,15 @@ Pip::AABB Mesh::aabb(const Shape& shape) const
         auto [x, y, z] = v;
         if (x < x0)
           x0 = x;
-        else if (x > x1)
+        if (x > x1)
           x1 = x;
         if (y < y0)
           y0 = y;
-        else if (y > y1)
+        if (y > y1)
           y1 = y;
         if (z < z0)
           z0 = z;
-        else if (z > z1)
+        if (z > z1)
           z1 = z;
       }
     }
@@ -179,4 +179,56 @@ Pip::AABB Mesh::aabb(const Shape& shape) const
     shape.cachedAabb = Pip::AABB(x0, y0, z0, x1 - x0, y1 - y0, z1 - z0);
   }
   return shape.cachedAabb;
+}
+
+Pip::AABB Mesh::tightAABB(const Matrix4& transform) const
+{
+  if (shapes.empty())
+    return Pip::AABB();
+
+  Pip::AABB result;
+  for (const auto& [_, shape] : shapes) {
+    cachedAabb.unite(tightAABB(shape, transform));
+  }
+  return cachedAabb;
+}
+
+Pip::AABB Mesh::tightAABB(const std::string& shape, const Matrix4& transform) const
+{
+  if (shapes.empty())
+    return Pip::AABB();
+
+  auto iter = shapes.find(shape);
+  if (iter == shapes.end())
+    return Pip::AABB();
+
+  return tightAABB(iter->second, transform);
+}
+
+
+Pip::AABB Mesh::tightAABB(const Mesh::Shape& shape, const Matrix4& transform) const
+{
+  using FLOAT = std::numeric_limits<float>;
+  float x0 = FLOAT::max(), y0 = FLOAT::max(), z0 = FLOAT::max();
+  float x1 = FLOAT::lowest(), y1 = FLOAT::lowest(), z1 = FLOAT::lowest();
+
+  for (const auto& [_, mesh] : shape.meshes) {
+    for (const auto& v : mesh.vertices) {
+      auto [x, y, z, _] = transform * Vector4(v, 1.f);
+      if (x < x0)
+        x0 = x;
+      if (x > x1)
+        x1 = x;
+      if (y < y0)
+        y0 = y;
+      if (y > y1)
+        y1 = y;
+      if (z < z0)
+        z0 = z;
+      if (z > z1)
+        z1 = z;
+    }
+  }
+
+  return Pip::AABB(x0, y0, z0, x1 - x0, y1 - y0, z1 - z0);
 }

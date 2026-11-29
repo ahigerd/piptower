@@ -14,6 +14,7 @@ public:
   MeshRenderer(Entity* entity, const std::string& path);
 
   Pip::AABB aabb() const;
+  Pip::AABB tightAABB() const;
   Pip::RectF screenRect() const;
   float raycastAABB(const Pip::Ray& ray) const;
 

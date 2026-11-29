@@ -72,8 +72,19 @@ AABB::AABB(const Vector3& v0, const Vector3& v1)
   depth = z1 - z0;
 }
 
+AABB::operator bool() const
+{
+  return width != 0 && height != 0 && depth != 0;
+}
+
 void AABB::unite(const AABB& other)
 {
+  if (!*this) {
+    *this = other;
+    return;
+  } else if (!other) {
+    return;
+  }
   float x1 = x + width;
   float y1 = y + height;
   float z1 = z + depth;
@@ -125,6 +136,11 @@ Ray::Ray(const Vector4& origin, const Vector4& direction)
 std::ostream& operator<<(std::ostream& os, const PointF& point)
 {
   return os << "(" << point.x << "," << point.y << ")";
+}
+
+std::ostream& operator<<(std::ostream& os, const AABB& aabb)
+{
+  return os << std::format("AABB(({},{},{})+({},{},{}))", aabb.x, aabb.y, aabb.z, aabb.width, aabb.height, aabb.depth);
 }
 
 std::ostream& operator<<(std::ostream& os, const Ray& ray)

@@ -31,6 +31,9 @@ public:
   bool isPlaying() const;
   std::string currentAnimationName() const;
 
+  Pip::AABB aabb() const;
+  Pip::AABB tightAABB() const;
+
 protected:
   virtual MeshRenderer* createMeshRenderer(Entity* bone, Mesh* mesh);
   void updateAnimation(float deltaTime);
