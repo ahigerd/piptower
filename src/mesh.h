@@ -7,7 +7,7 @@
 #include <vector>
 #include "geometry.h"
 #include "glbuffer.h"
-#include "tiny_obj_loader.h"
+#include "3rdparty/tiny_obj_loader.h"
 
 namespace Pip {
 using MeshAttrib = tinyobj::basic_attrib_t<>;
