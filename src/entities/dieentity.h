@@ -20,7 +20,7 @@ public:
   void recall();
 
   int value() const;
-  void setCombo(int power, bool isSecond);
+  void setCombo(int power, int index, bool isSecond);
 
 private:
   void newSpin();
@@ -46,6 +46,7 @@ private:
   DieRenderer* renderer;
   float glowTime;
   int comboPower;
+  int comboIndex;
   bool isSecondCombo;
 };
 

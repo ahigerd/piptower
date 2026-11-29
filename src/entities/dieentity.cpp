@@ -172,11 +172,12 @@ int DieEntity::value() const
   return rollValue + 1;
 }
 
-void DieEntity::setCombo(int power, bool isSecond)
+void DieEntity::setCombo(int power, int index, bool isSecond)
 {
   comboPower = power;
+  comboIndex = index;
   isSecondCombo = isSecond;
-  glowTime = -dieIndex;
+  glowTime = -index;
   renderer->glow = 0;
   renderer->isSecond = isSecond;
 }

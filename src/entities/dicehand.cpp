@@ -38,7 +38,7 @@ void DiceHand::update(float deltaTime)
       if (!die->value()) {
         if (diceReady) {
           for (auto& die : dice) {
-            die->setCombo(0, false);
+            die->setCombo(0, 0, false);
           }
         }
         diceReady = false;
@@ -108,8 +108,9 @@ void DiceHand::checkCombos()
       }
     }
     if (isStraight) {
+      int i = 0;
       for (auto& die : dice) {
-        die->setCombo(5, false);
+        die->setCombo(5, i++, false);
       }
       return;
     }
@@ -117,9 +118,10 @@ void DiceHand::checkCombos()
   bool foundCombo = false;
   for (auto [k, v] : counts) {
     if (v > 1) {
+      int i = 0;
       for (auto& die : dice) {
         if (die->value() == k)
-          die->setCombo(v, foundCombo);
+          die->setCombo(v, i++, foundCombo);
       }
       foundCombo = true;
     }
