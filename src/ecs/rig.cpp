@@ -166,6 +166,13 @@ void Rig::updateAnimation(float deltaTime)
   }
 
   if (!currentAnim->loop && animTime >= duration) {
+    std::string name = currentAnimationName();
     currentAnim = nullptr;
+    onAnimationComplete(name);
   }
+}
+
+void Rig::onAnimationComplete(const std::string&)
+{
+  // default implementation does nothing
 }

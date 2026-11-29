@@ -35,6 +35,8 @@ protected:
   virtual MeshRenderer* createMeshRenderer(Entity* bone, Mesh* mesh);
   void updateAnimation(float deltaTime);
 
+  virtual void onAnimationComplete(const std::string& name);
+
 private:
   RigData* data = nullptr;
   std::map<std::string, std::unique_ptr<Entity>> m_bones;
