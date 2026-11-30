@@ -1,7 +1,7 @@
 #version 300 es
 precision highp float;
 
-#include "vertex-vars.glsl.inc"
+#include "vertex-vars.inc.glsl"
 out vec3 modelPos;
 
 void main() {
