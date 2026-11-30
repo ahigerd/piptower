@@ -4,7 +4,7 @@
 #include "scene.h"
 
 Renderer::Renderer(Entity* entity)
-: Component(entity)
+: Component(entity), disabled(false)
 {
   // initializers only
 }
@@ -21,6 +21,10 @@ void Renderer::setShader(GLShader* _shader)
 
 void Renderer::render(Scene* scene, Pass pass)
 {
+  if (disabled || entity->isDisabled()) {
+    return;
+  }
+
   BoundShader* s = nullptr;
   if (pass == Shadow) {
     if (!shadowShader)
@@ -38,4 +42,14 @@ void Renderer::render(Scene* scene, Pass pass)
   if (pass != Shadow)
     scene->applyCamera(shader.get());
   onRender(scene, s);
+}
+
+bool Renderer::isDisabled() const
+{
+  return disabled;
+}
+
+void Renderer::setDisabled(bool disable)
+{
+  disabled = disable;
 }

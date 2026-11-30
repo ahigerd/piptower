@@ -7,5 +7,5 @@ Battlefield::Battlefield()
   mr->isBackground = true;
   transform.position.x() = 0;
   transform.position.y() = 0;
-  transform.position.z() = -11.5;
+  transform.position.z() = -10.5;
 }

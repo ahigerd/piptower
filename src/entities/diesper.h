@@ -5,6 +5,7 @@
 #include "statemachine.h"
 
 struct DiesperActions;
+class DieEntity;
 
 class Diesper : public Rig
 {
@@ -20,6 +21,9 @@ public:
     Unfold,
     UnfoldWait,
     Walking,
+    Fold,
+    Spinning,
+    Stopped,
   };
   enum Actions {
     AnimComplete,
@@ -30,9 +34,12 @@ protected:
   void onAnimationComplete(const std::string& name) override;
 
 private:
-  float waitTime;
+  void startSpin();
 
   StateMachine<States, Actions, Diesper*> state;
+  float waitTime;
+  DieEntity* die;
+  Scene* scene;
 };
 
 #endif

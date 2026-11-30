@@ -15,6 +15,8 @@ Rig::Rig(RigData* data)
     return;
 
   for (const auto& [name, _] : data->bones) {
+    std::unique_ptr<Entity> bone(new Entity());
+    bone->setParent(this);
     m_bones[name].reset(new Entity());
   }
 
@@ -55,6 +57,13 @@ void Rig::start(Scene* scene)
 void Rig::update(float deltaTime)
 {
   updateAnimation(deltaTime);
+}
+
+Mesh* Rig::mesh() const
+{
+  if (!data)
+    return nullptr;
+  return data->mesh;
 }
 
 Entity* Rig::bone(const std::string& name) const

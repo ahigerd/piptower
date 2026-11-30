@@ -97,22 +97,33 @@ bool Mesh::load(const std::string& path)
 
 void Mesh::draw(BoundShader* shader)
 {
+  draw(shader, mats);
+}
+
+
+void Mesh::draw(BoundShader* shader, const Pip::MaterialSet& mats)
+{
   for (auto& [_, shape] : shapes) {
-    draw(shape, shader);
+    draw(shape, shader, mats);
   }
 }
 
 void Mesh::draw(const std::string& shape, BoundShader* shader)
 {
-  auto iter = shapes.find(shape);
-  if (iter != shapes.end())
-    draw(iter->second, shader);
+  draw(shape, shader, mats);
 }
 
-void Mesh::draw(Mesh::Shape& shape, BoundShader* shader)
+void Mesh::draw(const std::string& shape, BoundShader* shader, const Pip::MaterialSet& mats)
+{
+  auto iter = shapes.find(shape);
+  if (iter != shapes.end())
+    draw(iter->second, shader, mats);
+}
+
+void Mesh::draw(Mesh::Shape& shape, BoundShader* shader, const Pip::MaterialSet& mats)
 {
   for (auto& [matId, mesh] : shape.meshes) {
-    if (matId >= 0) {
+    if (matId >= 0 && matId < mats.size()) {
       auto [r, g, b] = mats[matId].diffuse;
       auto [sr, sg, sb] = mats[matId].specular;
       glUniform3f(shader->uniform("color"), r, g, b);

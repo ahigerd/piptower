@@ -16,6 +16,7 @@ public:
 
   float glow;
   bool isSecond;
+  const Pip::MaterialSet* selectedMaterials = nullptr;
 
   void onRender(Scene* scene, BoundShader* shader)
   {
@@ -30,7 +31,10 @@ public:
     } else {
       glUniform3f(shader->uniform("glowColor"), 0, 1.f, 1.f);
     }
-    mesh->draw(shader);
+    if (selectedMaterials)
+      mesh->draw(shader, *selectedMaterials);
+    else
+      mesh->draw(shader);
   }
 };
 
@@ -48,6 +52,9 @@ void DieEntity::start(Scene*)
 
 void DieEntity::update(float deltaTime)
 {
+  if (renderer->isDisabled())
+    return;
+
   if (state == Recalling) {
     recallTime -= deltaTime;
     if (recallTime <= 0) {
@@ -124,6 +131,8 @@ void DieEntity::newSpin()
 
 void DieEntity::mouseDownEvent(Pip::MouseEvent* event)
 {
+  if (dieIndex < 0)
+    return;
   if (state == Idle)
     roll();
   else if (state == Rolled)
@@ -180,4 +189,9 @@ void DieEntity::setCombo(int power, int index, bool isSecond)
   glowTime = -index;
   renderer->glow = 0;
   renderer->isSecond = isSecond;
+}
+
+void DieEntity::setMaterials(const Pip::MaterialSet* mats)
+{
+  renderer->selectedMaterials = mats;
 }

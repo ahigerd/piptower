@@ -207,7 +207,7 @@ void PipSystem::postEvent(Pip::Event* event)
       mouseGrabber = nullptr;
     } else {
       for (HUDElement* element : currentScene->hudElements()) {
-        MouseMoveListener* listener = element->component<MouseMoveListener>();
+        MouseMoveListener* listener = element->entity->component<MouseMoveListener>();
         if (!listener)
           continue;
         bool contains = element->windowBounds().contains(me->pos);

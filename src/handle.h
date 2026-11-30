@@ -35,6 +35,8 @@ public:
 
   HandleBase& operator=(const HandleBase& other);
   HandleBase& operator=(HandleBase&& other);
+
+  void reset();
 };
 
 class HandleOwnerBase

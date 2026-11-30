@@ -24,10 +24,6 @@ public:
 
   Entity* const entity;
 
-  template <typename COMPONENT>
-  requires std::derived_from<COMPONENT, BaseComponent>
-  COMPONENT* component() const;
-
 private:
   std::type_index typeIndex;
 };
@@ -72,6 +68,12 @@ public:
   virtual void start(Scene* scene);
   virtual void update(float deltaTime);
 
+  bool isDisabled() const;
+  void setDisabled(bool disable);
+
+  Handle parent() const;
+  void setParent(Entity* p);
+
   Transform transform;
 
 private:
@@ -79,6 +81,8 @@ private:
 
   std::map<std::type_index, std::unique_ptr<BaseComponent>> rawComponents;
   HandleOwner<Entity> handleOwner;
+  Handle parentEntity;
+  bool disabled;
 };
 
 template <typename CRTP>
@@ -99,13 +103,6 @@ void BaseComponent::addToEntity()
     iter->second.reset(this);
     delete old;
   }
-}
-
-template <typename COMPONENT>
-requires std::derived_from<COMPONENT, BaseComponent>
-COMPONENT* BaseComponent::component() const
-{
-  return entity->component<COMPONENT>();
 }
 
 #endif

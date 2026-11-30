@@ -20,7 +20,7 @@ BaseComponent::~BaseComponent()
 }
 
 Entity::Entity()
-: handleOwner(this)
+: handleOwner(this), disabled(false)
 {
   // initializers only
 }
@@ -38,4 +38,34 @@ void Entity::start(Scene*)
 void Entity::update(float)
 {
   // base implementation does nothing
+}
+
+Entity::Handle Entity::parent() const
+{
+  return parentEntity;
+}
+
+void Entity::setParent(Entity* p)
+{
+  if (!p) {
+    parentEntity.reset();
+    transform.parent.reset();
+    return;
+  }
+  parentEntity = p->handleOwner.get();
+  transform.parent = p->transform.handle();
+}
+
+bool Entity::isDisabled() const
+{
+  if (disabled)
+    return true;
+  if (parentEntity)
+    return parentEntity->isDisabled();
+  return false;
+}
+
+void Entity::setDisabled(bool disable)
+{
+  disabled = disable;
 }

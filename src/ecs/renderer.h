@@ -27,8 +27,14 @@ public:
 
   void render(Scene* scene, Pass pass);
 
+  bool isDisabled() const;
+  void setDisabled(bool disable);
+
 protected:
   virtual void onRender(Scene*, BoundShader*) = 0;
+
+private:
+  bool disabled;
 };
 
 #endif

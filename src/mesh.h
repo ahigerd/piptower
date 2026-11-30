@@ -13,6 +13,7 @@ namespace Pip {
 using MeshAttrib = tinyobj::basic_attrib_t<>;
 using MeshShape = tinyobj::basic_shape_t<>;
 using Material = tinyobj::material_t;
+using MaterialSet = std::vector<Material>;
 }
 
 class BoundShader;
@@ -34,18 +35,20 @@ public:
   bool load(const std::string& path);
   void draw(BoundShader* shader);
   void draw(const std::string& shape, BoundShader* shader);
+  void draw(BoundShader* shader, const Pip::MaterialSet& material);
+  void draw(const std::string& shape, BoundShader* shader, const Pip::MaterialSet& material);
 
   Pip::AABB aabb() const;
   Pip::AABB aabb(const std::string& shape) const;
   Pip::AABB tightAABB(const Matrix4& transform) const;
   Pip::AABB tightAABB(const std::string& shape, const Matrix4& transform) const;
 
-  auto shapeNames() const {
-    return shapes | std::views::keys;
-  }
+  auto shapeNames() const { return shapes | std::views::keys; }
+
+  inline const Pip::MaterialSet& materials() const { return mats; }
 
 private:
-  std::vector<Pip::Material> mats;
+  Pip::MaterialSet mats;
 
   struct MeshBuffers {
     GLBuffer<Vector3> vertices;
@@ -62,7 +65,7 @@ private:
 
   Pip::AABB aabb(const Shape& shape) const;
   Pip::AABB tightAABB(const Shape& shape, const Matrix4& transform) const;
-  void draw(Shape& shape, BoundShader* shader);
+  void draw(Shape& shape, BoundShader* shader, const Pip::MaterialSet& mats);
 };
 
 #endif

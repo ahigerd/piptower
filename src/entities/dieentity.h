@@ -3,6 +3,7 @@
 
 #include "ecs/entity.h"
 #include "ecs/mousebuttonlistener.h"
+#include "mesh.h"
 
 class DieRenderer;
 
@@ -21,6 +22,8 @@ public:
 
   int value() const;
   void setCombo(int power, int index, bool isSecond);
+
+  void setMaterials(const Pip::MaterialSet* mats);
 
 private:
   void newSpin();

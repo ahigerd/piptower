@@ -79,6 +79,12 @@ HandleBase::operator bool() const
   return owner;
 }
 
+void HandleBase::reset()
+{
+  detachAll();
+  owner = nullptr;
+}
+
 HandleOwnerBase::~HandleOwnerBase()
 {
   for (HandleBase* handle : handleSet) {

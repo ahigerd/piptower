@@ -22,6 +22,7 @@ public:
   void start(Scene* scene) override;
   void update(float deltaTime) override;
 
+  Mesh* mesh() const;
   Entity* bone(const std::string& name) const;
   BonesView bones() const;
 
@@ -29,6 +30,7 @@ public:
   void stop();
   void reset();
   bool isPlaying() const;
+  float animationTime() const { return animTime; }
   std::string currentAnimationName() const;
 
   Pip::AABB aabb() const;
