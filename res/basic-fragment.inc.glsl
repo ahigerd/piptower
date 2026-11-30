@@ -7,6 +7,19 @@ const vec2 POISSON[12] = vec2[](
   vec2(-0.321940, -0.932615), vec2(-0.791559, -0.597705)
 );
 
+// Interleaved Gradient Noise
+float ignNoise(vec2 xy) {
+  return fract(52.9829189 * fract(dot(xy, vec2(0.06711056, 0.00583715))));
+}
+
+// Rotations based on Interleaved Gradient Noise
+mat2 ignRotation(vec2 xy) {
+  float angle = ignNoise(xy) * 6.2831853;
+  float s = sin(angle);
+  float c = cos(angle);
+  return mat2(c, -s, s, c);
+}
+
 vec4 basicRender() {
   vec3 norm = normalize(fragNorm);
   float light = max(dot(norm, normalize(lightDir)), 0.0f);
@@ -20,11 +33,7 @@ vec4 basicRender() {
   float shadow = 1.0f;
   vec3 p = (lightPos.xyz / lightPos.w) * 0.5f + 0.5f;
   if (p.x >= 0.0f && p.x <= 1.0f && p.y >= 0.0f && p.y <= 1.0f && p.z <= 1.0f) {
-    // Interleaved Gradient Noise
-    float angle = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) * 6.2831853;
-    float s = sin(angle);
-    float c = cos(angle);
-    mat2 rot = mat2(c, -s, s, c);
+    mat2 rot = ignRotation(gl_FragCoord.xy);
 
     // adapted from Nvidia PCSS
     float bias = 0.001f;

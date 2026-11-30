@@ -1,7 +1,7 @@
 #version 300 es
 precision highp float;
 
-#include "vertex-vars.glsl.inc"
+#include "vertex-vars.inc.glsl"
 
 void main() {
   vec4 world = model * vec4(pos, 1.0);
