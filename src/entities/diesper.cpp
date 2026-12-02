@@ -1,7 +1,10 @@
 #include "diesper.h"
 #include "dieentity.h"
+#include "glshader.h"
 #include "scene.h"
-#include "ecs/renderer.h"
+#include "texturebuffer.h"
+#include "ecs/meshrenderer.h"
+#include "entities/dieentity.h"
 
 struct DiesperActions
 {
@@ -33,10 +36,53 @@ const StateMachine<Diesper::States, Diesper::Actions, Diesper*> states({
   }},
 }, Diesper::Waiting);
 
+class DiesperRenderer : public DieRendererBase
+{
+public:
+  DiesperRenderer(Entity* entity)
+  : DieRendererBase(entity, "res/diesper.obj"), normalMap("res/diesper.normal.png")
+  {
+    setShader(GLShader::loadCached("spider"));
+  }
+
+  void onRender(Scene* scene, BoundShader* shader)
+  {
+    // If no mesh, or no mesh loaded, don't draw anything
+    if (!mesh || !*mesh)
+      return;
+
+    glUniformMatrix3fv(shader->uniform("normMtx"), 1, GL_FALSE, entity->transform.normalMatrix());
+    glUniform1f(shader->uniform("glowStrength"), 0.f);
+    glUniform3f(shader->uniform("glowColor"), 0, 1.f, 1.f);
+
+    normalMap.bind(GL_TEXTURE0);
+    glUniform1i(shader->uniform("normalMap"), 0);
+
+    if (shapeName.empty()) {
+      if (selectedMaterials)
+        mesh->draw(shader, *selectedMaterials);
+      else
+        mesh->draw(shader);
+    } else {
+      if (selectedMaterials)
+        mesh->draw(shapeName, shader, *selectedMaterials);
+      else
+        mesh->draw(shapeName, shader);
+    }
+  }
+
+  TextureBuffer normalMap;
+};
+
 Diesper::Diesper()
-: Rig("res/diesper.rig"), state(states, this), waitTime(1), die(nullptr)
+: Rig("res/diesper.rig"), state(states, this), waitTime(5), die(nullptr)
 {
   transform.position = Vector3({{ 0, 3, -21.5 }});
+}
+
+MeshRenderer* Diesper::createMeshRenderer(Entity* bone, Mesh* mesh)
+{
+  return new DiesperRenderer(bone);
 }
 
 void Diesper::start(Scene* scene)
@@ -45,8 +91,10 @@ void Diesper::start(Scene* scene)
   Rig::start(scene);
 
   die = new DieEntity(-1);
+  die->setRenderer([](Entity* self) { return new DiesperRenderer(self); });
   die->setMaterials(&mesh()->materials());
-  die->component<Renderer>()->setDisabled(true);
+  Renderer* r = die->component<Renderer>();
+  r->setDisabled(true);
   scene->add(die);
 }
 

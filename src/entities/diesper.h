@@ -31,6 +31,7 @@ public:
   };
 
 protected:
+  MeshRenderer* createMeshRenderer(Entity* bone, Mesh* mesh) override;
   void onAnimationComplete(const std::string& name) override;
 
 private:
