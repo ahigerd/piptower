@@ -75,7 +75,7 @@ public:
 };
 
 Diesper::Diesper()
-: Rig("res/diesper.rig"), state(states, this), waitTime(5), die(nullptr)
+: Rig("res/diesper.rig"), state(states, this), waitTime(1), die(nullptr)
 {
   transform.position = Vector3({{ 0, 3, -21.5 }});
 }
@@ -142,13 +142,13 @@ void Diesper::update(float deltaTime)
 
 void Diesper::onAnimationComplete(const std::string& name)
 {
-  std::cerr << "complete " << name << " " << int(state.state()) << std::endl;
+  //std::cerr << "complete " << name << " " << int(state.state()) << std::endl;
   state.action(AnimComplete);
 }
 
 void Diesper::startSpin()
 {
-  std::cerr << "startSpin" << std::endl;
+  //std::cerr << "startSpin" << std::endl;
   for (auto& bone : bones()) {
     bone->setDisabled(true);
   }

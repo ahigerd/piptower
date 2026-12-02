@@ -115,7 +115,58 @@ bool GLShader::addShader(GLShader::Type type, const std::string& name, int n)
   if (logSize) {
     std::string infoLog(logSize, '\0');
     glGetShaderInfoLog(shader, infoLog.size(), nullptr, infoLog.data());
-    std::cerr << filename << ": " << infoLog << std::endl;
+    int pos = 0;
+    while (pos < infoLog.size()) {
+      int start = pos;
+      pos = infoLog.find('\n', start);
+      if (pos == std::string::npos)
+        break;
+      std::string line = infoLog.substr(start, pos);
+      static const std::string whitespace("\0\n\r\t ", 5);
+      while (!line.empty() && whitespace.find(line.back()) != std::string::npos) {
+        line.pop_back();
+      }
+      if (!line.empty()) {
+        std::cerr << "[ERROR] " << filename << ": " << line << std::endl;
+        if (line.starts_with("0:")) {
+          int delim = line.find_first_not_of("0123456789", 2);
+          if (delim != std::string::npos) {
+            int lineNo = std::stoi(line.substr(2, delim - 2));
+            int colNo = -1;
+            if (line[delim] == '(') {
+              int colStart = delim + 1;
+              delim = line.find(')', delim);
+              if (delim != std::string::npos) {
+                colNo = std::stoi(line.substr(colStart, delim - colStart));
+              }
+            }
+            int srcPos = 0;
+            while (lineNo > 1) {
+              srcPos = buffer.find('\n', srcPos);
+              if (srcPos == std::string::npos)
+                break;
+              srcPos++;
+              --lineNo;
+            }
+            if (srcPos != std::string::npos) {
+              int len = buffer.find('\n', srcPos);
+              if (len != std::string::npos) {
+                len -= srcPos;
+              }
+              std::cerr << "\t" << buffer.substr(srcPos, len) << std::endl;
+              if (colNo >= 0) {
+                std::cerr << "\t";
+                if (colNo > 0) {
+                  std::cerr << std::string(colNo - 1, '~');
+                }
+                std::cerr << "^" << std::endl;
+              }
+            }
+          }
+        }
+      }
+      pos++;
+    }
   }
 
   if (PipSystem::glError()) {
@@ -180,7 +231,7 @@ BoundShader::BoundShader(GLShader* shader)
 {
   auto use = shader->use();
 
-  glGenVertexArrays(1, &vao);
+  //glGenVertexArrays(1, &vao);
 
   auto program = shader->handle();
 
@@ -216,7 +267,7 @@ BoundShader::BoundShader(GLShader* shader)
 
 BoundShader::~BoundShader()
 {
-  glDeleteVertexArrays(1, &vao);
+  //glDeleteVertexArrays(1, &vao);
 }
 
 static BoundShader::UseReleaser* currentBoundReleaser = nullptr;
@@ -254,7 +305,7 @@ BoundShader::UseReleaser BoundShader::use()
     buffer->update();
   }
   auto shaderUse = shader->use();
-  glBindVertexArray(vao);
+  //glBindVertexArray(vao);
   return UseReleaser(this, std::move(shaderUse));
 }
 
@@ -276,7 +327,7 @@ bool BoundShader::bindVBO(const std::string& vertexVar, GLBufferBase* buffer, bo
     }
   } else {
     doRelease = true;
-    glBindVertexArray(vao);
+    //glBindVertexArray(vao);
   }
   buffer->bind();
   vbos[pos] = buffer;
@@ -286,7 +337,11 @@ bool BoundShader::bindVBO(const std::string& vertexVar, GLBufferBase* buffer, bo
   if (doRelease)
     glBindVertexArray(0);
 
+#ifdef NDEBUG
+  return true;
+#else
   return !PipSystem::glError();
+#endif
 }
 
 std::int32_t BoundShader::uniform(const std::string& name) const

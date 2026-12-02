@@ -39,9 +39,9 @@ bool Mesh::load(const std::string& path)
   config.num_threads = -1;
 
   Pip::MeshAttrib attrib;
-  std::vector<Pip::MeshShape> shapes;
+  std::vector<Pip::MeshShape> tolShapes;
   std::string warn, err;
-  bool ok = tinyobj::LoadObjOpt(&attrib, &shapes, &mats, &warn, &err, path.c_str(), "res/", config);
+  bool ok = tinyobj::LoadObjOpt(&attrib, &tolShapes, &mats, &warn, &err, path.c_str(), "res/", config);
 
   if (!warn.empty())
     std::cerr << "[WARN] " << path << ": " << warn << std::endl;
@@ -51,7 +51,7 @@ bool Mesh::load(const std::string& path)
     return false;
   }
 
-  if (shapes.empty()) {
+  if (tolShapes.empty()) {
     return true;
   }
 
@@ -62,14 +62,14 @@ bool Mesh::load(const std::string& path)
   const auto& uvs = attrib.texcoords;
   const auto& ws = attrib.texcoord_ws;
   int shapeIndex = 0;
-  for (const auto& shape : shapes) {
+  for (const auto& shape : tolShapes) {
     if (shape.mesh.indices.empty()) {
       continue;
     }
     std::string shapeName = shape.name;
     if (shapeName.empty())
       shapeName = "shape_" + std::to_string(shapeIndex++);
-    Shape& meshShape = this->shapes[shapeName];
+    Shape& meshShape = shapes[shapeName];
     std::size_t numFaces = shape.mesh.material_ids.size();
     for (std::size_t i = 0; i < numFaces; i++) {
       int matId = shape.mesh.material_ids[i];
@@ -86,10 +86,12 @@ bool Mesh::load(const std::string& path)
 
         if (idx.texcoord_index >= 0) {
           base = 2 * idx.texcoord_index;
-          mesh.uv.emplace_back(Vector3({{ uvs[base], uvs[base + 1], ws[idx.texcoord_index] }}));
+          mesh.uv.emplace_back(Vector2({{ uvs[base], uvs[base + 1] }}));
         }
       }
     }
+    for (auto& [_, mesh] : meshShape.meshes)
+      mesh.fillTangents();
   }
 
   return true;
@@ -133,6 +135,7 @@ void Mesh::draw(Mesh::Shape& shape, BoundShader* shader, const Pip::MaterialSet&
     shader->bindVBO("pos", &mesh.vertices);
     shader->bindVBO("norm", &mesh.normals, true);
     shader->bindVBO("uv", &mesh.uv, true);
+    shader->bindVBO("tangent", &mesh.tangents, true);
     glDrawArrays(GL_TRIANGLES, 0, mesh.vertices.count());
   }
 }
@@ -242,4 +245,46 @@ Pip::AABB Mesh::tightAABB(const Mesh::Shape& shape, const Matrix4& transform) co
   }
 
   return Pip::AABB(x0, y0, z0, x1 - x0, y1 - y0, z1 - z0);
+}
+
+Mesh::MeshBuffers::~MeshBuffers()
+{
+  if (vao) {
+    glDeleteVertexArrays(1, &vao);
+  }
+}
+
+void Mesh::MeshBuffers::fillTangents()
+{
+  std::size_t count = vertices.count();
+  if (count == 0 || uv.count() < count || normals.count() < count) {
+    return;
+  }
+
+  for (std::size_t i = 2; i < count; i += 3) {
+    Vector3 edge1 = vertices[i] - vertices[i - 2];
+    Vector3 edge2 = vertices[i - 1] - vertices[i - 2];
+
+    auto [du1, dv1] = uv[i] - uv[i - 2];
+    auto [du2, dv2] = uv[i - 1] - uv[i - 2];
+
+    float r = 1.0f / (du1 * dv2 - du2 * dv1);
+    Vector3 t = (edge1 * dv2 - edge2 * dv1) * r;
+    Vector3 b = (edge2 * du1 - edge1 * du2) * r;
+
+    for (std::size_t v = 0; v < 3; v++) {
+      const Vector3& n = normals[i + v];
+
+      Vector3 tangent = t - n * n.dot(t);
+      if (tangent.lengthSquared() > 1e-8f) {
+        tangent.normalize();
+      } else {
+        Vector3 axis = (std::abs(n.x()) < 0.9f) ? Pip::vRight : Pip::vUp;
+        tangent = n.cross(axis).normalized();
+      }
+
+      float w = (n.cross(tangent).dot(b) < 0.0f) ? -1.0f : 1.0f;
+      tangents.emplace_back(tangent, w);
+    }
+  }
 }

@@ -1,10 +1,12 @@
-const vec2 POISSON[12] = vec2[](
-  vec2(-0.326212, -0.405805), vec2(-0.840144, -0.073580),
-  vec2(-0.695914,  0.457137), vec2(-0.203345,  0.620716),
-  vec2( 0.962340, -0.194983), vec2( 0.473434, -0.480026),
-  vec2( 0.519456,  0.767022), vec2( 0.185461, -0.893124),
-  vec2( 0.507431,  0.064425), vec2( 0.896420,  0.412458),
-  vec2(-0.321940, -0.932615), vec2(-0.791559, -0.597705)
+const vec2 POISSON[8] = vec2[](
+  vec2(-0.7071,  0.7071),
+  vec2( 0.0000, -0.8750),
+  vec2( 0.5303,  0.5303),
+  vec2( 0.8750,  0.0000),
+  vec2(-0.6250,  0.0000),
+  vec2( 0.3536, -0.3536),
+  vec2( 0.0000,  0.3750),
+  vec2(-0.1768, -0.1768)
 );
 
 // Interleaved Gradient Noise
@@ -27,16 +29,17 @@ float pcssShadow() {
     return 1.0;
   }
 
-  mat2 rot = ignRotation(gl_FragCoord.xy);
   float bias = 0.001;
   float surfaceDepth = p.z - bias;
-  vec2 texelSize = 1.0 / vec2(textureSize(shadowMap, 0));
+
+  mat2 rotNoise = ignRotation(gl_FragCoord.xy);
+  mat2 rot = mat2(rotNoise[0] * shadowTexelSize, rotNoise[1] * shadowTexelSize);
 
   int blockers = 0;
   float blockDepthSum = 0.0;
 
-  for (int i = 0; i < 6; ++i) {
-    vec2 offset = (rot * POISSON[i * 2]) * texelSize * 8.0;
+  for (int i = 0; i < 4; ++i) {
+    vec2 offset = (rot * POISSON[i]) * 8.0;
     float d = texture(shadowMap, p.xy + offset).r;
     if (d < surfaceDepth) {
       blockDepthSum += d;
@@ -52,17 +55,19 @@ float pcssShadow() {
   float distanceRatio = max(surfaceDepth - blockDepth, 0.0);
   float penumbraRadius = clamp(1.2 + distanceRatio * 180.0, 1.2, 15.0);
 
+  rot *= penumbraRadius;
+
   float visibility = 0.0;
-  for (int i = 0; i < 12; ++i) {
-    vec2 offset = (rot * POISSON[i]) * texelSize * penumbraRadius;
+  for (int i = 0; i < 8; ++i) {
+    vec2 offset = rot * POISSON[i];
     float sampleDepth = texture(shadowMap, p.xy + offset).r;
     visibility += (surfaceDepth <= sampleDepth) ? 1.0 : 0.0;
   }
 
-  return visibility / 12.0;
+  return visibility * 0.125f;
 }
 
-vec4 basicRender(vec3 norm) {
+vec4 basicRender(vec3 norm, vec3 color) {
   vec3 normLight = normalize(lightDir);
   float light = max(dot(norm, normLight), 0.0);
 
@@ -71,7 +76,7 @@ vec4 basicRender(vec3 norm) {
   float spec = pow(max(dot(norm, halfDir), 0.0), shiny);
   vec3 specColor = 2.0 * spec * specular;
 
-  float shadow = pcssShadow();
+  float shadow = light > 0.0f ? pcssShadow() : 0.0f;
   vec3 diffuse = shadow * (light * color + specColor);
   return vec4(0.35 * color + diffuse, 1.0);
 }
