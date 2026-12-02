@@ -256,6 +256,9 @@ void PipSystem::onError(int error, const std::string& desc)
 
 bool PipSystem::glError()
 {
+#ifdef __EMSCRIPTEN__
+  return false;
+#else
   GLenum err;
   bool hasError = false;
   while ((err = glGetError()) != GL_NO_ERROR) {
@@ -263,4 +266,5 @@ bool PipSystem::glError()
     hasError = true;
   }
   return hasError;
+#endif
 }

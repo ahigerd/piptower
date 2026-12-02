@@ -3,7 +3,7 @@ OBJ ?= o
 
 CXXFLAGS = -std=c++23 -I$(CURDIR)
 ifeq ($(DEBUG),)
-	CXXFLAGS += -O2
+	CXXFLAGS += -O2 -DNDEBUG
 else
 	CXXFLAGS += -Og -g
 endif

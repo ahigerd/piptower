@@ -51,9 +51,15 @@ private:
   Pip::MaterialSet mats;
 
   struct MeshBuffers {
+    ~MeshBuffers();
+
     GLBuffer<Vector3> vertices;
     GLBuffer<Vector3> normals;
-    GLBuffer<Vector3> uv;
+    GLBuffer<Vector2> uv;
+    GLBuffer<Vector4> tangents;
+    std::uint32_t vao = 0;
+
+    void fillTangents();
   };
   struct Shape {
     std::map<int /* materialID */, MeshBuffers> meshes;

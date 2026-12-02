@@ -9,7 +9,7 @@ uniform vec3 glowColor;
 #include "basic-fragment.inc.glsl"
 
 void main() {
-  fragColor = basicRender(normalize(fragNorm));
+  fragColor = basicRender(normalize(fragNorm), color);
   if (glowStrength > 0.0f)
     fragColor = innerGlow(fragColor, modelPos, glowStrength, glowColor);
 }

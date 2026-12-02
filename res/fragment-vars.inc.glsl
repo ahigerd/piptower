@@ -2,6 +2,7 @@ in vec3 fragPos;
 in vec3 fragNorm;
 //in vec2 fragUV;
 in vec4 lightPos;
+in vec2 shadowTexelSize;
 
 uniform vec3 lightDir;
 uniform vec3 cameraPos;

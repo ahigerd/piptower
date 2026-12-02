@@ -50,15 +50,19 @@ bool GLBufferBase::bind()
 {
   if (!m_created) {
     glGenBuffers(1, &m_buffer);
+#ifndef NDEBUG
     if (PipSystem::glError()) {
       return false;
     }
+#endif
     m_created = true;
   }
   glBindBuffer(m_bufferType, m_buffer);
+#ifndef NDEBUG
   if (PipSystem::glError()) {
     return false;
   }
+#endif
   m_bound = true;
   if (m_dirty) {
     build();
@@ -74,9 +78,11 @@ bool GLBufferBase::update()
     build();
     m_dirty = false;
     glBindBuffer(m_bufferType, 0);
+#ifndef NDEBUG
     if (PipSystem::glError()) {
       return false;
     }
+#endif
   }
   return true;
 }

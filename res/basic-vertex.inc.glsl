@@ -1,4 +1,6 @@
 void basicVertex() {
+  shadowTexelSize = 1.0 / vec2(textureSize(shadowMap, 0));
+
   vec4 world = model * vec4(pos, 1.0);
   fragPos = world.xyz;
   fragNorm = normalize(normMtx * norm);
