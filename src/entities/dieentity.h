@@ -2,10 +2,20 @@
 #define PIP_DIEENTITY_H
 
 #include "ecs/entity.h"
+#include "ecs/meshrenderer.h"
 #include "ecs/mousebuttonlistener.h"
 #include "mesh.h"
+#include <functional>
 
-class DieRenderer;
+class DieRendererBase : public MeshRenderer
+{
+public:
+  DieRendererBase(Entity* entity, const std::string& mesh);
+
+  const Pip::MaterialSet* selectedMaterials;
+  float glow;
+  bool isSecond;
+};
 
 class DieEntity : public Entity, public MouseButtonListener
 {
@@ -23,6 +33,7 @@ public:
   int value() const;
   void setCombo(int power, int index, bool isSecond);
 
+  void setRenderer(const std::function<DieRendererBase*(Entity*)>& factory);
   void setMaterials(const Pip::MaterialSet* mats);
 
 private:
@@ -46,7 +57,7 @@ private:
   float rollTime;
   int rollValue;
 
-  DieRenderer* renderer;
+  DieRendererBase* renderer;
   float glowTime;
   int comboPower;
   int comboIndex;

@@ -1,22 +1,23 @@
 #include "dieentity.h"
 #include "glshader.h"
 #include "mesh.h"
-#include "ecs/meshrenderer.h"
 #include <cstdlib>
 
-class DieRenderer : public MeshRenderer
+DieRendererBase::DieRendererBase(Entity* entity, const std::string& mesh)
+: MeshRenderer(entity, mesh), selectedMaterials(nullptr), glow(0), isSecond(false)
+{
+  // initializers only
+}
+
+class DieRenderer : public DieRendererBase
 {
 public:
   DieRenderer(Entity* entity)
-  : MeshRenderer(entity, "res/die.obj"), glow(0), isSecond(false)
+  : DieRendererBase(entity, "res/die.obj")
   {
     mouseIgnore = false;
     setShader(GLShader::loadCached("die"));
   }
-
-  float glow;
-  bool isSecond;
-  const Pip::MaterialSet* selectedMaterials = nullptr;
 
   void onRender(Scene* scene, BoundShader* shader)
   {
@@ -189,6 +190,12 @@ void DieEntity::setCombo(int power, int index, bool isSecond)
   glowTime = -index;
   renderer->glow = 0;
   renderer->isSecond = isSecond;
+}
+
+void DieEntity::setRenderer(const std::function<DieRendererBase*(Entity*)>& factory)
+{
+  removeComponent<Renderer>();
+  this->renderer = factory(this);
 }
 
 void DieEntity::setMaterials(const Pip::MaterialSet* mats)
