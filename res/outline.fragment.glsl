@@ -4,13 +4,14 @@ precision highp float;
 uniform highp usampler2D mask;
 uniform float width;
 uniform vec4 color;
+uniform uint entityID;
 
 out vec4 fragColor;
 
 void main() {
   ivec2 px = ivec2(gl_FragCoord.xy);
   uint pt = texelFetch(mask, px, 0).r;
-  if (pt == 1u) {
+  if (pt == entityID) {
     discard;
   }
   bool found = false;
@@ -19,7 +20,7 @@ void main() {
     int chord = int(floor(sqrt(w2 - float(y) * float(y))));
     for (int x = -chord; x <= chord; ++x) {
       uint tap = texelFetch(mask, ivec2(px.x + x, px.y + y), 0).r;
-      if (tap == 1u) {
+      if (tap == entityID) {
         found = true;
         break;
       }

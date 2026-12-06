@@ -15,11 +15,13 @@ HandleBase::HandleBase(HandleOwnerBase* owner)
 }
 
 HandleBase::HandleBase(const HandleBase& other)
+: owner(nullptr)
 {
   operator=(other);
 }
 
 HandleBase::HandleBase(HandleBase&& other)
+: owner(nullptr)
 {
   operator=(std::move(other));
 }
@@ -45,9 +47,11 @@ HandleBase& HandleBase::operator=(const HandleBase& other)
     return *this;
 
   detachAll();
+
   owner = other.owner;
   sets = other.sets;
-  owner->addHandle(this);
+  if (owner)
+    owner->addHandle(this);
 
   return *this;
 }
@@ -60,8 +64,10 @@ HandleBase& HandleBase::operator=(HandleBase&& other)
   detachAll();
 
   owner = other.owner;
-  owner->addHandle(this);
-  owner->removeHandle(&other);
+  if (owner) {
+    owner->addHandle(this);
+    owner->removeHandle(&other);
+  }
   other.owner = nullptr;
 
   sets.clear();

@@ -8,6 +8,7 @@
 #include <string>
 
 class MeshRenderer;
+class RigOutlineRenderer;
 
 class Rig : public Entity
 {
@@ -46,6 +47,7 @@ protected:
 
 private:
   RigData* data = nullptr;
+  RigOutlineRenderer* outline;
   std::map<std::string, std::unique_ptr<Entity>> m_bones;
 
   const RigData::Animation* currentAnim = nullptr;

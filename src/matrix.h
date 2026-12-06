@@ -288,16 +288,21 @@ public:
   std::string toString() const
   {
     std::ostringstream ss;
+    if constexpr (W == 1)
+      ss << "[";
     for (int i = 0; i < H; i++) {
       auto r = row(i);
-      if (i == 0)
-        ss << "[[";
-      else
-        ss << "\n [";
+      if constexpr (W > 1) {
+        if (i == 0)
+          ss << "[[";
+        else
+          ss << "\n [";
+      }
       for (float v : r) {
         ss << std::setw(7) << std::setprecision(3) << std::fixed << v << " ";
       }
-      ss << "]";
+      if constexpr (W > 1)
+        ss << "]";
     }
     ss << "]";
     return ss.str();

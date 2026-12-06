@@ -30,6 +30,31 @@ RectF::RectF(const PointF& topLeft, const PointF& bottomRight)
   }
 }
 
+RectF::operator bool() const
+{
+  return width != 0 && height != 0;
+}
+
+void RectF::unite(const RectF& other)
+{
+  if (!*this) {
+    *this = other;
+    return;
+  } else if (!other) {
+    return;
+  }
+  float x1 = x + width;
+  float y1 = y + height;
+  float ox1 = other.x + other.width;
+  float oy1 = other.y + other.height;
+  if (other.x < x)
+    x = other.x;
+  if (other.y < y)
+    y = other.y;
+  width = (ox1 > x1 ? ox1 : x1) - x;
+  height = (oy1 > y1 ? oy1 : y1) - y;
+}
+
 Pip::PointF RectF::center() const
 {
   return Pip::PointF(x + width / 2.0f, y + height / 2.0f);
@@ -136,6 +161,11 @@ Ray::Ray(const Vector4& origin, const Vector4& direction)
 std::ostream& operator<<(std::ostream& os, const PointF& point)
 {
   return os << "(" << point.x << "," << point.y << ")";
+}
+
+std::ostream& operator<<(std::ostream& os, const RectF& rect)
+{
+  return os << std::format("Rect(({},{})+({},{}))", rect.x, rect.y, rect.width, rect.height);
 }
 
 std::ostream& operator<<(std::ostream& os, const AABB& aabb)

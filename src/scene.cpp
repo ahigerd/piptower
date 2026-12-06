@@ -133,7 +133,7 @@ void Scene::render()
   glCullFace(GL_BACK);
   bool hasOutline = false;
   for (Renderer* renderer : renderers()) {
-    if (renderer->isOutlined())
+    if (renderer->isParentOutlined())
       hasOutline = true;
     renderer->render(this, Renderer::Shadow);
   }
