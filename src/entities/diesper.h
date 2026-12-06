@@ -1,13 +1,13 @@
 #ifndef PIP_DIESPER_H
 #define PIP_DIESPER_H
 
-#include "ecs/rig.h"
+#include "diebase.h"
 #include "statemachine.h"
 
 struct DiesperActions;
 class DieEntity;
 
-class Diesper : public Rig
+class Diesper : public DieBase
 {
   friend struct DiesperActions;
 public:

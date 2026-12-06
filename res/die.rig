@@ -1,0 +1,9 @@
+model=die.obj
+
+[Body]
+origin/x=0
+origin/y=0
+origin/z=0
+
+[anim/idle]
+loop=0

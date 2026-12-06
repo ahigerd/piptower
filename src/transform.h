@@ -12,6 +12,17 @@ public:
   static Vector4 fromAxisAngle(const Vector3& axis, float radians);
   static Vector4 fromEulerAngles(float pitch, float yaw, float roll);
   static Vector4 slerp(float t, const Vector4& from, const Vector4& to);
+  static float lerp(float t, float from, float to);
+  template <int W, int H>
+  static Matrix<W, H> lerp(float t, const Matrix<W, H>& from, const Matrix<W, H>& to) {
+    Matrix<W, H> result;
+    for (int x = 0; x < W; x++) {
+      for (int y = 0; y < H; y++) {
+        result[x][y] = lerp(t, from[x][y], to[x][y]);
+      }
+    }
+    return result;
+  }
 
   // Matrix constructors
   inline static Matrix4 identity() { return Matrix4::identity(); }

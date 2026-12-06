@@ -1,6 +1,11 @@
 #include "transform.h"
 #include <cmath>
 
+float Transform::lerp(float t, float from, float to)
+{
+  return from + t * (to - from);
+}
+
 Vector4 Transform::fromToRotation(const Vector3& from, const Vector3& to, const Vector3& lockAxis)
 {
   float d = from.dot(to);
