@@ -49,12 +49,12 @@ public:
     if (!mesh || !*mesh)
       return;
 
-    glUniformMatrix3fv(shader->uniform("normMtx"), 1, GL_FALSE, entity->transform.normalMatrix());
-    glUniform1f(shader->uniform("glowStrength"), 0.f);
-    glUniform3f(shader->uniform("glowColor"), 0, 1.f, 1.f);
+    shader->setUniform<glUniformMatrix3fv>("normMtx", 1, GL_FALSE, entity->transform.normalMatrix());
+    shader->setUniform<glUniform1f>("glowStrength", 0.f);
+    shader->setUniform<glUniform3f>("glowColor", 0, 1.f, 1.f);
 
     normalMap.bind(GL_TEXTURE0);
-    glUniform1i(shader->uniform("normalMap"), 0);
+    shader->setUniform<glUniform1i>("normalMap", 0);
 
     if (shapeName.empty()) {
       if (selectedMaterials)
@@ -87,10 +87,26 @@ void Diesper::start(Scene* scene)
 {
   state.setState(Waiting);
   Rig::start(scene);
+  setOutline(2, Vector4({{ 0, 1, 1, 1 }}));
 }
 
 void Diesper::update(float deltaTime)
 {
+  if (outlineDir) {
+    outlineTime -= deltaTime * 4;
+    if (outlineTime < 0) {
+      outlineTime *= -1;
+      outlineDir = false;
+    }
+  } else {
+    outlineTime += deltaTime * 4;
+    if (outlineTime > 1) {
+      outlineTime = 1 - (outlineTime - 1);
+      outlineDir = true;
+    }
+  }
+  float ow = outlineTime;
+  setOutline(ow + 1, Vector4({{ 0, 1, 1, 1.f - ow * .75f }}));
   if (state.state() == Spinning) {
     DieBase::updateSpin(deltaTime, 0, transform.position);
     return;

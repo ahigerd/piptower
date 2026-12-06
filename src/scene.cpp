@@ -14,7 +14,7 @@
 static const int SHADOW_SIZE = 2048;
 
 Scene::Scene()
-: lightDirection({{ -0.5f, 1.5f, -1.f }})
+: lightDirection({{ -0.5f, 1.5f, -1.f }}), shadowFBO(0), shadowTex(0), outlineFBO(0), outlineTex(0)
 {
   lightDirection.normalize();
 
@@ -41,6 +41,10 @@ Scene::~Scene()
     glDeleteTextures(1, &shadowTex);
   if (shadowFBO)
     glDeleteFramebuffers(1, &shadowFBO);
+  if (outlineTex)
+    glDeleteTextures(1, &outlineTex);
+  if (outlineFBO)
+    glDeleteFramebuffers(1, &outlineFBO);
 }
 
 Matrix4 Scene::cameraMatrix() const
@@ -50,11 +54,11 @@ Matrix4 Scene::cameraMatrix() const
 
 void Scene::applyCamera(BoundShader* shader)
 {
-  glUniformMatrix4fv(shader->uniform("view"), 1, GL_FALSE, viewMatrix);
-  glUniformMatrix4fv(shader->uniform("proj"), 1, GL_FALSE, projMatrix);
-  glUniform3f(shader->uniform("lightDir"), lightDirection.x(), lightDirection.y(), lightDirection.z());
-  glUniform3f(shader->uniform("cameraPos"), camera.position.x(), camera.position.y(), camera.position.z());
-  glUniform1i(shader->uniform("shadowMap"), 1);
+  shader->setUniform<glUniformMatrix4fv>("view", 1, GL_FALSE, viewMatrix);
+  shader->setUniform<glUniformMatrix4fv>("proj", 1, GL_FALSE, projMatrix);
+  shader->setUniform<glUniform3f>("lightDir", lightDirection.x(), lightDirection.y(), lightDirection.z());
+  shader->setUniform<glUniform3f>("cameraPos", camera.position.x(), camera.position.y(), camera.position.z());
+  shader->setUniform<glUniform1i>("shadowMap", 1);
 }
 
 void Scene::update(float deltaTime)
@@ -74,7 +78,13 @@ void Scene::update(float deltaTime)
 
 void Scene::setViewRect(const Pip::RectF& rect)
 {
-  view = rect;
+  float pixelRatio = PIP->pixelRatio();
+  int w = rect.width * pixelRatio;
+  int h = rect.height * pixelRatio;
+  bool changed = int(view.width) != w || int(view.height) != h;
+  screen = rect;
+  view.width = w;
+  view.height = h;
   float aspect = 1.f * view.width / view.height;
   float nearHeight = 20.0f;
   float nearWidth = nearHeight * aspect;
@@ -84,6 +94,10 @@ void Scene::setViewRect(const Pip::RectF& rect)
   }
   // projMatrix = Transform::perspective(nearWidth, nearHeight, 1.f, 100.f);
   projMatrix = Transform::orthographic(nearWidth, nearHeight, 1.f, 100.f);
+
+  if (changed && int(view.width) > 0 && int(view.height) > 0) {
+    initOutline();
+  }
 }
 
 void Scene::updateCamera()
@@ -114,19 +128,47 @@ void Scene::render()
   glBindFramebuffer(GL_FRAMEBUFFER, shadowFBO);
   glViewport(0, 0, SHADOW_SIZE, SHADOW_SIZE);
   glClear(GL_DEPTH_BUFFER_BIT);
+  glEnable(GL_DEPTH_TEST);
+  glEnable(GL_CULL_FACE);
   glCullFace(GL_BACK);
+  bool hasOutline = false;
   for (Renderer* renderer : renderers()) {
+    if (renderer->isOutlined())
+      hasOutline = true;
     renderer->render(this, Renderer::Shadow);
+  }
+
+  if (hasOutline) {
+    glBindFramebuffer(GL_FRAMEBUFFER, outlineFBO);
+    glViewport(0, 0, view.width, view.height);
+    static const GLuint zero[4] = { 0, 0, 0, 0 };
+    glClearBufferuiv(GL_COLOR, 0, zero);
+    glClear(GL_DEPTH_BUFFER_BIT);
+    glCullFace(GL_BACK);
+    for (Renderer* renderer : renderers()) {
+      renderer->render(this, Renderer::OutlineMask);
+    }
   }
 
   glBindFramebuffer(GL_FRAMEBUFFER, 0);
   glViewport(0, 0, view.width, view.height);
   glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-  glCullFace(GL_BACK);
   glActiveTexture(GL_TEXTURE1);
   glBindTexture(GL_TEXTURE_2D, shadowTex);
   for (Renderer* renderer : renderers()) {
     renderer->render(this, Renderer::Render);
+  }
+  if (hasOutline) {
+    glDisable(GL_DEPTH_TEST);
+    glDisable(GL_CULL_FACE);
+    glEnable(GL_BLEND);
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+    glActiveTexture(GL_TEXTURE0);
+    glBindTexture(GL_TEXTURE_2D, outlineTex);
+    for (Renderer* renderer : renderers()) {
+      renderer->render(this, Renderer::Outline);
+    }
+    glDisable(GL_BLEND);
   }
 }
 
@@ -139,15 +181,15 @@ void Scene::renderHUD()
 
 Pip::PointF Scene::viewPointToScreen(const Pip::PointF& pos) const
 {
-  float x = (pos.x + 1.0f) * 0.5f * view.width;
-  float y = (1.0f - pos.y) * 0.5f * view.height;
+  float x = (pos.x + 1.0f) * 0.5f * screen.width;
+  float y = (1.0f - pos.y) * 0.5f * screen.height;
   return Pip::PointF(x, y);
 }
 
 Pip::PointF Scene::screenPointToView(const Pip::PointF& pos) const
 {
-  float x = (pos.x / view.width) * 2 - 1;
-  float y = -(pos.y / view.height) * 2 + 1;
+  float x = (pos.x / screen.width) * 2 - 1;
+  float y = -(pos.y / screen.height) * 2 + 1;
   return Pip::PointF(x, y);
 }
 
@@ -296,4 +338,23 @@ void Scene::initShadow()
 
   glBindFramebuffer(GL_FRAMEBUFFER, 0);
   glBindTexture(GL_TEXTURE_2D, 0);
+}
+
+void Scene::initOutline()
+{
+  if (!outlineFBO) {
+    glGenFramebuffers(1, &outlineFBO);
+    glGenTextures(1, &outlineTex);
+  }
+
+  glBindTexture(GL_TEXTURE_2D, outlineTex);
+  glTexImage2D(GL_TEXTURE_2D, 0, GL_R8UI, int(view.width), int(view.height), 0, GL_RED_INTEGER, GL_UNSIGNED_BYTE, nullptr);
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+
+  glBindFramebuffer(GL_FRAMEBUFFER, outlineFBO);
+  glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, outlineTex, 0);
+  glBindFramebuffer(GL_FRAMEBUFFER, 0);
 }

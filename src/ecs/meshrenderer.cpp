@@ -5,13 +5,13 @@
 #include "scene.h"
 
 MeshRenderer::MeshRenderer(Entity* entity, Mesh* mesh)
-: Renderer(entity), mesh(mesh), mouseIgnore(true), isBackground(false)
+: Renderer(entity), mesh(mesh)
 {
   // initializers only
 }
 
 MeshRenderer::MeshRenderer(Entity* entity, const std::string& path)
-: Renderer(entity), mesh(Mesh::loadCached(path)), mouseIgnore(true), isBackground(false)
+: Renderer(entity), mesh(Mesh::loadCached(path))
 {
   // initializers only
 }
@@ -133,9 +133,44 @@ void MeshRenderer::onRender(Scene* scene, BoundShader* shader)
   if (!mesh || !*mesh)
     return;
 
-  glUniformMatrix3fv(shader->uniform("normMtx"), 1, GL_FALSE, entity->transform.normalMatrix());
+  shader->setUniform<glUniformMatrix3fv>("normMtx", 1, GL_FALSE, entity->transform.normalMatrix());
   if (shapeName.empty())
     mesh->draw(shader);
   else
     mesh->draw(shapeName, shader);
+}
+
+void MeshRenderer::onRenderOutline(Scene* scene, BoundShader* shader)
+{
+  if (outlineWidth <= 0) {
+    return;
+  }
+  Pip::RectF rect = screenRect();
+  float ow = outlineWidth * PIP->width() / 800.0f;
+  if (ow < 1)
+    ow = 1;
+  float x0 = (rect.x - ow) / PIP->width();
+  float y0 = (rect.y - ow) / PIP->height();
+  float x1 = (rect.x + rect.width + ow) / PIP->width();
+  float y1 = (rect.y + rect.height + ow) / PIP->height();
+  if (x0 < 0)
+    x0 = 0;
+  if (y0 < 0)
+    y0 = 0;
+  if (x1 > 1)
+    x1 = 1;
+  if (y1 > 1)
+    y1 = 1;
+  // skip if offscreen
+  if (x1 <= x0 || y1 <= y0) {
+    return;
+  }
+  shader->setUniform<glUniform4f>("rect", x0 * 2 - 1, 1 - y1 * 2, x1 * 2 - 1, 1 - y0 * 2);
+  shader->setUniform<glUniform1f>("width", ow);
+  glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
+}
+
+bool MeshRenderer::isOutlined() const
+{
+  return outlineWidth > 0 && Renderer::isOutlined();
 }

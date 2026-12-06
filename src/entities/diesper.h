@@ -41,6 +41,9 @@ private:
   float waitTime;
   DieEntity* die;
   Scene* scene;
+
+  float outlineTime = 0;
+  bool outlineDir = false;
 };
 
 #endif

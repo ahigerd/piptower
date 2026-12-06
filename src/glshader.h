@@ -7,6 +7,7 @@
 #include <string>
 #include <vector>
 #include "glbuffer.h"
+#include "pipsystem.h"
 
 class BoundShader;
 
@@ -39,14 +40,17 @@ public:
   };
   UseReleaser use();
 
-  std::unique_ptr<BoundShader> bind();
+  BoundShader* bind();
 
   inline std::uint32_t handle() const { return program; }
+
+  std::string name;
 
 private:
   friend class BoundShader;
   std::uint32_t program;
   std::vector<std::uint32_t> shaders;
+  std::unique_ptr<BoundShader> bound;
 };
 
 class BoundShader
@@ -59,7 +63,6 @@ private:
   std::map<std::string, std::int32_t> uniformVars;
   std::map<int, GLBufferBase*> vbos;
   GLShader* shader;
-  //std::uint32_t vao;
 
 public:
   ~BoundShader();
@@ -87,6 +90,18 @@ public:
   bool bindVBO(const std::string& vertexVar, GLBufferBase* buffer, bool optional = false);
 
   std::int32_t uniform(const std::string& name) const;
+
+  template <auto FN, typename... ARGS>
+  bool setUniform(const std::string& name, ARGS... args)
+  {
+    GLint index = uniform(name);
+    if (index >= 0) {
+      FN(index, std::forward<ARGS>(args)...);
+      return PipSystem::glError(shader->name + ":" + name + " " + std::to_string(index));
+    }
+    return true;
+  }
+
 };
 
 #endif

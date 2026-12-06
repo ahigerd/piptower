@@ -20,11 +20,15 @@ public:
 
   Mesh* mesh;
   std::string shapeName; // empty: render all
-  bool mouseIgnore; // invisible to mouse-based raycasts
-  bool isBackground; // visible to shadow-depth raycasts
+  bool mouseIgnore = true; // invisible to mouse-based raycasts
+  bool isBackground = false; // visible to shadow-depth raycasts
+  float outlineWidth = 0;
+
+  bool isOutlined() const override;
 
 protected:
   void onRender(Scene* scene, BoundShader* shader) override;
+  void onRenderOutline(Scene* scene, BoundShader* shader) override;
 };
 
 #endif

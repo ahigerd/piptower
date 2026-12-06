@@ -1,4 +1,5 @@
 #include "rig.h"
+#include "glshader.h"
 #include "meshrenderer.h"
 #include "scene.h"
 
@@ -204,4 +205,20 @@ Pip::AABB Rig::tightAABB() const
     result.unite(mr->mesh->tightAABB(bone, child->transform.matrix(mr->origin)));
   }
   return result;
+}
+
+void Rig::setOutline(float width, const Vector4& color)
+{
+  BoundShader* shader = nullptr;
+  if (width > 0) {
+    shader = GLShader::loadCached("outline")->bind();
+  }
+  for (auto& [_, bone] : m_bones) {
+    MeshRenderer* mr = static_cast<MeshRenderer*>(bone->component<Renderer>());
+    if (color.w() >= 0)
+      mr->outlineColor = color;
+    mr->outlineWidth = width;
+    if (width > 0 && !mr->outlineShader)
+      mr->outlineShader = shader;
+  }
 }

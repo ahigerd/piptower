@@ -63,6 +63,7 @@ PipSystem::PipSystem()
   glfwInit();
 
   glfwWindowHint(GLFW_SAMPLES, 4);
+  glfwWindowHint(GLFW_STENCIL_BITS, 8);
   window = glfwCreateWindow(800, 600, "Pip's Tower", nullptr, nullptr);
   glfwMakeContextCurrent(window);
   glfwSetMouseButtonCallback(window, onMouseButton);
@@ -126,7 +127,7 @@ void PipSystem::processEvents()
   }
 
   if (resized) {
-    pixelRatio = static_cast<float>(viewWidth) / static_cast<float>(windowWidth);
+    m_pixelRatio = static_cast<float>(viewWidth) / static_cast<float>(windowWidth);
     currentScene->setViewRect(Pip::RectF(0, 0, windowWidth, windowHeight));
   }
 
@@ -145,7 +146,7 @@ void PipSystem::processEvents()
   if (currentScene) {
     currentScene->update(deltaTime);
     currentScene->render();
-    nvgBeginFrame(nvgCtx, windowWidth, windowHeight, pixelRatio);
+    nvgBeginFrame(nvgCtx, windowWidth, windowHeight, m_pixelRatio);
     currentScene->renderHUD();
     nvgEndFrame(nvgCtx);
   }
@@ -254,7 +255,7 @@ void PipSystem::onError(int error, const std::string& desc)
   std::cerr << "[ERROR " << error << "] " << desc << std::endl;
 }
 
-bool PipSystem::glError()
+bool PipSystem::glError(const std::string& context)
 {
 #ifdef __EMSCRIPTEN__
   return false;
@@ -262,7 +263,10 @@ bool PipSystem::glError()
   GLenum err;
   bool hasError = false;
   while ((err = glGetError()) != GL_NO_ERROR) {
-    std::cerr << "[ERROR] GL error " << int(err) << std::endl;
+    std::cerr << "[ERROR] GL error " << int(err);
+    if (!context.empty())
+      std::cerr << " in " << context;
+    std::cerr << std::endl;
     hasError = true;
   }
   return hasError;

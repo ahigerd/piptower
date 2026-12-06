@@ -128,11 +128,11 @@ void Mesh::draw(Mesh::Shape& shape, BoundShader* shader, const Pip::MaterialSet&
     if (matId >= 0 && matId < mats.size()) {
       auto [r, g, b] = mats[matId].diffuse;
       auto [sr, sg, sb] = mats[matId].specular;
-      glUniform3f(shader->uniform("color"), r, g, b);
-      glUniform3f(shader->uniform("specular"), sr, sg, sb);
-      glUniform1f(shader->uniform("shiny"), mats[matId].shininess);
+      shader->setUniform<glUniform3f>("color", r, g, b);
+      shader->setUniform<glUniform3f>("specular", sr, sg, sb);
+      shader->setUniform<glUniform1f>("shiny", mats[matId].shininess);
     }
-    shader->bindVBO("pos", &mesh.vertices);
+    shader->bindVBO("pos", &mesh.vertices, true);
     shader->bindVBO("norm", &mesh.normals, true);
     shader->bindVBO("uv", &mesh.uv, true);
     shader->bindVBO("tangent", &mesh.tangents, true);
@@ -273,7 +273,7 @@ void Mesh::MeshBuffers::fillTangents()
     Vector3 b = (edge2 * du1 - edge1 * du2) * r;
 
     for (std::size_t v = 0; v < 3; v++) {
-      const Vector3& n = normals[i + v];
+      const Vector3& n = normals[i + v - 2];
 
       Vector3 tangent = t - n * n.dot(t);
       if (tangent.lengthSquared() > 1e-8f) {

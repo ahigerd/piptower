@@ -68,6 +68,8 @@ float pcssShadow() {
 }
 
 vec4 basicRender(vec3 norm, vec3 color) {
+  outlineMask = outlined;
+
   vec3 normLight = normalize(lightDir);
   float light = max(dot(norm, normLight), 0.0);
 

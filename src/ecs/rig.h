@@ -36,6 +36,8 @@ public:
   Pip::AABB aabb() const;
   Pip::AABB tightAABB() const;
 
+  void setOutline(float width, const Vector4& color = Vector4({{ 0, 0, 0, -1 }}));
+
 protected:
   virtual MeshRenderer* createMeshRenderer(Entity* bone, Mesh* mesh);
   void updateAnimation(float deltaTime);

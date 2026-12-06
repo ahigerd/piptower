@@ -25,12 +25,12 @@ public:
     if (!mesh || !*mesh)
       return;
 
-    glUniformMatrix3fv(shader->uniform("normMtx"), 1, GL_FALSE, entity->transform.normalMatrix());
-    glUniform1f(shader->uniform("glowStrength"), glow);
+    shader->setUniform<glUniformMatrix3fv>("normMtx", 1, GL_FALSE, entity->transform.normalMatrix());
+    shader->setUniform<glUniform1f>("glowStrength", glow);
     if (isSecond) {
-      glUniform3f(shader->uniform("glowColor"), 1.f, 0.4f, 0);
+      shader->setUniform<glUniform3f>("glowColor", 1.f, 0.4f, 0.f);
     } else {
-      glUniform3f(shader->uniform("glowColor"), 0, 1.f, 1.f);
+      shader->setUniform<glUniform3f>("glowColor", 0.f, 1.f, 1.f);
     }
     if (selectedMaterials)
       mesh->draw(shader, *selectedMaterials);
