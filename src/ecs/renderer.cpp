@@ -31,11 +31,11 @@ void Renderer::render(Scene* scene, Pass pass)
       shadowShader = GLShader::loadCached("shadow")->bind();
     s = shadowShader;
   } else if (pass == Outline) {
-    if (!outlineShader)
+    if (!isOutlined())
       return;
     s = outlineShader;
   } else if (pass == OutlineMask) {
-    if (!outlineShader)
+    if (!isParentOutlined())
       return;
     static BoundShader* outlineMaskShader = GLShader::loadCached("outline-mask")->bind();
     s = outlineMaskShader;
@@ -76,4 +76,20 @@ void Renderer::setDisabled(bool disable)
 bool Renderer::isOutlined() const
 {
   return bool(outlineShader) && outlineColor.w() > 0;
+}
+
+bool Renderer::isParentOutlined() const
+{
+  if (isOutlined()) {
+    return true;
+  }
+  auto parent = entity->parent();
+  if (!parent) {
+    return false;
+  }
+  Renderer* r = parent->component<Renderer>();
+  if (!r) {
+    return false;
+  }
+  return r->isParentOutlined();
 }

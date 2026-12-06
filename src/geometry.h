@@ -42,6 +42,10 @@ struct RectF
   RectF& operator=(const RectF&) = default;
   RectF& operator=(RectF&&) = default;
 
+  operator bool() const;
+
+  void unite(const RectF& other);
+
   Pip::PointF center() const;
   bool contains(const PointF& pos) const;
 
@@ -114,6 +118,7 @@ struct Ray
 };
 
 std::ostream& operator<<(std::ostream&, const PointF&);
+std::ostream& operator<<(std::ostream&, const RectF&);
 std::ostream& operator<<(std::ostream&, const AABB&);
 std::ostream& operator<<(std::ostream&, const Ray&);
 

@@ -3,6 +3,34 @@
 #include "meshrenderer.h"
 #include "scene.h"
 
+class RigOutlineRenderer : public MeshRenderer
+{
+public:
+  RigOutlineRenderer(Rig* rig) : MeshRenderer(rig, nullptr) {}
+
+  Pip::RectF screenRect() const override
+  {
+    Rig* rig = static_cast<Rig*>(entity);
+    Pip::RectF result;
+    for (const auto& bone : rig->bones()) {
+      MeshRenderer* mr = static_cast<MeshRenderer*>(bone->component<Renderer>());
+      result.unite(mr->screenRect());
+    }
+    return result;
+  }
+
+  void onRender(Scene*, BoundShader*) override
+  {
+    // Outline renderer doesn't participate in non-outline passes
+    return;
+  }
+
+  void onRenderOutline(Scene* scene, BoundShader* shader) override
+  {
+    MeshRenderer::onRenderOutline(scene, shader);
+  }
+};
+
 Rig::Rig(const std::string& rigPath)
 : Rig(RigData::loadCached(rigPath))
 {
@@ -18,7 +46,7 @@ Rig::Rig(RigData* data)
   for (const auto& [name, _] : data->bones) {
     std::unique_ptr<Entity> bone(new Entity());
     bone->setParent(this);
-    m_bones[name].reset(new Entity());
+    m_bones[name] = std::move(bone);
   }
 
   for (const auto& [name, boneInfo] : data->bones) {
@@ -32,6 +60,8 @@ Rig::Rig(RigData* data)
       child->transform.position = boneInfo.origin - parentInfo.origin;
     }
   }
+
+  outline = new RigOutlineRenderer(this);
 }
 
 Rig::~Rig()
@@ -213,12 +243,9 @@ void Rig::setOutline(float width, const Vector4& color)
   if (width > 0) {
     shader = GLShader::loadCached("outline")->bind();
   }
-  for (auto& [_, bone] : m_bones) {
-    MeshRenderer* mr = static_cast<MeshRenderer*>(bone->component<Renderer>());
-    if (color.w() >= 0)
-      mr->outlineColor = color;
-    mr->outlineWidth = width;
-    if (width > 0 && !mr->outlineShader)
-      mr->outlineShader = shader;
-  }
+  if (color.w() >= 0)
+    outline->outlineColor = color;
+  outline->outlineWidth = width;
+  if (width > 0 && !outline->outlineShader)
+    outline->outlineShader = shader;
 }

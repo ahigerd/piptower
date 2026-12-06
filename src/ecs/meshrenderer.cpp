@@ -167,6 +167,7 @@ void MeshRenderer::onRenderOutline(Scene* scene, BoundShader* shader)
   }
   shader->setUniform<glUniform4f>("rect", x0 * 2 - 1, 1 - y1 * 2, x1 * 2 - 1, 1 - y0 * 2);
   shader->setUniform<glUniform1f>("width", ow);
+  shader->setUniform<glUniform1ui>("entityID", outlineIndex);
   glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
 }
 

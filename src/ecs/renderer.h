@@ -33,7 +33,9 @@ public:
   void setDisabled(bool disable);
 
   virtual bool isOutlined() const;
+  bool isParentOutlined() const;
   Vector4 outlineColor;
+  std::uint8_t outlineIndex = 1;
 
 protected:
   virtual void onRender(Scene*, BoundShader*) = 0;
