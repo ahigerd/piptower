@@ -53,7 +53,7 @@ void DiceHand::update(float deltaTime)
     rollTimer += deltaTime * 5;
     if (int(rollTimer) > rolled) {
       rolled = int(rollTimer);
-      dice[rolled]->roll();
+      dice[rolled]->roll(dice[rolled]->transform.position + Vector3({{ 0, -1, -5 }}));
       if (rolled == dice.size() - 1) {
         rollTimer = -1;
         diceReady = false;

@@ -1,10 +1,8 @@
 #include "diesper.h"
-#include "dieentity.h"
 #include "glshader.h"
 #include "scene.h"
 #include "texturebuffer.h"
 #include "ecs/meshrenderer.h"
-#include "entities/dieentity.h"
 
 struct DiesperActions
 {
@@ -40,7 +38,7 @@ class DiesperRenderer : public DieRendererBase
 {
 public:
   DiesperRenderer(Entity* entity)
-  : DieRendererBase(entity, "res/diesper.obj"), normalMap("res/diesper.normal.png")
+  : DieRendererBase(entity, Mesh::loadCached("res/diesper.obj")), normalMap("res/diesper.normal.png")
   {
     setShader(GLShader::loadCached("spider"));
   }
@@ -75,7 +73,7 @@ public:
 };
 
 Diesper::Diesper()
-: Rig("res/diesper.rig"), state(states, this), waitTime(1), die(nullptr)
+: DieBase("res/diesper.rig"), state(states, this), waitTime(1), die(nullptr)
 {
   transform.position = Vector3({{ 0, 3, -21.5 }});
 }
@@ -89,17 +87,15 @@ void Diesper::start(Scene* scene)
 {
   state.setState(Waiting);
   Rig::start(scene);
-
-  die = new DieEntity(-1);
-  die->setRenderer([](Entity* self) { return new DiesperRenderer(self); });
-  die->setMaterials(&mesh()->materials());
-  Renderer* r = die->component<Renderer>();
-  r->setDisabled(true);
-  scene->add(die);
 }
 
 void Diesper::update(float deltaTime)
 {
+  if (state.state() == Spinning) {
+    DieBase::updateSpin(deltaTime, 0, transform.position);
+    return;
+  }
+
   if (waitTime > 0) {
     waitTime -= deltaTime;
     if (waitTime < 0) {
@@ -148,10 +144,5 @@ void Diesper::onAnimationComplete(const std::string& name)
 
 void Diesper::startSpin()
 {
-  //std::cerr << "startSpin" << std::endl;
-  for (auto& bone : bones()) {
-    bone->setDisabled(true);
-  }
-  die->transform.position = transform.position;
-  die->component<Renderer>()->setDisabled(false);
+  newSpin();
 }
