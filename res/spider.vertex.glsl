@@ -9,6 +9,11 @@ out vec3 modelPos;
 out vec2 fragUV;
 out vec4 fragTangent;
 
+out vec2 faceUV;
+out mat3 faceTBN;
+out float depth;
+flat out int face;
+
 #include "basic-vertex.inc.glsl"
 
 void main() {
@@ -17,4 +22,19 @@ void main() {
   fragUV = uv;
   fragTangent = tangent;
   basicVertex();
+
+  float v = max(max(abs(pos.x), abs(pos.y)), abs(pos.z));
+  vec3 a = abs(norm);
+  vec3 faceN = sign(norm) * (step(a.yzx, a.xyz) * step(a.zxy, a.xyz));
+  vec3 faceT = vec3(faceN.y + faceN.z, 0.0, -faceN.x);
+  vec3 faceB = cross(faceN, faceT);
+  faceUV = vec2(dot(pos, faceT), dot(pos, faceB));
+  faceTBN = normMtx * mat3(faceT, faceB, faceN);
+
+  depth = v;
+  if (v < 0.95) {
+    face = -1;
+  } else {
+    face = int(round(3.5 + dot(faceN, vec3(-0.5, 2.5, -1.5))));
+  }
 }

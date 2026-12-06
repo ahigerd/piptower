@@ -18,6 +18,7 @@ GLShader* GLShader::loadCached(const std::string& name, int n)
     return iter->second.get();
 
   std::unique_ptr<GLShader> shader(new GLShader);
+  shader->name = key;
   bool ok = shader->addShader(GLShader::Fragment, name, n);
   ok = ok && shader->addShader(GLShader::Vertex, name, n);
   ok = ok && shader->link();
@@ -221,17 +222,18 @@ GLShader::UseReleaser GLShader::use()
   return UseReleaser(this);
 }
 
-std::unique_ptr<BoundShader> GLShader::bind()
+BoundShader* GLShader::bind()
 {
-  return std::unique_ptr<BoundShader>(new BoundShader(this));
+  if (!bound) {
+    bound.reset(new BoundShader(this));
+  }
+  return bound.get();
 }
 
 BoundShader::BoundShader(GLShader* shader)
 : shader(shader)
 {
   auto use = shader->use();
-
-  //glGenVertexArrays(1, &vao);
 
   auto program = shader->handle();
 
@@ -267,7 +269,6 @@ BoundShader::BoundShader(GLShader* shader)
 
 BoundShader::~BoundShader()
 {
-  //glDeleteVertexArrays(1, &vao);
 }
 
 static BoundShader::UseReleaser* currentBoundReleaser = nullptr;
@@ -305,7 +306,6 @@ BoundShader::UseReleaser BoundShader::use()
     buffer->update();
   }
   auto shaderUse = shader->use();
-  //glBindVertexArray(vao);
   return UseReleaser(this, std::move(shaderUse));
 }
 
@@ -327,7 +327,6 @@ bool BoundShader::bindVBO(const std::string& vertexVar, GLBufferBase* buffer, bo
     }
   } else {
     doRelease = true;
-    //glBindVertexArray(vao);
   }
   buffer->bind();
   vbos[pos] = buffer;

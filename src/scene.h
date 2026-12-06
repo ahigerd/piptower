@@ -46,7 +46,8 @@ public:
   Entity* entityAt(const Pip::PointF& pos) const;
 
   const Pip::RectF& viewRect() const { return view; }
-  void setViewRect(const Pip::RectF& rect);
+  const Pip::RectF& screenRect() const { return screen; }
+  void setViewRect(const Pip::RectF& screenRect);
 
   void update(float deltaTime);
   void updateCamera();
@@ -73,6 +74,7 @@ private:
   std::vector<Entity*> sceneEntities;
   std::vector<Entity*> startingEntities;
 
+  Pip::RectF screen;
   Pip::RectF view;
   Matrix4 viewMatrix;
   Matrix4 projMatrix;
@@ -81,6 +83,10 @@ private:
   void initShadow();
   std::uint32_t shadowFBO;
   std::uint32_t shadowTex;
+
+  void initOutline();
+  std::uint32_t outlineFBO;
+  std::uint32_t outlineTex;
 };
 
 #endif

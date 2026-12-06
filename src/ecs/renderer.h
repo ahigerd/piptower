@@ -2,7 +2,6 @@
 #define PIP_RENDERER_H
 
 #include "entity.h"
-#include <memory>
 
 class BoundShader;
 class GLShader;
@@ -14,6 +13,8 @@ public:
   enum Pass {
     Shadow,
     Render,
+    OutlineMask,
+    Outline,
   };
 
   Renderer(Entity* entity);
@@ -22,19 +23,24 @@ public:
   Vector3 origin; // in local coordinates
 
   void setShader(GLShader* shader);
-  std::unique_ptr<BoundShader> shader;
-  std::unique_ptr<BoundShader> shadowShader;
+  BoundShader* shader = nullptr;
+  BoundShader* shadowShader = nullptr;
+  BoundShader* outlineShader = nullptr;
 
   void render(Scene* scene, Pass pass);
 
   bool isDisabled() const;
   void setDisabled(bool disable);
 
+  virtual bool isOutlined() const;
+  Vector4 outlineColor;
+
 protected:
   virtual void onRender(Scene*, BoundShader*) = 0;
+  virtual void onRenderOutline(Scene*, BoundShader*) = 0;
 
 private:
-  bool disabled;
+  bool disabled = false;
 };
 
 #endif

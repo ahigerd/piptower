@@ -10,5 +10,7 @@ uniform vec3 color;
 uniform vec3 specular;
 uniform float shiny;
 uniform sampler2D shadowMap;
+uniform float outlined;
 
-out vec4 fragColor;
+layout(location = 0) out vec4 fragColor;
+layout(location = 1) out float outlineMask;

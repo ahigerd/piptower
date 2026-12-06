@@ -33,6 +33,7 @@ public:
 
   inline int width() const { return windowWidth; }
   inline int height() const { return windowHeight; }
+  inline float pixelRatio() const { return m_pixelRatio; }
   inline GLFWwindow* glfwWindow() const { return window; }
   inline NVGcontext* nvgContext() const { return nvgCtx; }
 
@@ -40,7 +41,7 @@ public:
   void disableMouseTracking();
   void postEvent(Pip::Event* event);
 
-  static bool glError();
+  static bool glError(const std::string& context = std::string());
 
   Scene* currentScene;
 
@@ -58,7 +59,7 @@ private:
   int viewHeight;
   int windowWidth;
   int windowHeight;
-  float pixelRatio;
+  float m_pixelRatio;
 };
 
 #define PIP PipSystem::instance()

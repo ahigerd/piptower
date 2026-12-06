@@ -4,7 +4,7 @@
 #include "scene.h"
 
 Renderer::Renderer(Entity* entity)
-: Component(entity), disabled(false)
+: Component(entity)
 {
   // initializers only
 }
@@ -29,19 +29,38 @@ void Renderer::render(Scene* scene, Pass pass)
   if (pass == Shadow) {
     if (!shadowShader)
       shadowShader = GLShader::loadCached("shadow")->bind();
-    s = shadowShader.get();
+    s = shadowShader;
+  } else if (pass == Outline) {
+    if (!outlineShader)
+      return;
+    s = outlineShader;
+  } else if (pass == OutlineMask) {
+    if (!outlineShader)
+      return;
+    static BoundShader* outlineMaskShader = GLShader::loadCached("outline-mask")->bind();
+    s = outlineMaskShader;
   } else {
     if (!shader)
       setShader(GLShader::loadCached("basic"));
-    s = shader.get();
+    s = shader;
   }
 
   auto u = s->use();
-  glUniformMatrix4fv(s->uniform("model"), 1, GL_FALSE, entity->transform.matrix(origin));
-  glUniformMatrix4fv(s->uniform("light"), 1, GL_FALSE, scene->lightMatrix);
+  s->setUniform<glUniformMatrix4fv>("model", 1, GL_FALSE, entity->transform.matrix(origin));
+  s->setUniform<glUniformMatrix4fv>("light", 1, GL_FALSE, scene->lightMatrix);
   if (pass != Shadow)
-    scene->applyCamera(shader.get());
-  onRender(scene, s);
+    scene->applyCamera(s);
+  if (pass == Outline) {
+    static GLuint emptyVAO = 0;
+    if (!emptyVAO)
+      glGenVertexArrays(1, &emptyVAO);
+    glBindVertexArray(emptyVAO);
+    s->setUniform<glUniform4fv>("color", 1, outlineColor);
+    onRenderOutline(scene, s);
+    glBindVertexArray(0);
+  } else {
+    onRender(scene, s);
+  }
 }
 
 bool Renderer::isDisabled() const
@@ -52,4 +71,9 @@ bool Renderer::isDisabled() const
 void Renderer::setDisabled(bool disable)
 {
   disabled = disable;
+}
+
+bool Renderer::isOutlined() const
+{
+  return bool(outlineShader) && outlineColor.w() > 0;
 }
