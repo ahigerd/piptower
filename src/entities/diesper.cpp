@@ -4,11 +4,18 @@
 #include "texturebuffer.h"
 #include "ecs/meshrenderer.h"
 
+static const float yOffset = 0.0211915f;
+
 struct DiesperActions
 {
   static auto play(const std::string& anim, float speed = 1.f)
   {
     return [anim, speed](Diesper* d) { d->play(anim, speed); };
+  }
+
+  static auto setPose(const std::string& anim)
+  {
+    return [anim](Diesper* d) { d->setPose(anim); };
   }
 
   static auto wait(float time)
@@ -20,6 +27,9 @@ struct DiesperActions
 };
 
 const StateMachine<Diesper::States, Diesper::Actions, Diesper*> states({
+  { Diesper::Start, {
+    { Diesper::DestinationReached, Diesper::Idle, DiesperActions::play("idle") },
+  }},
   { Diesper::Waiting, {
     { Diesper::TimeElapsed, Diesper::Unfold, DiesperActions::play("unfold") },
   }},
@@ -32,7 +42,7 @@ const StateMachine<Diesper::States, Diesper::Actions, Diesper*> states({
   { Diesper::Fold, {
     { Diesper::AnimComplete, Diesper::Spinning, DiesperActions::spin },
   }},
-}, Diesper::Waiting);
+}, Diesper::Start);
 
 class DiesperRenderer : public DieRendererBase
 {
@@ -41,6 +51,7 @@ public:
   : DieRendererBase(entity, Mesh::loadCached("res/diesper.obj")), normalMap("res/diesper.normal.png")
   {
     setShader(GLShader::loadCached("spider"));
+    mouseIgnore = false;
   }
 
   void onRender(Scene* scene, BoundShader* shader)
@@ -75,7 +86,7 @@ public:
 Diesper::Diesper()
 : DieBase("res/diesper.rig"), state(states, this), waitTime(1), die(nullptr)
 {
-  transform.position = Vector3({{ 0, 3, -21.5 }});
+  transform.position = Vector3({{ 0, yOffset, -33.5 }});
 }
 
 MeshRenderer* Diesper::createMeshRenderer(Entity* bone, Mesh* mesh)
@@ -85,28 +96,17 @@ MeshRenderer* Diesper::createMeshRenderer(Entity* bone, Mesh* mesh)
 
 void Diesper::start(Scene* scene)
 {
-  state.setState(Waiting);
+  state.setState(Start);
   Rig::start(scene);
-  setOutline(2, Vector4({{ 0, 1, 1, 1 }}));
+  //setOutline(2, Vector4({{ 0, 1, 1, 1 }}));
+  targetZ = -21.5;
+  setPose("unfold");
+  play("walk", 4);
 }
 
 void Diesper::update(float deltaTime)
 {
-  if (outlineDir) {
-    outlineTime -= deltaTime * 4;
-    if (outlineTime < 0) {
-      outlineTime *= -1;
-      outlineDir = false;
-    }
-  } else {
-    outlineTime += deltaTime * 4;
-    if (outlineTime > 1) {
-      outlineTime = 1 - (outlineTime - 1);
-      outlineDir = true;
-    }
-  }
-  float ow = outlineTime;
-  setOutline(ow + 1, Vector4({{ 0, 1, 1, 1.f - ow * .75f }}));
+  DieBase::updateOutline(deltaTime);
   if (state.state() == Spinning) {
     DieBase::updateSpin(deltaTime, 0, transform.position);
     return;
@@ -121,14 +121,15 @@ void Diesper::update(float deltaTime)
 
   updateAnimation(deltaTime);
 
-  static const float yOffset = 0.0211915f;
-
   switch (state.state()) {
+  case Start:
   case Walking:
-    transform.position.z() += 4.28f * deltaTime;
-    if (transform.position.z() > -10) {
-      state.setState(Fold);
-      play("unfold", -1);
+    transform.position.z() += 4.28f * 2 * deltaTime;
+    if (transform.position.z() > targetZ) {
+      state.action(DestinationReached);
+      std::cerr << state.state() << std::endl;
+      //state.setState(Fold);
+      //play("unfold", -1);
     }
   case UnfoldWait:
     transform.position.y() = yOffset;

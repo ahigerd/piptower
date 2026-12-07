@@ -183,23 +183,23 @@ void PipSystem::postEvent(Pip::Event* event)
     if (me->type == Pip::Event::MouseDown) {
       Entity* target = mouseGrabber ? mouseGrabber : currentScene->entityAt(pos);
       if (target) {
-        MouseButtonListener* listener = target->component<MouseButtonListener>();
+        MouseButtonListener* listener = target->ancestorComponent<MouseButtonListener>();
         if (listener) {
           listener->mouseDownEvent(me);
-          mouseGrabber = target;
+          mouseGrabber = listener->entity;
           return;
         }
       }
     } else if (me->type == Pip::Event::MouseUp) {
       if (mouseGrabber) {
-        MouseButtonListener* listener = mouseGrabber->component<MouseButtonListener>();
+        MouseButtonListener* listener = mouseGrabber->ancestorComponent<MouseButtonListener>();
         if (listener) {
           listener->mouseUpEvent(me);
         }
       } else {
         Entity* target = currentScene->entityAt(pos);
         if (target) {
-          MouseButtonListener* listener = target->component<MouseButtonListener>();
+          MouseButtonListener* listener = target->ancestorComponent<MouseButtonListener>();
           if (listener) {
             listener->mouseUpEvent(me);
           }
@@ -225,24 +225,23 @@ void PipSystem::postEvent(Pip::Event* event)
         }
       }
       Entity* target = currentScene->entityAt(pos);
-      if (!target)
-        return;
+      MouseMoveListener* listener = target ? target->ancestorComponent<MouseMoveListener>() : nullptr;
+      if (listener) {
+        target = listener->entity;
+      }
       if (lastHover && target != lastHover) {
-        MouseMoveListener* listener = lastHover->component<MouseMoveListener>();
+        MouseMoveListener* previous = lastHover->component<MouseMoveListener>();
         Pip::MouseEvent leaveEvent(Pip::Event::Leave, me->pos.x, me->pos.y);
-        listener->leaveEvent(&leaveEvent);
+        previous->leaveEvent(&leaveEvent);
         lastHover = nullptr;
       }
-      MeshRenderer* mesh = dynamic_cast<MeshRenderer*>(target->component<Renderer>());
-      MouseMoveListener* listener = target->component<MouseMoveListener>();
-      if (!listener)
+      if (!target || !listener)
         return;
+      MeshRenderer* mesh = dynamic_cast<MeshRenderer*>(target->ancestorComponent<Renderer>());
       if (mesh && !lastHover) {
-        if (listener) {
-          Pip::MouseEvent enterEvent(Pip::Event::Enter, me->pos.x, me->pos.y);
-          listener->enterEvent(&enterEvent);
-          lastHover = target;
-        }
+        Pip::MouseEvent enterEvent(Pip::Event::Enter, me->pos.x, me->pos.y);
+        listener->enterEvent(&enterEvent);
+        lastHover = listener->entity;
       }
       listener->mouseMoveEvent(me);
     }

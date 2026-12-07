@@ -40,7 +40,7 @@ public:
 };
 
 DieBase::DieBase(const std::string& rig)
-: Rig(rig), state(Idle), recallTime(0), rollTime(0), rollValue(-1)
+: Rig(rig), MouseButtonListener(this), MouseMoveListener(this), state(Idle), recallTime(0), rollTime(0), rollValue(-1)
 {
   // initializers only
 }
@@ -94,8 +94,40 @@ void DieBase::updateSpin(float deltaTime, float alpha, const Vector3& targetVec)
   transform.orientation.normalize();
 }
 
+void DieBase::updateOutline(float deltaTime)
+{
+  if (selected) {
+    if (outlineDir) {
+      outlineTime -= deltaTime * 4;
+      if (outlineTime < 0) {
+        outlineTime *= -1;
+        outlineDir = false;
+      }
+    } else {
+      outlineTime += deltaTime * 4;
+      if (outlineTime > 1) {
+        outlineTime = 1 - (outlineTime - 1);
+        outlineDir = true;
+      }
+    }
+    float ow = outlineTime;
+    setOutline(ow + 1, Vector4({{ 0, 1, 1, 1.f - ow * .75f }}));
+  } else if (hovered) {
+    setOutline(2, Vector4({{ 0, 1, 1, .5f }}));
+  } else {
+    setOutline(0);
+  }
+}
+
 void DieBase::update(float deltaTime)
 {
+  if (state == Rolling || state == Recalling) {
+    hovered = false;
+    selected = false;
+  } else {
+    updateOutline(deltaTime);
+  }
+
   //if (isDisabled())
   //  return;
 
@@ -203,4 +235,19 @@ void DieBase::setMaterials(const Pip::MaterialSet* mats)
   for (auto [_, r] : renderers) {
     r->selectedMaterials = mats;
   }
+}
+
+void DieBase::enterEvent(Pip::MouseEvent* event)
+{
+  hovered = true;
+}
+
+void DieBase::leaveEvent(Pip::MouseEvent* event)
+{
+  hovered = false;
+}
+
+void DieBase::mouseDownEvent(Pip::MouseEvent* event)
+{
+  selected = true;
 }

@@ -58,6 +58,17 @@ public:
 
   template <typename COMPONENT>
   requires std::derived_from<COMPONENT, BaseComponent>
+  COMPONENT* ancestorComponent() const
+  {
+    COMPONENT* c = component<COMPONENT>();
+    if (!c && parentEntity) {
+      return parentEntity->ancestorComponent<COMPONENT>();
+    }
+    return c;
+  }
+
+  template <typename COMPONENT>
+  requires std::derived_from<COMPONENT, BaseComponent>
   void removeComponent()
   {
     auto iter = rawComponents.find(std::type_index(typeid(COMPONENT)));

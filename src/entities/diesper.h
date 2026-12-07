@@ -17,6 +17,8 @@ public:
   void update(float deltaTime) override;
 
   enum States {
+    Start,
+    Idle,
     Waiting,
     Unfold,
     UnfoldWait,
@@ -28,6 +30,7 @@ public:
   enum Actions {
     AnimComplete,
     TimeElapsed,
+    DestinationReached,
   };
 
 protected:
@@ -42,8 +45,7 @@ private:
   DieEntity* die;
   Scene* scene;
 
-  float outlineTime = 0;
-  bool outlineDir = false;
+  float targetZ;
 };
 
 #endif
