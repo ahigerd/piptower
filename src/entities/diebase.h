@@ -3,6 +3,8 @@
 
 #include "ecs/rig.h"
 #include "ecs/meshrenderer.h"
+#include "ecs/mousemovelistener.h"
+#include "ecs/mousebuttonlistener.h"
 #include "mesh.h"
 #include <functional>
 
@@ -16,7 +18,7 @@ public:
   bool isSecond;
 };
 
-class DieBase : public Rig
+class DieBase : public Rig, public MouseButtonListener, public MouseMoveListener
 {
 public:
   DieBase(const std::string& rig);
@@ -43,11 +45,22 @@ protected:
 
   void newSpin();
   void updateSpin(float deltaTime, float alpha, const Vector3& targetVec);
+  void updateOutline(float deltaTime);
   virtual void reset();
 
   void setGlow(float level, bool isSecond = false);
 
   MeshRenderer* createMeshRenderer(Entity* bone, Mesh* mesh) override;
+
+  void mouseDownEvent(Pip::MouseEvent* event) override;
+  void enterEvent(Pip::MouseEvent* event) override;
+  void leaveEvent(Pip::MouseEvent* event) override;
+
+protected:
+  bool hovered = false;
+  bool selected = false;
+  float outlineTime = 0;
+  bool outlineDir = false;
 
 private:
   Vector3 origin;

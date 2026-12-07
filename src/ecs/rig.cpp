@@ -131,6 +131,22 @@ void Rig::play(const std::string& animName, float speed)
   updateAnimation(0.f);
 }
 
+void Rig::setPose(const std::string& animName)
+{
+  if (!data)
+    return;
+
+  auto iter = data->animations.find(animName);
+  if (iter == data->animations.end()) {
+    currentAnim = nullptr;
+    return;
+  }
+  currentAnim = &iter->second;
+  animSpeed = 1.f;
+  animTime = currentAnim->duration();
+  updateAnimation(animTime);
+}
+
 void Rig::stop()
 {
   currentAnim = nullptr;

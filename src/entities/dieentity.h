@@ -2,14 +2,12 @@
 #define PIP_DIEENTITY_H
 
 #include "diebase.h"
-#include "ecs/mousebuttonlistener.h"
 
-class DieEntity : public DieBase, public MouseButtonListener
+class DieEntity : public DieBase
 {
 public:
   DieEntity(int dieIndex);
 
-  //void start(Scene*) override;
   void update(float deltaTime) override;
 
   void mouseDownEvent(Pip::MouseEvent* event) override;

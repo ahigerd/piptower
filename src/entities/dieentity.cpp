@@ -1,7 +1,7 @@
 #include "dieentity.h"
 
 DieEntity::DieEntity(int dieIndex)
-: DieBase("res/die.rig"), MouseButtonListener(this), dieIndex(dieIndex), recallTime(0), glowTime(0)
+: DieBase("res/die.rig"), dieIndex(dieIndex), recallTime(0), glowTime(0)
 {
   // initializers only
 }
@@ -9,6 +9,7 @@ DieEntity::DieEntity(int dieIndex)
 void DieEntity::update(float deltaTime)
 {
   if (state == Rolled) {
+    DieBase::updateOutline(deltaTime);
     if (comboPower > 0) {
       glowTime += deltaTime * 5;
       float threshold = 0.75f + comboPower * 0.25f;

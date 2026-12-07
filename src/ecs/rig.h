@@ -28,6 +28,7 @@ public:
   BonesView bones() const;
 
   void play(const std::string& animName, float speed = 1.f);
+  void setPose(const std::string& animName);
   void stop();
   void reset();
   bool isPlaying() const;
