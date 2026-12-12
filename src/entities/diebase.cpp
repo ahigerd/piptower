@@ -3,57 +3,15 @@
 #include "mesh.h"
 #include <cstdlib>
 
-DieRendererBase::DieRendererBase(Entity* entity, Mesh* mesh)
-: MeshRenderer(entity, mesh), selectedMaterials(nullptr), glow(0), isSecond(false)
-{
-  // initializers only
-}
-
-class DieRenderer : public DieRendererBase
-{
-public:
-  DieRenderer(Entity* entity, Mesh* mesh)
-  : DieRendererBase(entity, mesh)
-  {
-    mouseIgnore = false;
-    setShader(GLShader::loadCached("die"));
-  }
-
-  void onRender(Scene* scene, BoundShader* shader)
-  {
-    // If no mesh, or no mesh loaded, don't draw anything
-    if (!mesh || !*mesh)
-      return;
-
-    shader->setUniform<glUniformMatrix3fv>("normMtx", 1, GL_FALSE, entity->transform.normalMatrix());
-    shader->setUniform<glUniform1f>("glowStrength", glow);
-    if (isSecond) {
-      shader->setUniform<glUniform3f>("glowColor", 1.f, 0.4f, 0.f);
-    } else {
-      shader->setUniform<glUniform3f>("glowColor", 0.f, 1.f, 1.f);
-    }
-    if (selectedMaterials)
-      mesh->draw(shader, *selectedMaterials);
-    else
-      mesh->draw(shader);
-  }
-};
-
 DieBase::DieBase(const std::string& rig)
 : Rig(rig), state(Idle), recallTime(0), rollTime(0), rollValue(-1)
 {
   // initializers only
 }
 
-MeshRenderer* DieBase::createMeshRenderer(Entity* bone, Mesh* mesh)
-{
-  DieRendererBase* r = new DieRenderer(bone, mesh);
-  renderers[bone] = r;
-  return r;
-}
-
 void DieBase::start(Scene* scene)
 {
+  component<Renderer>()->setShader(GLShader::loadCached("die"));
   origin = transform.position;
   newSpin();
   Rig::start(scene);
@@ -214,24 +172,25 @@ int DieBase::value() const
   return rollValue + 1;
 }
 
-void DieBase::setRenderer(const std::function<DieRendererBase*(Entity*)>& factory)
-{
-  for (auto& bone : bones()) {
-    renderers[bone.get()] = factory(bone.get());
-  }
-}
-
 void DieBase::setGlow(float level, bool isSecond)
 {
-  for (auto [_, r] : renderers) {
-    r->glow = level;
-    r->isSecond = isSecond;
+  for (auto& b : bones()) {
+    Renderer* r = b->component<Renderer>();
+    if (!r)
+      continue;
+    r->setUniform("glowStrength", level);
+    if (isSecond) {
+      r->setUniform("glowColor", Vector3({{ 1.f, 0.4f, 0.f }}));
+    } else {
+      r->setUniform("glowColor", Vector3({{ 0.f, 1.f, 1.f }}));
+    }
   }
 }
 
 void DieBase::setMaterials(const Pip::MaterialSet* mats)
 {
-  for (auto [_, r] : renderers) {
+  for (auto& b : bones()) {
+    MeshRenderer* r = static_cast<MeshRenderer*>(b->component<Renderer>());
     r->selectedMaterials = mats;
   }
 }

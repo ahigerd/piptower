@@ -2,18 +2,21 @@
 #define PIP_RIG_H
 
 #include "entity.h"
+#include "meshrenderer.h"
+#include "rigbone.h"
 #include "rigdata.h"
+#include <functional>
 #include <map>
 #include <ranges>
 #include <string>
 
-class MeshRenderer;
 class RigOutlineRenderer;
 
 class Rig : public Entity
 {
+  friend class RigBone;
 public:
-  using BonesMap = std::map<std::string, std::unique_ptr<Entity>>;
+  using BonesMap = std::map<std::string, std::unique_ptr<RigBone>>;
   using BonesView = std::ranges::values_view<std::views::all_t<const BonesMap&>>;
 
   Rig(const std::string& rigPath);
@@ -41,15 +44,15 @@ public:
   void setOutline(float width, const Vector4& color = Vector4({{ 0, 0, 0, -1 }}));
 
 protected:
-  virtual MeshRenderer* createMeshRenderer(Entity* bone, Mesh* mesh);
   void updateAnimation(float deltaTime);
 
   virtual void onAnimationComplete(const std::string& name);
 
 private:
+  std::function<void(RigBone*)> initBoneRenderer;
   RigData* data = nullptr;
-  RigOutlineRenderer* outline;
-  std::map<std::string, std::unique_ptr<Entity>> m_bones;
+  std::unique_ptr<RigOutlineRenderer> outline;
+  BonesMap m_bones;
 
   const RigData::Animation* currentAnim = nullptr;
   float animTime = 0.f;

@@ -1,6 +1,7 @@
 #include "rig.h"
 #include "glshader.h"
 #include "meshrenderer.h"
+#include "rigbone.h"
 #include "scene.h"
 
 class RigOutlineRenderer : public MeshRenderer
@@ -8,6 +9,8 @@ class RigOutlineRenderer : public MeshRenderer
 public:
   RigOutlineRenderer(Rig* rig) : MeshRenderer(rig, nullptr) {}
 
+  // TODO: this is kinda ugly with the rest of the MeshRenderer refactor
+  // Is there a clean way to get rid of it?
   Pip::RectF screenRect() const override
   {
     Rig* rig = static_cast<Rig*>(entity);
@@ -25,10 +28,13 @@ public:
     return;
   }
 
+  /*
   void onRenderOutline(Scene* scene, BoundShader* shader) override
   {
+    std::cerr << "onRenderOutline" << std::endl;
     MeshRenderer::onRenderOutline(scene, shader);
   }
+  */
 };
 
 Rig::Rig(const std::string& rigPath)
@@ -44,13 +50,11 @@ Rig::Rig(RigData* data)
     return;
 
   for (const auto& [name, _] : data->bones) {
-    std::unique_ptr<Entity> bone(new Entity());
-    bone->setParent(this);
-    m_bones[name] = std::move(bone);
+    m_bones[name].reset(new RigBone(this, name));
   }
 
   for (const auto& [name, boneInfo] : data->bones) {
-    Entity* child = m_bones[name].get();
+    RigBone* child = m_bones[name].get();
     if (boneInfo.parent.empty() || !m_bones.contains(boneInfo.parent)) {
       child->transform.parent = transform.handle();
       child->transform.position = boneInfo.origin;
@@ -61,7 +65,7 @@ Rig::Rig(RigData* data)
     }
   }
 
-  outline = new RigOutlineRenderer(this);
+  outline.reset(new RigOutlineRenderer(this));
 }
 
 Rig::~Rig()
@@ -69,18 +73,9 @@ Rig::~Rig()
   // no-op
 }
 
-// Virtual method so subclasses can replace the renderer class
-MeshRenderer* Rig::createMeshRenderer(Entity* bone, Mesh* mesh)
-{
-  return new MeshRenderer(bone, mesh);
-}
-
 void Rig::start(Scene* scene)
 {
-  for (auto& [name, child] : m_bones) {
-    MeshRenderer* mr = createMeshRenderer(child.get(), data->mesh);
-    mr->shapeName = name;
-    mr->origin = data->bones[name].origin;
+  for (auto& child : bones()) {
     scene->add(child.get());
   }
 }

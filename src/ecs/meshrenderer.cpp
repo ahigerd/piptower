@@ -1,19 +1,29 @@
 #include "meshrenderer.h"
 #include "glshader.h"
 #include "mesh.h"
+#include "mousebuttonlistener.h"
+#include "mousemovelistener.h"
 #include "pipsystem.h"
 #include "scene.h"
 
 MeshRenderer::MeshRenderer(Entity* entity, Mesh* mesh)
-: Renderer(entity), mesh(mesh)
+: Renderer(entity), mesh(mesh), selectedMaterials(nullptr)
 {
-  // initializers only
+  MouseMoveListener* mm = entity->dynamicAncestor<MouseMoveListener>();
+  if (mm) {
+    mouseIgnore = false;
+  } else {
+    MouseButtonListener* mb = entity->dynamicAncestor<MouseButtonListener>();
+    if (mb) {
+      mouseIgnore = false;
+    }
+  }
 }
 
 MeshRenderer::MeshRenderer(Entity* entity, const std::string& path)
-: Renderer(entity), mesh(Mesh::loadCached(path))
+: MeshRenderer(entity, Mesh::loadCached(path))
 {
-  // initializers only
+  // forwarded initializers only
 }
 
 Pip::AABB MeshRenderer::aabb() const
@@ -134,10 +144,18 @@ void MeshRenderer::onRender(Scene* scene, BoundShader* shader)
     return;
 
   shader->setUniform<glUniformMatrix3fv>("normMtx", 1, GL_FALSE, entity->transform.normalMatrix());
-  if (shapeName.empty())
-    mesh->draw(shader);
-  else
-    mesh->draw(shapeName, shader);
+  setUniforms(shader);
+  if (shapeName.empty()) {
+    if (selectedMaterials)
+      mesh->draw(shader, *selectedMaterials);
+    else
+      mesh->draw(shader);
+  } else {
+    if (selectedMaterials)
+      mesh->draw(shapeName, shader, *selectedMaterials);
+    else
+      mesh->draw(shapeName, shader);
+  }
 }
 
 void MeshRenderer::onRenderOutline(Scene* scene, BoundShader* shader)

@@ -3,6 +3,7 @@
 
 #include "diebase.h"
 #include "statemachine.h"
+#include "texturebuffer.h"
 
 struct DiesperActions;
 class DieEntity;
@@ -34,12 +35,12 @@ public:
   };
 
 protected:
-  MeshRenderer* createMeshRenderer(Entity* bone, Mesh* mesh) override;
   void onAnimationComplete(const std::string& name) override;
 
 private:
   void startSpin();
 
+  TextureBuffer normalMap;
   StateMachine<States, Actions, Diesper*> state;
   float waitTime;
   DieEntity* die;
