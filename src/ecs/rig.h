@@ -21,7 +21,7 @@ public:
   virtual ~Rig();
 
   void start(Scene* scene) override;
-  void update(float deltaTime) override;
+  void onUpdate(float deltaTime) override;
 
   Mesh* mesh() const;
   Entity* bone(const std::string& name) const;

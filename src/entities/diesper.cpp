@@ -104,7 +104,7 @@ void Diesper::start(Scene* scene)
   play("walk", 4);
 }
 
-void Diesper::update(float deltaTime)
+void Diesper::onUpdate(float deltaTime)
 {
   DieBase::updateOutline(deltaTime);
   if (state.state() == Spinning) {

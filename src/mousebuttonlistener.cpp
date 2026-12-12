@@ -1,14 +1,6 @@
 #include "mousebuttonlistener.h"
 
-#include "hudelement.h"
-#include "pipsystem.h"
-
-namespace {
-int listenerCount = 0;
-}
-
-MouseButtonListener::MouseButtonListener(Entity* entity)
-: Component(entity), m_containsMouse(false)
+MouseButtonListener::MouseButtonListener()
 {
   // initializers only
 }

@@ -6,7 +6,7 @@ DieEntity::DieEntity(int dieIndex)
   // initializers only
 }
 
-void DieEntity::update(float deltaTime)
+void DieEntity::onUpdate(float deltaTime)
 {
   if (state == Rolled) {
     DieBase::updateOutline(deltaTime);
@@ -23,7 +23,7 @@ void DieEntity::update(float deltaTime)
     }
     return;
   }
-  DieBase::update(deltaTime);
+  DieBase::onUpdate(deltaTime);
 }
 
 void DieEntity::mouseDownEvent(Pip::MouseEvent* event)

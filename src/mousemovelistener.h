@@ -1,16 +1,14 @@
 #ifndef PIP_MOUSEMOVELISTENER_H
 #define PIP_MOUSEMOVELISTENER_H
 
-#include "entity.h"
-
 namespace Pip {
 class MouseEvent;
 }
 
-class MouseMoveListener : public Component<MouseMoveListener>
+class MouseMoveListener
 {
 public:
-  MouseMoveListener(Entity* entity);
+  MouseMoveListener();
   virtual ~MouseMoveListener();
 
   virtual void mouseMoveEvent(Pip::MouseEvent* event);

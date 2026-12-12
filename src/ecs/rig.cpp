@@ -85,7 +85,7 @@ void Rig::start(Scene* scene)
   }
 }
 
-void Rig::update(float deltaTime)
+void Rig::onUpdate(float deltaTime)
 {
   updateAnimation(deltaTime);
 }
