@@ -1,6 +1,8 @@
 #ifndef PIP_HUDELEMENT_H
 #define PIP_HUDELEMENT_H
 
+#include <concepts>
+#include <functional>
 #include <string>
 #include <vector>
 #include "entity.h"
@@ -18,8 +20,23 @@ class MouseEvent;
 
 class HUDElement : public Component<HUDElement>
 {
+private:
+  HUDElement(std::function<void(Scene*)>&& renderCB, Entity* entity, const Pip::RectF& rect = Pip::RectF(), HUDElement* parent = nullptr);
+
+  template <typename T>
+  static std::function<void(Scene*)> getRenderCB(T* entity)
+  {
+    if constexpr (requires { entity->onHUDRender((Scene*)nullptr); })
+      return [entity](Scene* scene){ entity->onHUDRender(scene); };
+    return {};
+  }
+
 public:
-  HUDElement(Entity* entity, const Pip::RectF& rect = Pip::RectF(), HUDElement* parent = nullptr);
+  template <typename T>
+  requires std::derived_from<T, Entity>
+  HUDElement(T* entity, const Pip::RectF& rect = Pip::RectF(), HUDElement* parent = nullptr)
+  : HUDElement(getRenderCB(entity), entity, rect, parent) {}
+
   virtual ~HUDElement();
 
   inline HUDElement* parent() const { return m_parent; }
@@ -33,9 +50,6 @@ public:
   Pip::RectF windowBounds() const;
 
   void render(Scene*);
-
-protected:
-  virtual void onHUDRender(Scene*) = 0;
 
   void setStrokeWidth(float width);
   void setStrokeStyle(const NVGcolor& color);
@@ -56,6 +70,7 @@ private:
   NVGcontext* ctx;
   HUDElement* m_parent;
   std::vector<HUDElement*> m_children;
+  std::function<void(Scene*)> renderCB;
 };
 
 #endif

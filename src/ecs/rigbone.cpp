@@ -16,6 +16,7 @@ Rig* RigBone::rig() const
 void RigBone::start(Scene* scene)
 {
   Renderer* parentRenderer = rig()->component<Renderer>();
+  meshRenderer.reset(nullptr);
   meshRenderer.reset(new MeshRenderer(this, rig()->data->mesh));
   meshRenderer->shader = parentRenderer->shader;
   meshRenderer->shadowShader = parentRenderer->shadowShader;

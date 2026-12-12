@@ -86,7 +86,7 @@ public:
   template <typename T>
   const T* dynamicAncestor(const Entity** out_entity = nullptr) const
   {
-    T* t = dynamic_cast<const T*>(this);
+    const T* t = dynamic_cast<const T*>(this);
     if (t) {
       if (out_entity)
         *out_entity = this;

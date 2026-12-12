@@ -20,10 +20,6 @@ Mesh* Mesh::loadCached(const std::string& path)
   return result;
 }
 
-Mesh::Mesh()
-{
-}
-
 Mesh::operator bool() const
 {
   return !shapes.empty();
@@ -99,10 +95,10 @@ bool Mesh::load(const std::string& path)
 
 void Mesh::draw(BoundShader* shader)
 {
-  draw(shader, mats);
+  draw(shader, &mats);
 }
 
-void Mesh::draw(BoundShader* shader, const Pip::MaterialSet& mats)
+void Mesh::draw(BoundShader* shader, const Pip::MaterialSet* mats)
 {
   for (auto& [_, shape] : shapes) {
     draw(shape, shader, mats);
@@ -111,18 +107,19 @@ void Mesh::draw(BoundShader* shader, const Pip::MaterialSet& mats)
 
 void Mesh::draw(const std::string& shape, BoundShader* shader)
 {
-  draw(shape, shader, mats);
+  draw(shape, shader, &mats);
 }
 
-void Mesh::draw(const std::string& shape, BoundShader* shader, const Pip::MaterialSet& mats)
+void Mesh::draw(const std::string& shape, BoundShader* shader, const Pip::MaterialSet* mats)
 {
   auto iter = shapes.find(shape);
   if (iter != shapes.end())
     draw(iter->second, shader, mats);
 }
 
-void Mesh::draw(Mesh::Shape& shape, BoundShader* shader, const Pip::MaterialSet& mats)
+void Mesh::draw(Mesh::Shape& shape, BoundShader* shader, const Pip::MaterialSet* _mats)
 {
+  const Pip::MaterialSet& mats = _mats ? *_mats : this->mats;
   for (auto& [matId, mesh] : shape.meshes) {
     if (matId >= 0 && matId < mats.size()) {
       auto [r, g, b] = mats[matId].diffuse;

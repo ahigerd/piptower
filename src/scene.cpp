@@ -67,13 +67,27 @@ void Scene::update(float deltaTime)
     std::vector<Entity*> toStart;
     toStart.swap(startingEntities);
     for (Entity* entity : toStart) {
+      if (isRemoving(entity))
+        continue;
       entity->start(this);
       sceneEntities.push_back(entity);
     }
   }
   for (Entity* entity : entities()) {
+    if (isRemoving(entity))
+      continue;
     entity->update(deltaTime);
   }
+  for (Entity* entity : removingEntities) {
+    auto iter = std::find(sceneEntities.begin(), sceneEntities.end(), entity);
+    if (iter != sceneEntities.end())
+      sceneEntities.erase(iter);
+
+    iter = std::find(startingEntities.begin(), startingEntities.end(), entity);
+    if (iter != startingEntities.end())
+      startingEntities.erase(iter);
+  }
+  removingEntities.clear();
 }
 
 void Scene::setViewRect(const Pip::RectF& rect)
@@ -269,6 +283,12 @@ std::span<Entity* const> Scene::entities() const
 
 void Scene::add(Entity* entity)
 {
+#ifndef NDEBUG
+  if (isRemoving(entity)) {
+    std::cerr << "[WARN] cannot add entity pending removal" << std::endl;
+    return;
+  }
+#endif
   if (std::find(sceneEntities.begin(), sceneEntities.end(), entity) != sceneEntities.end())
     return;
   if (std::find(startingEntities.begin(), startingEntities.end(), entity) != startingEntities.end())
@@ -276,15 +296,28 @@ void Scene::add(Entity* entity)
   startingEntities.push_back(entity);
 }
 
+bool Scene::isRemoving(Entity* entity) const
+{
+  return std::find(removingEntities.begin(), removingEntities.end(), entity) != removingEntities.end();
+}
+
 void Scene::remove(Entity* entity)
 {
-  auto iter = std::find(sceneEntities.begin(), sceneEntities.end(), entity);
-  if (iter != sceneEntities.end())
-    sceneEntities.erase(iter);
+  auto iter = std::find(removingEntities.begin(), removingEntities.end(), entity);
+  if (iter != removingEntities.end())
+    return; // already scheduled
+
+  iter = std::find(sceneEntities.begin(), sceneEntities.end(), entity);
+  if (iter != sceneEntities.end()) {
+    removingEntities.push_back(entity);
+    return;
+  }
 
   iter = std::find(startingEntities.begin(), startingEntities.end(), entity);
-  if (iter != startingEntities.end())
-    startingEntities.erase(iter);
+  if (iter != startingEntities.end()) {
+    removingEntities.push_back(entity);
+    return;
+  }
 }
 
 detail::ComponentView<HUDElement> Scene::hudElements() const

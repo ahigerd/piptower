@@ -5,7 +5,7 @@
 #include <map>
 
 DiceHand::DiceHand(Scene* scene)
-: HUDElement(this), scene(scene), rollTimer(-1), rolled(6), diceReady(false)
+: hud(this), scene(scene), rollTimer(-1), rolled(6), diceReady(false)
 {
   scene->add(this);
   createDice(5);
@@ -28,7 +28,7 @@ void DiceHand::onUpdate(float deltaTime)
 {
   float w = PIP->width();
   float h = PIP->height();
-  bounds = Pip::RectF(0, h * .85f, w * .15f, h * .15f);
+  hud.bounds = Pip::RectF(0, h * .85f, w * .15f, h * .15f);
 
   //if (diceReady)
   //  return;
@@ -64,11 +64,11 @@ void DiceHand::onUpdate(float deltaTime)
 
 void DiceHand::onHUDRender(Scene*)
 {
-  setFillStyle(nvgRGB(192, 192, 192));
+  hud.setFillStyle(nvgRGB(192, 192, 192));
   Pip::Path path;
-  path.rect(bounds);
+  path.rect(hud.bounds);
   path.apply(Pip::PointF());
-  fill();
+  hud.fill();
 }
 
 void DiceHand::mouseDownEvent(Pip::MouseEvent* event)
