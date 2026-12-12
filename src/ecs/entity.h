@@ -2,10 +2,10 @@
 #define PIP_ENTITY_H
 
 #include "handle.h"
+#include "alist.h"
 #include "transform.h"
+#include <cassert>
 #include <concepts>
-#include <map>
-#include <memory>
 #include <typeindex>
 
 class Entity;
@@ -23,6 +23,8 @@ public:
   virtual ~BaseComponent();
 
   Entity* const entity;
+
+  virtual void onUpdate(float deltaTime);
 
 private:
   std::type_index typeIndex;
@@ -53,7 +55,7 @@ public:
     auto iter = rawComponents.find(std::type_index(typeid(COMPONENT)));
     if (iter == rawComponents.end())
       return nullptr;
-    return static_cast<COMPONENT*>(iter->second.get());
+    return static_cast<COMPONENT*>(iter->second);
   }
 
   template <typename COMPONENT>
@@ -67,17 +69,37 @@ public:
     return c;
   }
 
-  template <typename COMPONENT>
-  requires std::derived_from<COMPONENT, BaseComponent>
-  void removeComponent()
+  template <typename T>
+  T* dynamicAncestor(Entity** out_entity = nullptr)
   {
-    auto iter = rawComponents.find(std::type_index(typeid(COMPONENT)));
-    if (iter != rawComponents.end())
-      rawComponents.erase(iter);
+    T* t = dynamic_cast<T*>(this);
+    if (t) {
+      if (out_entity)
+        *out_entity = this;
+      return t;
+    }
+    if (parentEntity)
+      return parentEntity->dynamicAncestor<T>(out_entity);
+    return nullptr;
+  }
+
+  template <typename T>
+  const T* dynamicAncestor(const Entity** out_entity = nullptr) const
+  {
+    T* t = dynamic_cast<const T*>(this);
+    if (t) {
+      if (out_entity)
+        *out_entity = this;
+      return t;
+    }
+    if (parentEntity)
+      return parentEntity->dynamicAncestor<T>(out_entity);
+    return nullptr;
   }
 
   virtual void start(Scene* scene);
-  virtual void update(float deltaTime);
+  void update(float deltaTime);
+  virtual void onUpdate(float deltaTime);
 
   bool isDisabled() const;
   void setDisabled(bool disable);
@@ -90,7 +112,7 @@ public:
 private:
   friend class BaseComponent;
 
-  std::map<std::type_index, std::unique_ptr<BaseComponent>> rawComponents;
+  AList<std::type_index, BaseComponent*> rawComponents;
   HandleOwner<Entity> handleOwner;
   Handle parentEntity;
   bool disabled;
@@ -102,18 +124,8 @@ void BaseComponent::addToEntity()
   if (!entity)
     return;
 
-  auto [iter, ok] = entity->rawComponents.try_emplace(typeIndex, static_cast<CRTP*>(this));
-  if (!ok) {
-    // replace an existing component of the same type on the entity
-    if (iter->second.get() == this) {
-      // somehow double-added -- shouldn't be possible, but do nothing instead of crashing
-      return;
-    }
-    // Explicitly release before resetting so ~BaseComponent doesn't invalidate the iterator
-    BaseComponent* old = iter->second.release();
-    iter->second.reset(this);
-    delete old;
-  }
+  assert(!entity->rawComponents.contains(typeIndex));
+  entity->rawComponents.emplace(typeIndex, static_cast<CRTP*>(this));
 }
 
 #endif

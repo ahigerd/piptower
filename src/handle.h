@@ -122,20 +122,22 @@ public:
   Handle<T>& operator=(const Handle<T>&) = default;
   Handle<T>& operator=(Handle<T>&&) = default;
 
-  T* operator*() {
+  T* get() {
     if (!owner)
       return nullptr;
     return ownerT()->data;
   }
 
-  const T* operator*() const {
+  const T* get() const {
     if (!owner)
       return nullptr;
     return ownerT()->data;
   }
 
-  T* operator->() { return *(*this); }
-  const T* operator->() const { return *(*this); }
+  T* operator*() { return get(); }
+  const T* operator*() const { return get(); }
+  T* operator->() { return get(); }
+  const T* operator->() const { return get(); }
 
 protected:
   Handle(detail::HandleOwnerBase* owner) : HandleBase(owner) {}

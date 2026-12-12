@@ -3,9 +3,9 @@
 
 #include "ecs/rig.h"
 #include "ecs/meshrenderer.h"
-#include "ecs/mousemovelistener.h"
-#include "ecs/mousebuttonlistener.h"
 #include "mesh.h"
+#include "mousemovelistener.h"
+#include "mousebuttonlistener.h"
 #include <functional>
 
 class DieRendererBase : public MeshRenderer
@@ -24,7 +24,7 @@ public:
   DieBase(const std::string& rig);
 
   void start(Scene*) override;
-  void update(float deltaTime) override;
+  void onUpdate(float deltaTime) override;
 
   void roll(const Vector3& destPos);
   void recall();

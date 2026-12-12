@@ -5,8 +5,8 @@ namespace {
 int listenerCount = 0;
 }
 
-MouseMoveListener::MouseMoveListener(Entity* entity)
-: Component(entity), m_containsMouse(false)
+MouseMoveListener::MouseMoveListener()
+: m_containsMouse(false)
 {
   if (listenerCount == 0)
     PIP->enableMouseTracking();

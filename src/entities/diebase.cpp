@@ -40,7 +40,7 @@ public:
 };
 
 DieBase::DieBase(const std::string& rig)
-: Rig(rig), MouseButtonListener(this), MouseMoveListener(this), state(Idle), recallTime(0), rollTime(0), rollValue(-1)
+: Rig(rig), state(Idle), recallTime(0), rollTime(0), rollValue(-1)
 {
   // initializers only
 }
@@ -119,7 +119,7 @@ void DieBase::updateOutline(float deltaTime)
   }
 }
 
-void DieBase::update(float deltaTime)
+void DieBase::onUpdate(float deltaTime)
 {
   if (state == Rolling || state == Recalling) {
     hovered = false;
@@ -217,7 +217,6 @@ int DieBase::value() const
 void DieBase::setRenderer(const std::function<DieRendererBase*(Entity*)>& factory)
 {
   for (auto& bone : bones()) {
-    bone->removeComponent<Renderer>();
     renderers[bone.get()] = factory(bone.get());
   }
 }

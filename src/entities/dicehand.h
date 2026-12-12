@@ -3,7 +3,7 @@
 
 #include "ecs/entity.h"
 #include "ecs/hudelement.h"
-#include "ecs/mousebuttonlistener.h"
+#include "mousebuttonlistener.h"
 #include <memory>
 #include <vector>
 
@@ -19,7 +19,7 @@ public:
 
   std::vector<std::unique_ptr<DieEntity>> dice;
 
-  void update(float deltaTime) override;
+  void onUpdate(float deltaTime) override;
   void mouseDownEvent(Pip::MouseEvent* event) override;
 
 protected:

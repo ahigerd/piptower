@@ -14,6 +14,7 @@ class Entity;
 class GLFWwindow;
 class HUDElement;
 class MeshRenderer;
+class MouseMoveListener;
 class Renderer;
 class Scene;
 struct NVGcontext;
@@ -52,7 +53,7 @@ private:
   std::chrono::time_point<std::chrono::steady_clock> frameTimer;
   std::vector<Scene*> scenes;
   Entity* mouseGrabber;
-  Entity* lastHover;
+  MouseMoveListener* lastHover;
   GLFWwindow* window;
   NVGcontext* nvgCtx;
   int viewWidth;

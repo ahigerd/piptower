@@ -1,11 +1,11 @@
 #include "pipsystem.h"
 #include "event.h"
 #include "glshader.h"
+#include "mousebuttonlistener.h"
+#include "mousemovelistener.h"
 #include "scene.h"
 #include "ecs/hudelement.h"
 #include "ecs/meshrenderer.h"
-#include "ecs/mousebuttonlistener.h"
-#include "ecs/mousemovelistener.h"
 #include "ecs/renderer.h"
 #include <GLFW/glfw3.h>
 #include <GLES3/gl3.h>
@@ -183,32 +183,30 @@ void PipSystem::postEvent(Pip::Event* event)
     if (me->type == Pip::Event::MouseDown) {
       Entity* target = mouseGrabber ? mouseGrabber : currentScene->entityAt(pos);
       if (target) {
-        MouseButtonListener* listener = target->ancestorComponent<MouseButtonListener>();
+        MouseButtonListener* listener = target->dynamicAncestor<MouseButtonListener>(&mouseGrabber);
         if (listener) {
           listener->mouseDownEvent(me);
-          mouseGrabber = listener->entity;
           return;
         }
       }
     } else if (me->type == Pip::Event::MouseUp) {
       if (mouseGrabber) {
-        MouseButtonListener* listener = mouseGrabber->ancestorComponent<MouseButtonListener>();
+        MouseButtonListener* listener = mouseGrabber->dynamicAncestor<MouseButtonListener>();
         if (listener) {
           listener->mouseUpEvent(me);
         }
       } else {
         Entity* target = currentScene->entityAt(pos);
-        if (target) {
-          MouseButtonListener* listener = target->ancestorComponent<MouseButtonListener>();
-          if (listener) {
-            listener->mouseUpEvent(me);
-          }
+        MouseButtonListener* listener = target ? target->dynamicAncestor<MouseButtonListener>() : nullptr;
+        if (listener) {
+          listener->mouseUpEvent(me);
         }
       }
       mouseGrabber = nullptr;
     } else {
       for (HUDElement* element : currentScene->hudElements()) {
-        MouseMoveListener* listener = element->entity->component<MouseMoveListener>();
+        Entity* listenerEntity = nullptr;
+        MouseMoveListener* listener = element->entity->dynamicAncestor<MouseMoveListener>(&listenerEntity);
         if (!listener)
           continue;
         bool contains = element->windowBounds().contains(me->pos);
@@ -225,29 +223,24 @@ void PipSystem::postEvent(Pip::Event* event)
         }
       }
       Entity* target = currentScene->entityAt(pos);
-      MouseMoveListener* listener = target ? target->ancestorComponent<MouseMoveListener>() : nullptr;
-      if (listener) {
-        target = listener->entity;
-      }
-      if (lastHover && target != lastHover) {
-        MouseMoveListener* previous = lastHover->component<MouseMoveListener>();
+      MouseMoveListener* listener = target ? target->dynamicAncestor<MouseMoveListener>(&target) : nullptr;
+      if (lastHover && listener != lastHover) {
         Pip::MouseEvent leaveEvent(Pip::Event::Leave, me->pos.x, me->pos.y);
-        previous->leaveEvent(&leaveEvent);
+        lastHover->leaveEvent(&leaveEvent);
         lastHover = nullptr;
       }
-      if (!target || !listener)
+      if (!listener)
         return;
       MeshRenderer* mesh = dynamic_cast<MeshRenderer*>(target->ancestorComponent<Renderer>());
       if (mesh && !lastHover) {
         Pip::MouseEvent enterEvent(Pip::Event::Enter, me->pos.x, me->pos.y);
         listener->enterEvent(&enterEvent);
-        lastHover = listener->entity;
+        lastHover = listener;
       }
       listener->mouseMoveEvent(me);
     }
   }
 }
-
 
 void PipSystem::onError(int error, const std::string& desc)
 {

@@ -9,14 +9,19 @@ BaseComponent::BaseComponent(Entity* entity, std::type_index typeIndex)
 
 BaseComponent::~BaseComponent()
 {
+  if (!entity)
+    return;
   auto iter = entity->rawComponents.find(typeIndex);
   if (iter != entity->rawComponents.end()) {
-    // Make sure this component hasn't been replaced
-    if (iter->second.get() == this) {
-      auto _ = iter->second.release();
+    if (iter->second == this) {
       entity->rawComponents.erase(iter);
     }
   }
+}
+
+void BaseComponent::onUpdate(float deltaTime)
+{
+  // base implementation does nothing
 }
 
 Entity::Entity()
@@ -35,7 +40,15 @@ void Entity::start(Scene*)
   // base implementation does nothing
 }
 
-void Entity::update(float)
+void Entity::update(float deltaTime)
+{
+  for (auto& [_, c] : rawComponents) {
+    c->onUpdate(deltaTime);
+  }
+  onUpdate(deltaTime);
+}
+
+void Entity::onUpdate(float deltaTime)
 {
   // base implementation does nothing
 }

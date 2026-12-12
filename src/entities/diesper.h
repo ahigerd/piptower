@@ -14,7 +14,7 @@ public:
   Diesper();
 
   void start(Scene* scene) override;
-  void update(float deltaTime) override;
+  void onUpdate(float deltaTime) override;
 
   enum States {
     Start,

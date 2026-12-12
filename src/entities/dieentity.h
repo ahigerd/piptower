@@ -8,7 +8,7 @@ class DieEntity : public DieBase
 public:
   DieEntity(int dieIndex);
 
-  void update(float deltaTime) override;
+  void onUpdate(float deltaTime) override;
 
   void mouseDownEvent(Pip::MouseEvent* event) override;
   void mouseUpEvent(Pip::MouseEvent* event) override;

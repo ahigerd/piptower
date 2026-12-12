@@ -5,7 +5,7 @@
 #include <map>
 
 DiceHand::DiceHand(Scene* scene)
-: HUDElement(this), MouseButtonListener(this), scene(scene), rollTimer(-1), rolled(6), diceReady(false)
+: HUDElement(this), scene(scene), rollTimer(-1), rolled(6), diceReady(false)
 {
   scene->add(this);
   createDice(5);
@@ -24,7 +24,7 @@ void DiceHand::createDice(int num)
   }
 }
 
-void DiceHand::update(float deltaTime)
+void DiceHand::onUpdate(float deltaTime)
 {
   float w = PIP->width();
   float h = PIP->height();
