@@ -102,7 +102,6 @@ void Mesh::draw(BoundShader* shader)
   draw(shader, mats);
 }
 
-
 void Mesh::draw(BoundShader* shader, const Pip::MaterialSet& mats)
 {
   for (auto& [_, shape] : shapes) {

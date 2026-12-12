@@ -44,61 +44,23 @@ const StateMachine<Diesper::States, Diesper::Actions, Diesper*> states({
   }},
 }, Diesper::Start);
 
-class DiesperRenderer : public DieRendererBase
-{
-public:
-  DiesperRenderer(Entity* entity)
-  : DieRendererBase(entity, Mesh::loadCached("res/diesper.obj")), normalMap("res/diesper.normal.png")
-  {
-    setShader(GLShader::loadCached("spider"));
-    mouseIgnore = false;
-  }
-
-  void onRender(Scene* scene, BoundShader* shader)
-  {
-    // If no mesh, or no mesh loaded, don't draw anything
-    if (!mesh || !*mesh)
-      return;
-
-    shader->setUniform<glUniformMatrix3fv>("normMtx", 1, GL_FALSE, entity->transform.normalMatrix());
-    shader->setUniform<glUniform1f>("glowStrength", 0.f);
-    shader->setUniform<glUniform3f>("glowColor", 0, 1.f, 1.f);
-
-    normalMap.bind(GL_TEXTURE0);
-    shader->setUniform<glUniform1i>("normalMap", 0);
-
-    if (shapeName.empty()) {
-      if (selectedMaterials)
-        mesh->draw(shader, *selectedMaterials);
-      else
-        mesh->draw(shader);
-    } else {
-      if (selectedMaterials)
-        mesh->draw(shapeName, shader, *selectedMaterials);
-      else
-        mesh->draw(shapeName, shader);
-    }
-  }
-
-  TextureBuffer normalMap;
-};
-
 Diesper::Diesper()
-: DieBase("res/diesper.rig"), state(states, this), waitTime(1), die(nullptr)
+: DieBase("res/diesper.rig"), normalMap("res/diesper.normal.png"), state(states, this), waitTime(1), die(nullptr)
 {
   transform.position = Vector3({{ 0, yOffset, -33.5 }});
 }
 
-MeshRenderer* Diesper::createMeshRenderer(Entity* bone, Mesh* mesh)
-{
-  return new DiesperRenderer(bone);
-}
-
 void Diesper::start(Scene* scene)
 {
+  Renderer* r = component<Renderer>();
+  r->setShader(GLShader::loadCached("spider"));
+  r->setUniform("glowStrength", 0.f);
+  r->setUniform("glowColor", Vector3({{ 0, 1, 1 }}));
+  r->setUniform("normalMap", &normalMap);
+
   state.setState(Start);
-  Rig::start(scene);
   //setOutline(2, Vector4({{ 0, 1, 1, 1 }}));
+  Rig::start(scene);
   targetZ = -21.5;
   setPose("unfold");
   play("walk", 4);

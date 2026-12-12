@@ -3,8 +3,8 @@
 
 #include "renderer.h"
 #include "geometry.h"
+#include "mesh.h"
 
-class Mesh;
 class Scene;
 
 class MeshRenderer : public Renderer
@@ -25,6 +25,8 @@ public:
   float outlineWidth = 0;
 
   bool isOutlined() const override;
+
+  const Pip::MaterialSet* selectedMaterials;
 
 protected:
   void onRender(Scene* scene, BoundShader* shader) override;

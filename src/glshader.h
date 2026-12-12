@@ -101,7 +101,6 @@ public:
     }
     return true;
   }
-
 };
 
 #endif

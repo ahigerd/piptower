@@ -2,9 +2,10 @@
 #include "glshader.h"
 #include "pipsystem.h"
 #include "scene.h"
+#include "texturebuffer.h"
 
 Renderer::Renderer(Entity* entity)
-: Component(entity)
+: Component(entity), uniformParent(nullptr)
 {
   // initializers only
 }
@@ -92,4 +93,67 @@ bool Renderer::isParentOutlined() const
     return false;
   }
   return r->isParentOutlined();
+}
+
+void Renderer::inheritUniforms(Renderer* parent)
+{
+  uniformParent = parent;
+}
+
+void Renderer::setUniform(const std::string& name, float value)
+{
+  uniformSetters[name] = [value](BoundShader* s, const std::string& n) { s->setUniform<glUniform1f>(n, value); };
+}
+
+void Renderer::setUniform(const std::string& name, TextureBuffer* texture, int unit)
+{
+  uniformSetters[name] = [texture, unit](BoundShader* s, const std::string& n) {
+    texture->bind(GL_TEXTURE0 + unit);
+    s->setUniform<glUniform1i>(n, unit);
+  };
+}
+
+void Renderer::setUniform(const std::string& name, const Matrix2& matrix)
+{
+  uniformSetters[name] = [matrix](BoundShader* s, const std::string& n) { s->setUniform<glUniformMatrix2fv>(n, 1, GL_FALSE, matrix); };
+}
+
+void Renderer::setUniform(const std::string& name, const Matrix3& matrix)
+{
+  uniformSetters[name] = [matrix](BoundShader* s, const std::string& n) { s->setUniform<glUniformMatrix3fv>(n, 1, GL_FALSE, matrix); };
+}
+
+void Renderer::setUniform(const std::string& name, const Matrix4& matrix)
+{
+  uniformSetters[name] = [matrix](BoundShader* s, const std::string& n) { s->setUniform<glUniformMatrix4fv>(n, 1, GL_FALSE, matrix); };
+}
+
+void Renderer::setUniform(const std::string& name, const Vector2& vec)
+{
+  uniformSetters[name] = [vec](BoundShader* s, const std::string& n) { s->setUniform<glUniform2f>(n, vec.x(), vec.y()); };
+}
+
+void Renderer::setUniform(const std::string& name, const Vector3& vec)
+{
+  uniformSetters[name] = [vec](BoundShader* s, const std::string& n) { s->setUniform<glUniform3f>(n, vec.x(), vec.y(), vec.z()); };
+}
+
+void Renderer::setUniform(const std::string& name, const Vector4& vec)
+{
+  uniformSetters[name] = [vec](BoundShader* s, const std::string& n) { s->setUniform<glUniform4f>(n, vec.x(), vec.y(), vec.z(), vec.w()); };
+}
+
+void Renderer::resetUniform(const std::string& name)
+{
+  uniformSetters.erase(name);
+}
+
+void Renderer::setUniforms(BoundShader* shader)
+{
+  if (uniformParent) {
+    uniformParent->setUniforms(shader);
+  }
+  for (const auto& [name, func] : uniformSetters) {
+    func(shader, name);
+  }
 }

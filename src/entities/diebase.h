@@ -6,17 +6,6 @@
 #include "mesh.h"
 #include "mousemovelistener.h"
 #include "mousebuttonlistener.h"
-#include <functional>
-
-class DieRendererBase : public MeshRenderer
-{
-public:
-  DieRendererBase(Entity* entity, Mesh* mesh);
-
-  const Pip::MaterialSet* selectedMaterials;
-  float glow;
-  bool isSecond;
-};
 
 class DieBase : public Rig, public MouseButtonListener, public MouseMoveListener
 {
@@ -31,7 +20,6 @@ public:
 
   int value() const;
 
-  void setRenderer(const std::function<DieRendererBase*(Entity*)>& factory);
   void setMaterials(const Pip::MaterialSet* mats);
 
 protected:
@@ -49,8 +37,6 @@ protected:
   virtual void reset();
 
   void setGlow(float level, bool isSecond = false);
-
-  MeshRenderer* createMeshRenderer(Entity* bone, Mesh* mesh) override;
 
   void mouseDownEvent(Pip::MouseEvent* event) override;
   void enterEvent(Pip::MouseEvent* event) override;
@@ -72,8 +58,6 @@ private:
   float recallTime;
   float rollTime;
   int rollValue;
-
-  std::map<Entity*, DieRendererBase*> renderers;
 };
 
 #endif
