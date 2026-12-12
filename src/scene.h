@@ -71,8 +71,11 @@ public:
   detail::ComponentViewFunc<MeshRenderer> meshRenderers(bool fromMouse = false) const;
 
 private:
+  bool isRemoving(Entity* entity) const;
+
   std::vector<Entity*> sceneEntities;
   std::vector<Entity*> startingEntities;
+  std::vector<Entity*> removingEntities;
 
   Pip::RectF screen;
   Pip::RectF view;

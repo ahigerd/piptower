@@ -3,7 +3,7 @@
 
 Battlefield::Battlefield()
 {
-  mr = new MeshRenderer(this, "res/field.obj");
+  mr.reset(new MeshRenderer(this, "res/field.obj"));
   mr->isBackground = true;
   transform.position.x() = 0;
   transform.position.y() = 0;

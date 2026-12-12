@@ -23,7 +23,7 @@ class Mesh
 public:
   static Mesh* loadCached(const std::string& path);
 
-  Mesh();
+  Mesh() = default;
   Mesh(const Mesh&) = default;
   Mesh(Mesh&&) = default;
 
@@ -35,8 +35,8 @@ public:
   bool load(const std::string& path);
   void draw(BoundShader* shader);
   void draw(const std::string& shape, BoundShader* shader);
-  void draw(BoundShader* shader, const Pip::MaterialSet& material);
-  void draw(const std::string& shape, BoundShader* shader, const Pip::MaterialSet& material);
+  void draw(BoundShader* shader, const Pip::MaterialSet* material);
+  void draw(const std::string& shape, BoundShader* shader, const Pip::MaterialSet* material);
 
   Pip::AABB aabb() const;
   Pip::AABB aabb(const std::string& shape) const;
@@ -71,7 +71,7 @@ private:
 
   Pip::AABB aabb(const Shape& shape) const;
   Pip::AABB tightAABB(const Shape& shape, const Matrix4& transform) const;
-  void draw(Shape& shape, BoundShader* shader, const Pip::MaterialSet& mats);
+  void draw(Shape& shape, BoundShader* shader, const Pip::MaterialSet* mats);
 };
 
 #endif

@@ -174,25 +174,23 @@ int DieBase::value() const
 
 void DieBase::setGlow(float level, bool isSecond)
 {
-  for (auto& b : bones()) {
-    Renderer* r = b->component<Renderer>();
-    if (!r)
-      continue;
-    r->setUniform("glowStrength", level);
-    if (isSecond) {
-      r->setUniform("glowColor", Vector3({{ 1.f, 0.4f, 0.f }}));
-    } else {
-      r->setUniform("glowColor", Vector3({{ 0.f, 1.f, 1.f }}));
-    }
+  Renderer* r = component<Renderer>();
+  if (!r)
+    return;
+  r->setUniform("glowStrength", level);
+  if (isSecond) {
+    r->setUniform("glowColor", Vector3({{ 1.f, 0.4f, 0.f }}));
+  } else {
+    r->setUniform("glowColor", Vector3({{ 0.f, 1.f, 1.f }}));
   }
 }
 
 void DieBase::setMaterials(const Pip::MaterialSet* mats)
 {
-  for (auto& b : bones()) {
-    MeshRenderer* r = static_cast<MeshRenderer*>(b->component<Renderer>());
-    r->selectedMaterials = mats;
-  }
+  MeshRenderer* r = dynamic_cast<MeshRenderer*>(component<Renderer>());
+  if (!r)
+    return;
+  r->selectedMaterials = mats;
 }
 
 void DieBase::enterEvent(Pip::MouseEvent* event)

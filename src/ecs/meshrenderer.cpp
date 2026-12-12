@@ -146,15 +146,9 @@ void MeshRenderer::onRender(Scene* scene, BoundShader* shader)
   shader->setUniform<glUniformMatrix3fv>("normMtx", 1, GL_FALSE, entity->transform.normalMatrix());
   setUniforms(shader);
   if (shapeName.empty()) {
-    if (selectedMaterials)
-      mesh->draw(shader, *selectedMaterials);
-    else
-      mesh->draw(shader);
+    mesh->draw(shader, getMaterials());
   } else {
-    if (selectedMaterials)
-      mesh->draw(shapeName, shader, *selectedMaterials);
-    else
-      mesh->draw(shapeName, shader);
+    mesh->draw(shapeName, shader, getMaterials());
   }
 }
 
@@ -192,4 +186,18 @@ void MeshRenderer::onRenderOutline(Scene* scene, BoundShader* shader)
 bool MeshRenderer::isOutlined() const
 {
   return outlineWidth > 0 && Renderer::isOutlined();
+}
+
+const Pip::MaterialSet* MeshRenderer::getMaterials() const
+{
+  if (selectedMaterials)
+    return selectedMaterials;
+  if (uniformParent) {
+    MeshRenderer* p = dynamic_cast<MeshRenderer*>(uniformParent);
+    if (p)
+      return p->getMaterials();
+  }
+  if (mesh)
+    return &mesh->materials();
+  return nullptr;
 }

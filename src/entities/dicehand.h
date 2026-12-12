@@ -10,7 +10,7 @@
 class DieEntity;
 class Scene;
 
-class DiceHand : public Entity, public HUDElement, public MouseButtonListener
+class DiceHand : public Entity, public MouseButtonListener
 {
 public:
   DiceHand(Scene* scene);
@@ -19,15 +19,14 @@ public:
 
   std::vector<std::unique_ptr<DieEntity>> dice;
 
+  void onHUDRender(Scene*);
   void onUpdate(float deltaTime) override;
   void mouseDownEvent(Pip::MouseEvent* event) override;
-
-protected:
-  void onHUDRender(Scene*) override;
 
 private:
   void checkCombos();
 
+  HUDElement hud;
   Scene* scene;
   float rollTimer;
   int rolled;

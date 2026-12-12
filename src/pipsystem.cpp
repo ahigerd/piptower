@@ -157,6 +157,12 @@ void PipSystem::processEvents()
 
 void PipSystem::remove(Entity* entity)
 {
+  if (mouseGrabber == entity)
+    mouseGrabber = nullptr;
+
+  if (lastHover && lastHover == dynamic_cast<MouseMoveListener*>(entity))
+    lastHover = nullptr;
+
   for (Scene* scene : scenes) {
     scene->remove(entity);
   }

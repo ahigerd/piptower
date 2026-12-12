@@ -26,6 +26,7 @@ public:
 
   bool isOutlined() const override;
 
+  const Pip::MaterialSet* getMaterials() const;
   const Pip::MaterialSet* selectedMaterials;
 
 protected:

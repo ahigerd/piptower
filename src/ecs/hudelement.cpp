@@ -4,8 +4,8 @@
 #include "nanovg/nanovg.h"
 #include <algorithm>
 
-HUDElement::HUDElement(Entity* entity, const Pip::RectF& rect, HUDElement* parent)
-: Component(entity), bounds(rect), ctx(nullptr), m_parent(parent)
+HUDElement::HUDElement(std::function<void(Scene*)>&& renderCB, Entity* entity, const Pip::RectF& rect, HUDElement* parent)
+: Component(entity), bounds(rect), ctx(nullptr), m_parent(parent), renderCB(std::move(renderCB))
 {
   if (parent)
     parent->add(this);
@@ -53,7 +53,8 @@ void HUDElement::render(Scene* scene)
   nvgSave(ctx);
   nvgReset(ctx);
 
-  onHUDRender(scene);
+  if (renderCB)
+    renderCB(scene);
 
   nvgRestore(ctx);
 

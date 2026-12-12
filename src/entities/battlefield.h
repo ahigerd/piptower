@@ -2,6 +2,7 @@
 #define PIP_BATTLEFIELD_H
 
 #include "ecs/entity.h"
+#include <memory>
 
 class MeshRenderer;
 
@@ -11,7 +12,7 @@ public:
   Battlefield();
 
 private:
-  MeshRenderer* mr;
+  std::unique_ptr<MeshRenderer> mr;
 };
 
 #endif

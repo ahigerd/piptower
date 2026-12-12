@@ -38,7 +38,7 @@ public:
   V& operator[](const K& key) {
     auto iter = find(key);
     if (iter == VEC::end()) {
-      emplace_back(value_type(key, V()));
+      VEC::emplace_back(value_type(key, V()));
       return VEC::back().second;
     }
     return iter->second;
@@ -47,7 +47,7 @@ public:
   V& operator[](K&& key) {
     auto iter = find(key);
     if (iter == VEC::cend()) {
-      emplace_back(value_type(std::move(key), V()));
+      VEC::emplace_back(value_type(std::move(key), V()));
       return VEC::back().second;
     }
     return iter->second;
