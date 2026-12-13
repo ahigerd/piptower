@@ -33,6 +33,7 @@ public:
   static bool isShuttingDown();
 
   void remove(Entity* entity);
+  void deleteLater(Entity* entity);
 
   inline int width() const { return windowWidth; }
   inline int height() const { return windowHeight; }
@@ -54,6 +55,7 @@ private:
 
   std::chrono::time_point<std::chrono::steady_clock> frameTimer;
   std::vector<Scene*> scenes;
+  std::vector<Handle<Entity>> destroyingEntities;
   Handle<Entity> mouseGrabber;
   MouseMoveListener* lastHover;
   GLFWwindow* window;
