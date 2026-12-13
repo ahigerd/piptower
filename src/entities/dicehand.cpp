@@ -50,6 +50,8 @@ void DiceHand::onUpdate(float deltaTime)
       checkCombos();
     }
   } else if (rollTimer >= 0) {
+    if (deltaTime > 1.0f/60.0f)
+      deltaTime = 1.0f/60.0f;
     rollTimer += deltaTime * 5;
     if (int(rollTimer) > rolled) {
       rolled = int(rollTimer);

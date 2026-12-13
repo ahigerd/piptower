@@ -101,8 +101,8 @@ Matrix4 Transform::zRotation(float theta)
   float c = std::cos(theta);
   float s = std::sin(theta);
   return Matrix4({
-    { c,   -s,  0.f, 0.f },
-    { s,   c,   0.f, 0.f },
+    { c,   s,   0.f, 0.f },
+    { -s,  c,   0.f, 0.f },
     { 0.f, 0.f, 1.f, 0.f },
     { 0.f, 0.f, 0.f, 1.f },
   });

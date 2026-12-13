@@ -37,7 +37,9 @@ public:
   Matrix(std::initializer_list<std::span<float, H>> source)
   {
     for (int c = 0; c < W; c++) {
-      column(c) = source.begin()[c];
+      for (int r = 0; r < H; r++) {
+        data[c][r] = source.begin()[c][r];
+      }
     }
   }
   Matrix(std::initializer_list<float[H]> source)

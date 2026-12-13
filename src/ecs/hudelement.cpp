@@ -13,6 +13,9 @@ HUDElement::HUDElement(std::function<void(Scene*)>&& renderCB, Entity* entity, c
 
 HUDElement::~HUDElement()
 {
+  for (HUDElement* child : children()) {
+    child->m_parent = m_parent;
+  }
   if (m_parent)
     m_parent->remove(this);
 }

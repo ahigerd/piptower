@@ -26,7 +26,7 @@ public:
       return *this;
     }
     iterator& operator++() { *this += 1; return *this; }
-    iterator& operator++(int) { iterator r = *this; (*this)++; return r; }
+    iterator operator++(int) { iterator r = *this; ++(*this); return r; }
 
     iterator& operator-=(int count) {
       std::span<T>::iterator::operator-=(STRIDE * count);
@@ -35,7 +35,7 @@ public:
       return *this;
     }
     iterator& operator--() { (*this) -= 1; return *this; }
-    iterator& operator--(int) { iterator r = *this; (*this)--; return r; }
+    iterator operator--(int) { iterator r = *this; --(*this); return r; }
 
     StrideSpan* span;
   };

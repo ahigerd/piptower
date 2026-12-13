@@ -15,7 +15,7 @@ class Renderer;
 
 namespace detail {
 template <typename COMPONENT>
-using ComponentTransformView = std::ranges::transform_view<std::ranges::ref_view<const std::vector<Entity*>>, COMPONENT*(*)(Entity*)>;
+using ComponentTransformView = std::ranges::transform_view<std::ranges::ref_view<const std::vector<Entity::Handle>>, COMPONENT*(*)(const Entity::Handle&)>;
 
 template <typename COMPONENT>
 using ComponentView = std::ranges::filter_view<ComponentTransformView<COMPONENT>, bool(*)(COMPONENT*)>;
@@ -54,7 +54,7 @@ public:
   void render();
   void renderHUD();
 
-  std::span<Entity* const> entities() const;
+  std::span<const Entity::Handle> entities() const;
   void add(Entity* entity);
   void remove(Entity* entity);
 
@@ -62,7 +62,7 @@ public:
   detail::ComponentView<COMPONENT> components() const
   {
     return sceneEntities |
-      std::views::transform(+[](Entity* e) -> COMPONENT* { return e->component<COMPONENT>(); }) |
+      std::views::transform(+[](const Entity::Handle& e) -> COMPONENT* { return e ? e->component<COMPONENT>() : nullptr; }) |
       std::views::filter(+[](COMPONENT* c) -> bool { return c; });
   }
 
@@ -73,9 +73,9 @@ public:
 private:
   bool isRemoving(Entity* entity) const;
 
-  std::vector<Entity*> sceneEntities;
-  std::vector<Entity*> startingEntities;
-  std::vector<Entity*> removingEntities;
+  std::vector<Entity::Handle> sceneEntities;
+  std::vector<Entity::Handle> startingEntities;
+  std::vector<Entity::Handle> removingEntities;
 
   Pip::RectF screen;
   Pip::RectF view;

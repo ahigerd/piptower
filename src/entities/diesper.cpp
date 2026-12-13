@@ -63,6 +63,8 @@ void Diesper::onStart(Scene* scene)
   targetZ = -21.5;
   rig.setPose("unfold");
   rig.play("walk", 4);
+
+  DieBase::onStart(scene);
 }
 
 void Diesper::onUpdate(float deltaTime)
