@@ -142,7 +142,7 @@ float MeshRenderer::raycastAABB(const Pip::Ray& globalRay) const
   return tMin;
 }
 
-void MeshRenderer::onRender(Scene* scene, BoundShader* shader)
+void MeshRenderer::onRender(Scene* scene, GLShader* shader)
 {
   // If no mesh, or no mesh loaded, don't draw anything
   if (!mesh || !*mesh)
@@ -157,7 +157,7 @@ void MeshRenderer::onRender(Scene* scene, BoundShader* shader)
   }
 }
 
-void MeshRenderer::onRenderOutline(Scene* scene, BoundShader* shader)
+void MeshRenderer::onRenderOutline(Scene* scene, GLShader* shader)
 {
   if (outlineWidth <= 0) {
     return;
@@ -199,7 +199,7 @@ void MeshRenderer::setOutline(float width, const Vector4& color)
     outlineColor = color;
   outlineWidth = width;
   if (width > 0 && !outlineShader)
-    outlineShader = GLShader::loadCached("outline")->bind();
+    outlineShader = GLShader::loadCached("outline");
 }
 
 const Pip::MaterialSet* MeshRenderer::getMaterials() const

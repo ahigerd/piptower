@@ -33,8 +33,8 @@ public:
   const Pip::MaterialSet* selectedMaterials;
 
 protected:
-  void onRender(Scene* scene, BoundShader* shader) override;
-  void onRenderOutline(Scene* scene, BoundShader* shader) override;
+  void onRender(Scene* scene, GLShader* shader) override;
+  void onRenderOutline(Scene* scene, GLShader* shader) override;
 };
 
 #endif

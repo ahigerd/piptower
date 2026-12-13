@@ -16,7 +16,7 @@ using Material = tinyobj::material_t;
 using MaterialSet = std::vector<Material>;
 }
 
-class BoundShader;
+class GLShader;
 
 class Mesh
 {
@@ -33,10 +33,10 @@ public:
   operator bool() const;
 
   bool load(const std::string& path);
-  void draw(BoundShader* shader);
-  void draw(const std::string& shape, BoundShader* shader);
-  void draw(BoundShader* shader, const Pip::MaterialSet* material);
-  void draw(const std::string& shape, BoundShader* shader, const Pip::MaterialSet* material);
+  void draw(GLShader* shader);
+  void draw(const std::string& shape, GLShader* shader);
+  void draw(GLShader* shader, const Pip::MaterialSet* material);
+  void draw(const std::string& shape, GLShader* shader, const Pip::MaterialSet* material);
 
   Pip::AABB aabb() const;
   Pip::AABB aabb(const std::string& shape) const;
@@ -60,6 +60,7 @@ private:
     std::uint32_t vao = 0;
 
     void fillTangents();
+    bool bind(GLShader* shader);
   };
   struct Shape {
     std::map<int /* materialID */, MeshBuffers> meshes;
@@ -71,7 +72,7 @@ private:
 
   Pip::AABB aabb(const Shape& shape) const;
   Pip::AABB tightAABB(const Shape& shape, const Matrix4& transform) const;
-  void draw(Shape& shape, BoundShader* shader, const Pip::MaterialSet* mats);
+  void draw(Shape& shape, GLShader* shader, const Pip::MaterialSet* mats);
 };
 
 #endif

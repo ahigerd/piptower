@@ -3,7 +3,6 @@
 #include "pipsystem.h"
 #include "ecs/hudelement.h"
 #include "ecs/meshrenderer.h"
-#include "ecs/rig.h"
 #include <GLES3/gl3.h>
 
 // TODO: load this somewhere less hacky
@@ -52,7 +51,7 @@ Matrix4 Scene::cameraMatrix() const
   return vpMatrix;
 }
 
-void Scene::applyCamera(BoundShader* shader)
+void Scene::applyCamera(GLShader* shader)
 {
   shader->setUniform<glUniformMatrix4fv>("view", 1, GL_FALSE, viewMatrix);
   shader->setUniform<glUniformMatrix4fv>("proj", 1, GL_FALSE, projMatrix);

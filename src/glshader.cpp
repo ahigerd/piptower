@@ -187,7 +187,11 @@ bool GLShader::addShader(GLShader::Type type, const std::string& name, int n)
 bool GLShader::link()
 {
   glLinkProgram(program);
-  return !PipSystem::glError();
+  if (!PipSystem::glError()) {
+    reflect();
+    return true;
+  }
+  return false;
 }
 
 static GLShader::UseReleaser* currentReleaser = nullptr;
@@ -225,20 +229,9 @@ GLShader::UseReleaser GLShader::use()
   return UseReleaser(this);
 }
 
-BoundShader* GLShader::bind()
+void GLShader::reflect()
 {
-  if (!bound) {
-    bound.reset(new BoundShader(this));
-  }
-  return bound.get();
-}
-
-BoundShader::BoundShader(GLShader* shader)
-: shader(shader)
-{
-  auto use = shader->use();
-
-  auto program = shader->handle();
+  auto u = use();
 
   GLint numAttrs, maxLen;
   glGetProgramiv(program, GL_ACTIVE_ATTRIBUTES, &numAttrs);
@@ -270,86 +263,18 @@ BoundShader::BoundShader(GLShader* shader)
   }
 }
 
-BoundShader::~BoundShader()
-{
-}
-
-static BoundShader::UseReleaser* currentBoundReleaser = nullptr;
-
-BoundShader::UseReleaser::UseReleaser(BoundShader* bound, GLShader::UseReleaser&& shaderUse)
-: bound(bound), doRelease(true), shaderUse(std::move(shaderUse))
-{
-  if (currentBoundReleaser) {
-    currentBoundReleaser->doRelease = false;
-  }
-  currentBoundReleaser = this;
-}
-
-BoundShader::UseReleaser::UseReleaser(UseReleaser&& other)
-: bound(other.bound), shaderUse(std::move(other.shaderUse))
-{
-  doRelease = other.doRelease;
-  other.doRelease = false;
-  if (doRelease)
-    currentBoundReleaser = this;
-}
-
-BoundShader::UseReleaser::~UseReleaser()
-{
-  if (currentBoundReleaser == this)
-    currentBoundReleaser = nullptr;
-  if (doRelease) {
-    glBindVertexArray(0);
-  }
-}
-
-BoundShader::UseReleaser BoundShader::use()
-{
-  for (auto [_, buffer] : vbos) {
-    buffer->update();
-  }
-  auto shaderUse = shader->use();
-  return UseReleaser(this, std::move(shaderUse));
-}
-
-bool BoundShader::bindVBO(const std::string& vertexVar, GLBufferBase* buffer, bool optional)
-{
-  auto iter = vertexVars.find(vertexVar);
-  if (iter == vertexVars.end()) {
-    if (optional)
-      return true;
-    std::cerr << "[WARN] bindVBO: Unknown shader variable " << vertexVar << std::endl;
-    return false;
-  }
-  auto pos = vertexVars[vertexVar];
-  bool doRelease = false;
-  if (currentBoundReleaser) {
-    if (currentBoundReleaser->bound != this) {
-      std::cerr << "[WARN] bindVBO: Different shader instance is bound" << std::endl;
-      return false;
-    }
-  } else {
-    doRelease = true;
-  }
-  buffer->bind();
-  vbos[pos] = buffer;
-  glEnableVertexAttribArray(pos);
-  glVertexAttribPointer(pos, buffer->elementLength(), buffer->elementType(), GL_FALSE, buffer->strideBytes(), 0);
-
-  if (doRelease)
-    glBindVertexArray(0);
-
-#ifdef NDEBUG
-  return true;
-#else
-  return !PipSystem::glError();
-#endif
-}
-
-std::int32_t BoundShader::uniform(const std::string& name) const
+std::int32_t GLShader::uniform(const std::string& name) const
 {
   auto iter = uniformVars.find(name);
   if (iter != uniformVars.end())
+    return iter->second;
+  return -1;
+}
+
+std::int32_t GLShader::attribute(const std::string& name) const
+{
+  auto iter = vertexVars.find(name);
+  if (iter != vertexVars.end())
     return iter->second;
   return -1;
 }

@@ -8,7 +8,7 @@
 #include <ranges>
 #include <vector>
 
-class BoundShader;
+class GLShader;
 class HUDElement;
 class MeshRenderer;
 class Renderer;
@@ -32,7 +32,7 @@ public:
 
   Transform camera;
   Matrix4 cameraMatrix() const;
-  void applyCamera(BoundShader* shader);
+  void applyCamera(GLShader* shader);
 
   Vector3 lightDirection;
   Matrix4 lightMatrix;
