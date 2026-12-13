@@ -3,6 +3,7 @@
 #include "pipsystem.h"
 #include "scene.h"
 #include "texturebuffer.h"
+#include <GLES3/gl3.h>
 
 Renderer::Renderer(Entity* entity)
 : Component(entity), uniformParent(nullptr)
@@ -17,7 +18,7 @@ Renderer::~Renderer()
 
 void Renderer::setShader(GLShader* _shader)
 {
-  shader = _shader->bind();
+  shader = _shader;
 }
 
 void Renderer::render(Scene* scene, Pass pass)
@@ -26,10 +27,10 @@ void Renderer::render(Scene* scene, Pass pass)
     return;
   }
 
-  BoundShader* s = nullptr;
+  GLShader* s = nullptr;
   if (pass == Shadow) {
     if (!shadowShader)
-      shadowShader = GLShader::loadCached("shadow")->bind();
+      shadowShader = GLShader::loadCached("shadow");
     s = shadowShader;
   } else if (pass == Outline) {
     if (!isOutlined())
@@ -38,7 +39,7 @@ void Renderer::render(Scene* scene, Pass pass)
   } else if (pass == OutlineMask) {
     if (!isParentOutlined())
       return;
-    static BoundShader* outlineMaskShader = GLShader::loadCached("outline-mask")->bind();
+    static GLShader* outlineMaskShader = GLShader::loadCached("outline-mask");
     s = outlineMaskShader;
   } else {
     if (!shader)
@@ -108,12 +109,12 @@ void Renderer::inheritUniforms(Renderer* parent)
 
 void Renderer::setUniform(const std::string& name, float value)
 {
-  uniformSetters[name] = [value](BoundShader* s, const std::string& n) { s->setUniform<glUniform1f>(n, value); };
+  uniformSetters[name] = [value](GLShader* s, const std::string& n) { s->setUniform<glUniform1f>(n, value); };
 }
 
 void Renderer::setUniform(const std::string& name, TextureBuffer* texture, int unit)
 {
-  uniformSetters[name] = [texture, unit](BoundShader* s, const std::string& n) {
+  uniformSetters[name] = [texture, unit](GLShader* s, const std::string& n) {
     texture->bind(GL_TEXTURE0 + unit);
     s->setUniform<glUniform1i>(n, unit);
   };
@@ -121,32 +122,32 @@ void Renderer::setUniform(const std::string& name, TextureBuffer* texture, int u
 
 void Renderer::setUniform(const std::string& name, const Matrix2& matrix)
 {
-  uniformSetters[name] = [matrix](BoundShader* s, const std::string& n) { s->setUniform<glUniformMatrix2fv>(n, 1, GL_FALSE, matrix); };
+  uniformSetters[name] = [matrix](GLShader* s, const std::string& n) { s->setUniform<glUniformMatrix2fv>(n, 1, GL_FALSE, matrix); };
 }
 
 void Renderer::setUniform(const std::string& name, const Matrix3& matrix)
 {
-  uniformSetters[name] = [matrix](BoundShader* s, const std::string& n) { s->setUniform<glUniformMatrix3fv>(n, 1, GL_FALSE, matrix); };
+  uniformSetters[name] = [matrix](GLShader* s, const std::string& n) { s->setUniform<glUniformMatrix3fv>(n, 1, GL_FALSE, matrix); };
 }
 
 void Renderer::setUniform(const std::string& name, const Matrix4& matrix)
 {
-  uniformSetters[name] = [matrix](BoundShader* s, const std::string& n) { s->setUniform<glUniformMatrix4fv>(n, 1, GL_FALSE, matrix); };
+  uniformSetters[name] = [matrix](GLShader* s, const std::string& n) { s->setUniform<glUniformMatrix4fv>(n, 1, GL_FALSE, matrix); };
 }
 
 void Renderer::setUniform(const std::string& name, const Vector2& vec)
 {
-  uniformSetters[name] = [vec](BoundShader* s, const std::string& n) { s->setUniform<glUniform2f>(n, vec.x(), vec.y()); };
+  uniformSetters[name] = [vec](GLShader* s, const std::string& n) { s->setUniform<glUniform2f>(n, vec.x(), vec.y()); };
 }
 
 void Renderer::setUniform(const std::string& name, const Vector3& vec)
 {
-  uniformSetters[name] = [vec](BoundShader* s, const std::string& n) { s->setUniform<glUniform3f>(n, vec.x(), vec.y(), vec.z()); };
+  uniformSetters[name] = [vec](GLShader* s, const std::string& n) { s->setUniform<glUniform3f>(n, vec.x(), vec.y(), vec.z()); };
 }
 
 void Renderer::setUniform(const std::string& name, const Vector4& vec)
 {
-  uniformSetters[name] = [vec](BoundShader* s, const std::string& n) { s->setUniform<glUniform4f>(n, vec.x(), vec.y(), vec.z(), vec.w()); };
+  uniformSetters[name] = [vec](GLShader* s, const std::string& n) { s->setUniform<glUniform4f>(n, vec.x(), vec.y(), vec.z(), vec.w()); };
 }
 
 void Renderer::resetUniform(const std::string& name)
@@ -154,7 +155,7 @@ void Renderer::resetUniform(const std::string& name)
   uniformSetters.erase(name);
 }
 
-void Renderer::setUniforms(BoundShader* shader)
+void Renderer::setUniforms(GLShader* shader)
 {
   if (uniformParent) {
     uniformParent->setUniforms(shader);

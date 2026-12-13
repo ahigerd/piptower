@@ -5,7 +5,6 @@
 #include <functional>
 #include <map>
 
-class BoundShader;
 class GLShader;
 class Scene;
 class TextureBuffer;
@@ -26,9 +25,9 @@ public:
   Vector3 origin; // in local coordinates
 
   void setShader(GLShader* shader);
-  BoundShader* shader = nullptr;
-  BoundShader* shadowShader = nullptr;
-  BoundShader* outlineShader = nullptr;
+  GLShader* shader = nullptr;
+  GLShader* shadowShader = nullptr;
+  GLShader* outlineShader = nullptr;
 
   void render(Scene* scene, Pass pass);
 
@@ -54,12 +53,12 @@ public:
   void resetUniform(const std::string& name);
 
 protected:
-  virtual void onRender(Scene*, BoundShader*) = 0;
-  virtual void onRenderOutline(Scene*, BoundShader*) = 0;
-  void setUniforms(BoundShader* shader);
+  virtual void onRender(Scene*, GLShader*) = 0;
+  virtual void onRenderOutline(Scene*, GLShader*) = 0;
+  void setUniforms(GLShader* shader);
 
   Renderer* uniformParent;
-  std::map<std::string, std::function<void(BoundShader*, const std::string&)>> uniformSetters;
+  std::map<std::string, std::function<void(GLShader*, const std::string&)>> uniformSetters;
 
 private:
   bool disabled = false;

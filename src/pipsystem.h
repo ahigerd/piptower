@@ -10,7 +10,6 @@ namespace Pip {
 class Event;
 }
 
-class BoundShader;
 class Entity;
 class GLFWwindow;
 class HUDElement;

@@ -1,5 +1,6 @@
 #include "mesh.h"
 #include "glshader.h"
+#include <GLES3/gl3.h>
 #include <iostream>
 #include <map>
 #include <memory>
@@ -93,31 +94,31 @@ bool Mesh::load(const std::string& path)
   return true;
 }
 
-void Mesh::draw(BoundShader* shader)
+void Mesh::draw(GLShader* shader)
 {
   draw(shader, &mats);
 }
 
-void Mesh::draw(BoundShader* shader, const Pip::MaterialSet* mats)
+void Mesh::draw(GLShader* shader, const Pip::MaterialSet* mats)
 {
   for (auto& [_, shape] : shapes) {
     draw(shape, shader, mats);
   }
 }
 
-void Mesh::draw(const std::string& shape, BoundShader* shader)
+void Mesh::draw(const std::string& shape, GLShader* shader)
 {
   draw(shape, shader, &mats);
 }
 
-void Mesh::draw(const std::string& shape, BoundShader* shader, const Pip::MaterialSet* mats)
+void Mesh::draw(const std::string& shape, GLShader* shader, const Pip::MaterialSet* mats)
 {
   auto iter = shapes.find(shape);
   if (iter != shapes.end())
     draw(iter->second, shader, mats);
 }
 
-void Mesh::draw(Mesh::Shape& shape, BoundShader* shader, const Pip::MaterialSet* _mats)
+void Mesh::draw(Mesh::Shape& shape, GLShader* shader, const Pip::MaterialSet* _mats)
 {
   const Pip::MaterialSet& mats = _mats ? *_mats : this->mats;
   for (auto& [matId, mesh] : shape.meshes) {
@@ -128,11 +129,9 @@ void Mesh::draw(Mesh::Shape& shape, BoundShader* shader, const Pip::MaterialSet*
       shader->setUniform<glUniform3f>("specular", sr, sg, sb);
       shader->setUniform<glUniform1f>("shiny", mats[matId].shininess);
     }
-    shader->bindVBO("pos", &mesh.vertices, true);
-    shader->bindVBO("norm", &mesh.normals, true);
-    shader->bindVBO("uv", &mesh.uv, true);
-    shader->bindVBO("tangent", &mesh.tangents, true);
-    glDrawArrays(GL_TRIANGLES, 0, mesh.vertices.count());
+    if (mesh.bind(shader)) {
+      glDrawArrays(GL_TRIANGLES, 0, mesh.vertices.count());
+    }
   }
 }
 
@@ -284,4 +283,37 @@ void Mesh::MeshBuffers::fillTangents()
       tangents.emplace_back(tangent, w);
     }
   }
+}
+
+static void bindVBO(int pos, GLBufferBase& buffer)
+{
+  if (!buffer.count() || pos < 0)
+    return;
+
+  if (GLuint(buffer)) {
+    buffer.update();
+  } else {
+    buffer.bind();
+    glEnableVertexAttribArray(pos);
+    glVertexAttribPointer(pos, buffer.elementLength(), buffer.elementType(), GL_FALSE, buffer.strideBytes(), 0);
+    buffer.release();
+  }
+}
+
+bool Mesh::MeshBuffers::bind(GLShader* shader)
+{
+  if (!vao) {
+    glGenVertexArrays(1, &vao);
+  }
+  glBindVertexArray(vao);
+  bindVBO(shader->attribute("pos"), vertices);
+  bindVBO(shader->attribute("norm"), normals);
+  bindVBO(shader->attribute("uv"), uv);
+  bindVBO(shader->attribute("tangent"), tangents);
+
+#ifdef NDEBUG
+  return true;
+#else
+  return !PipSystem::glError();
+#endif
 }
