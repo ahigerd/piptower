@@ -12,7 +12,7 @@ class RigBone : public Entity
 public:
   RigBone(Rig* parent, const std::string& submesh);
 
-  void start(Scene* scene) override;
+  void onStart(Scene* scene) override;
 
   std::unique_ptr<MeshRenderer> meshRenderer;
 

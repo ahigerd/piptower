@@ -1,50 +1,16 @@
 #include "rig.h"
-#include "glshader.h"
 #include "meshrenderer.h"
 #include "rigbone.h"
 #include "scene.h"
 
-class RigOutlineRenderer : public MeshRenderer
-{
-public:
-  RigOutlineRenderer(Rig* rig) : MeshRenderer(rig, nullptr) {}
-
-  // TODO: this is kinda ugly with the rest of the MeshRenderer refactor
-  // Is there a clean way to get rid of it?
-  Pip::RectF screenRect() const override
-  {
-    Rig* rig = static_cast<Rig*>(entity);
-    Pip::RectF result;
-    for (const auto& bone : rig->bones()) {
-      MeshRenderer* mr = static_cast<MeshRenderer*>(bone->component<Renderer>());
-      result.unite(mr->screenRect());
-    }
-    return result;
-  }
-
-  void onRender(Scene*, BoundShader*) override
-  {
-    // Outline renderer doesn't participate in non-outline passes
-    return;
-  }
-
-  /*
-  void onRenderOutline(Scene* scene, BoundShader* shader) override
-  {
-    std::cerr << "onRenderOutline" << std::endl;
-    MeshRenderer::onRenderOutline(scene, shader);
-  }
-  */
-};
-
-Rig::Rig(const std::string& rigPath)
-: Rig(RigData::loadCached(rigPath))
+Rig::Rig(Entity* entity, const std::string& rigPath)
+: Rig(entity, RigData::loadCached(rigPath))
 {
   // forwarded constructor only
 }
 
-Rig::Rig(RigData* data)
-: data(data)
+Rig::Rig(Entity* entity, RigData* data)
+: Component(entity), data(data)
 {
   if (!data || !*data)
     return;
@@ -56,7 +22,7 @@ Rig::Rig(RigData* data)
   for (const auto& [name, boneInfo] : data->bones) {
     RigBone* child = m_bones[name].get();
     if (boneInfo.parent.empty() || !m_bones.contains(boneInfo.parent)) {
-      child->transform.parent = transform.handle();
+      child->transform.parent = entity->transform.handle();
       child->transform.position = boneInfo.origin;
     } else {
       const RigData::Bone& parentInfo = data->bones.at(boneInfo.parent);
@@ -64,8 +30,6 @@ Rig::Rig(RigData* data)
       child->transform.position = boneInfo.origin - parentInfo.origin;
     }
   }
-
-  outline.reset(new RigOutlineRenderer(this));
 }
 
 Rig::~Rig()
@@ -73,7 +37,7 @@ Rig::~Rig()
   // no-op
 }
 
-void Rig::start(Scene* scene)
+void Rig::onStart(Scene* scene)
 {
   for (auto& child : bones()) {
     scene->add(child.get());
@@ -219,13 +183,9 @@ void Rig::updateAnimation(float deltaTime)
   if (!currentAnim->loop && animTime >= duration) {
     std::string name = currentAnimationName();
     currentAnim = nullptr;
-    onAnimationComplete(name);
+    if (onAnimationComplete)
+      onAnimationComplete(name);
   }
-}
-
-void Rig::onAnimationComplete(const std::string&)
-{
-  // default implementation does nothing
 }
 
 Pip::AABB Rig::aabb() const
@@ -246,17 +206,4 @@ Pip::AABB Rig::tightAABB() const
     result.unite(mr->mesh->tightAABB(bone, child->transform.matrix(mr->origin)));
   }
   return result;
-}
-
-void Rig::setOutline(float width, const Vector4& color)
-{
-  BoundShader* shader = nullptr;
-  if (width > 0) {
-    shader = GLShader::loadCached("outline")->bind();
-  }
-  if (color.w() >= 0)
-    outline->outlineColor = color;
-  outline->outlineWidth = width;
-  if (width > 0 && !outline->outlineShader)
-    outline->outlineShader = shader;
 }

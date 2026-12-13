@@ -15,7 +15,7 @@ public:
 
   Pip::AABB aabb() const;
   Pip::AABB tightAABB() const;
-  virtual Pip::RectF screenRect() const;
+  Pip::RectF screenRect() const override;
   float raycastAABB(const Pip::Ray& ray) const;
 
   Mesh* mesh;
@@ -25,6 +25,7 @@ public:
   float outlineWidth = 0;
 
   bool isOutlined() const override;
+  void setOutline(float width, const Vector4& color = Vector4({{ 0, 0, 0, -1 }}));
 
   const Pip::MaterialSet* getMaterials() const;
   const Pip::MaterialSet* selectedMaterials;

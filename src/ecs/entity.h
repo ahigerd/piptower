@@ -3,6 +3,7 @@
 
 #include "handle.h"
 #include "alist.h"
+#include "geometry.h"
 #include "transform.h"
 #include <cassert>
 #include <concepts>
@@ -24,6 +25,7 @@ public:
 
   Entity* const entity;
 
+  virtual void onStart(Scene* scene);
   virtual void onUpdate(float deltaTime);
 
 private:
@@ -97,7 +99,8 @@ public:
     return nullptr;
   }
 
-  virtual void start(Scene* scene);
+  void start(Scene* scene);
+  virtual void onStart(Scene* scene);
   void update(float deltaTime);
   virtual void onUpdate(float deltaTime);
 
@@ -106,13 +109,20 @@ public:
 
   Handle parent() const;
   void setParent(Entity* p);
+  inline const std::vector<Entity*>& children() const { return childEntities; }
 
   Transform transform;
+
+  virtual Pip::RectF screenRect() const;
 
 private:
   friend class BaseComponent;
 
+  void addChild(Entity* child);
+  void removeChild(Entity* child);
+
   AList<std::type_index, BaseComponent*> rawComponents;
+  std::vector<Entity*> childEntities;
   HandleOwner<Entity> handleOwner;
   Handle parentEntity;
   bool disabled;

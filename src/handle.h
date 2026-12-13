@@ -10,12 +10,10 @@
 namespace detail {
 
 class HandleOwnerBase;
-class HandleSetBase;
 
 class HandleBase
 {
   friend class HandleOwnerBase;
-  friend class HandleSetBase;
 private:
   void detachAll();
 
@@ -24,7 +22,6 @@ protected:
   HandleBase(HandleOwnerBase* owner);
 
   HandleOwnerBase* owner;
-  std::set<HandleSetBase*> sets;
 
 public:
   HandleBase(const HandleBase& other);
@@ -52,29 +49,6 @@ protected:
 
 public:
   virtual ~HandleOwnerBase();
-};
-
-class HandleSetBase
-{
-  friend class HandleBase;
-private:
-  void detachAll();
-
-protected:
-  HandleSetBase() = default;
-
-  void addHandle(HandleBase* handle);
-  void removeHandle(HandleBase* handle);
-
-  std::set<HandleBase*> handleSet;
-
-public:
-  HandleSetBase(const HandleSetBase&) = delete;
-  HandleSetBase(HandleSetBase&&);
-  virtual ~HandleSetBase();
-
-  HandleSetBase& operator=(const HandleSetBase&) = delete;
-  HandleSetBase& operator=(HandleSetBase&&);
 };
 
 }

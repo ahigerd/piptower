@@ -32,6 +32,8 @@ public:
 
   void render(Scene* scene, Pass pass);
 
+  virtual Pip::RectF screenRect() const;
+
   bool isDisabled() const;
   void setDisabled(bool disable);
 
