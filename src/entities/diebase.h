@@ -7,12 +7,12 @@
 #include "mousemovelistener.h"
 #include "mousebuttonlistener.h"
 
-class DieBase : public Rig, public MouseButtonListener, public MouseMoveListener
+class DieBase : public Entity, public MouseButtonListener, public MouseMoveListener
 {
 public:
   DieBase(const std::string& rig);
 
-  void start(Scene*) override;
+  void onStart(Scene* scene) override;
   void onUpdate(float deltaTime) override;
 
   void roll(const Vector3& destPos);
@@ -23,6 +23,9 @@ public:
   void setMaterials(const Pip::MaterialSet* mats);
 
 protected:
+  Rig rig;
+  MeshRenderer meshRenderer;
+
   enum State {
     Idle,
     Rolling,

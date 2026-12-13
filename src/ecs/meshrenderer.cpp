@@ -157,7 +157,7 @@ void MeshRenderer::onRenderOutline(Scene* scene, BoundShader* shader)
   if (outlineWidth <= 0) {
     return;
   }
-  Pip::RectF rect = screenRect();
+  Pip::RectF rect = entity->screenRect();
   float ow = outlineWidth * PIP->width() / 800.0f;
   if (ow < 1)
     ow = 1;
@@ -186,6 +186,15 @@ void MeshRenderer::onRenderOutline(Scene* scene, BoundShader* shader)
 bool MeshRenderer::isOutlined() const
 {
   return outlineWidth > 0 && Renderer::isOutlined();
+}
+
+void MeshRenderer::setOutline(float width, const Vector4& color)
+{
+  if (color.w() >= 0)
+    outlineColor = color;
+  outlineWidth = width;
+  if (width > 0 && !outlineShader)
+    outlineShader = GLShader::loadCached("outline")->bind();
 }
 
 const Pip::MaterialSet* MeshRenderer::getMaterials() const

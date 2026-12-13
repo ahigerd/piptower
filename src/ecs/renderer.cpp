@@ -64,6 +64,12 @@ void Renderer::render(Scene* scene, Pass pass)
   }
 }
 
+Pip::RectF Renderer::screenRect() const
+{
+  // default implementation doesn't declare a screen rect
+  return Pip::RectF();
+}
+
 bool Renderer::isDisabled() const
 {
   return disabled;

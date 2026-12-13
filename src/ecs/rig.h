@@ -12,18 +12,18 @@
 
 class RigOutlineRenderer;
 
-class Rig : public Entity
+class Rig : public Component<Rig>
 {
   friend class RigBone;
 public:
   using BonesMap = std::map<std::string, std::unique_ptr<RigBone>>;
   using BonesView = std::ranges::values_view<std::views::all_t<const BonesMap&>>;
 
-  Rig(const std::string& rigPath);
-  Rig(RigData* data);
+  Rig(Entity* entity, const std::string& rigPath);
+  Rig(Entity* entity, RigData* data);
   virtual ~Rig();
 
-  void start(Scene* scene) override;
+  void onStart(Scene* scene) override;
   void onUpdate(float deltaTime) override;
 
   Mesh* mesh() const;
@@ -41,17 +41,14 @@ public:
   Pip::AABB aabb() const;
   Pip::AABB tightAABB() const;
 
-  void setOutline(float width, const Vector4& color = Vector4({{ 0, 0, 0, -1 }}));
+  std::function<void(const std::string&)> onAnimationComplete;
 
 protected:
   void updateAnimation(float deltaTime);
 
-  virtual void onAnimationComplete(const std::string& name);
-
 private:
   std::function<void(RigBone*)> initBoneRenderer;
   RigData* data = nullptr;
-  std::unique_ptr<RigOutlineRenderer> outline;
   BonesMap m_bones;
 
   const RigData::Animation* currentAnim = nullptr;

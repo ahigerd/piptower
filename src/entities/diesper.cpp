@@ -10,12 +10,12 @@ struct DiesperActions
 {
   static auto play(const std::string& anim, float speed = 1.f)
   {
-    return [anim, speed](Diesper* d) { d->play(anim, speed); };
+    return [anim, speed](Diesper* d) { d->rig.play(anim, speed); };
   }
 
   static auto setPose(const std::string& anim)
   {
-    return [anim](Diesper* d) { d->setPose(anim); };
+    return [anim](Diesper* d) { d->rig.setPose(anim); };
   }
 
   static auto wait(float time)
@@ -48,9 +48,10 @@ Diesper::Diesper()
 : DieBase("res/diesper.rig"), normalMap("res/diesper.normal.png"), state(states, this), waitTime(1), die(nullptr)
 {
   transform.position = Vector3({{ 0, yOffset, -33.5 }});
+  rig.onAnimationComplete = [this](const std::string& name){ onAnimationComplete(name); };
 }
 
-void Diesper::start(Scene* scene)
+void Diesper::onStart(Scene* scene)
 {
   Renderer* r = component<Renderer>();
   r->setShader(GLShader::loadCached("spider"));
@@ -59,11 +60,9 @@ void Diesper::start(Scene* scene)
   r->setUniform("normalMap", &normalMap);
 
   state.setState(Start);
-  //setOutline(2, Vector4({{ 0, 1, 1, 1 }}));
-  Rig::start(scene);
   targetZ = -21.5;
-  setPose("unfold");
-  play("walk", 4);
+  rig.setPose("unfold");
+  rig.play("walk", 4);
 }
 
 void Diesper::onUpdate(float deltaTime)
@@ -81,8 +80,6 @@ void Diesper::onUpdate(float deltaTime)
     }
   }
 
-  updateAnimation(deltaTime);
-
   switch (state.state()) {
   case Start:
   case Walking:
@@ -97,13 +94,13 @@ void Diesper::onUpdate(float deltaTime)
     transform.position.y() = yOffset;
     break;
   case Unfold:
-    transform.position.y() = yOffset + 2 - animationTime() * 4;
+    transform.position.y() = yOffset + 2 - rig.animationTime() * 4;
     break;
   case Waiting:
     transform.position.y() = yOffset + 2;
     break;
   case Fold:
-    transform.position.y() = yOffset + animationTime() * 4;
+    transform.position.y() = yOffset + rig.animationTime() * 4;
   default:
     break;
   }

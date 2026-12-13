@@ -1,5 +1,6 @@
 #include "entity.h"
 #include "pipsystem.h"
+#include "renderer.h"
 
 BaseComponent::BaseComponent(Entity* entity, std::type_index typeIndex)
 : entity(entity), typeIndex(typeIndex)
@@ -19,6 +20,11 @@ BaseComponent::~BaseComponent()
   }
 }
 
+void BaseComponent::onStart(Scene* scene)
+{
+  // base implementation does nothing
+}
+
 void BaseComponent::onUpdate(float deltaTime)
 {
   // base implementation does nothing
@@ -32,10 +38,20 @@ Entity::Entity()
 
 Entity::~Entity()
 {
+  if (parentEntity)
+    parentEntity->removeChild(this);
   PIP->remove(this);
 }
 
-void Entity::start(Scene*)
+void Entity::start(Scene* scene)
+{
+  for (auto& [_, c] : rawComponents) {
+    c->onStart(scene);
+  }
+  onStart(scene);
+}
+
+void Entity::onStart(Scene*)
 {
   // base implementation does nothing
 }
@@ -60,6 +76,9 @@ Entity::Handle Entity::parent() const
 
 void Entity::setParent(Entity* p)
 {
+  if (parentEntity) {
+    parentEntity->removeChild(this);
+  }
   if (!p) {
     parentEntity.reset();
     transform.parent.reset();
@@ -67,6 +86,7 @@ void Entity::setParent(Entity* p)
   }
   parentEntity = p->handleOwner.get();
   transform.parent = p->transform.handle();
+  parentEntity->addChild(this);
 }
 
 bool Entity::isDisabled() const
@@ -81,4 +101,34 @@ bool Entity::isDisabled() const
 void Entity::setDisabled(bool disable)
 {
   disabled = disable;
+}
+
+Pip::RectF Entity::screenRect() const
+{
+  Pip::RectF result;
+
+  Renderer* r = component<Renderer>();
+  if (r) {
+    result = r->screenRect();
+  }
+
+  for (const Entity* child : childEntities) {
+    result.unite(child->screenRect());
+  }
+
+  return result;
+}
+
+void Entity::addChild(Entity* child)
+{
+  auto iter = std::find(childEntities.begin(), childEntities.end(), child);
+  if (iter == childEntities.end())
+    childEntities.push_back(child);
+}
+
+void Entity::removeChild(Entity* child)
+{
+  auto iter = std::find(childEntities.begin(), childEntities.end(), child);
+  if (iter != childEntities.end())
+    childEntities.erase(iter);
 }

@@ -5,17 +5,17 @@
 RigBone::RigBone(Rig* parent, const std::string& submesh)
 : name(submesh)
 {
-  setParent(parent);
+  setParent(parent->entity);
 }
 
 Rig* RigBone::rig() const
 {
-  return static_cast<Rig*>(parent().get());
+  return parent()->component<Rig>();
 }
 
-void RigBone::start(Scene* scene)
+void RigBone::onStart(Scene* scene)
 {
-  Renderer* parentRenderer = rig()->component<Renderer>();
+  Renderer* parentRenderer = parent()->component<Renderer>();
   meshRenderer.reset(nullptr);
   meshRenderer.reset(new MeshRenderer(this, rig()->data->mesh));
   meshRenderer->shader = parentRenderer->shader;

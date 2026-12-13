@@ -14,7 +14,7 @@ class Diesper : public DieBase
 public:
   Diesper();
 
-  void start(Scene* scene) override;
+  void onStart(Scene* scene) override;
   void onUpdate(float deltaTime) override;
 
   enum States {
@@ -35,7 +35,7 @@ public:
   };
 
 protected:
-  void onAnimationComplete(const std::string& name) override;
+  void onAnimationComplete(const std::string& name);
 
 private:
   void startSpin();

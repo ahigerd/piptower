@@ -3,18 +3,17 @@
 #include "mesh.h"
 #include <cstdlib>
 
-DieBase::DieBase(const std::string& rig)
-: Rig(rig), state(Idle), recallTime(0), rollTime(0), rollValue(-1)
+DieBase::DieBase(const std::string& rigPath)
+: rig(this, rigPath), meshRenderer(this, rig.mesh()), state(Idle), recallTime(0), rollTime(0), rollValue(-1)
 {
   // initializers only
 }
 
-void DieBase::start(Scene* scene)
+void DieBase::onStart(Scene* scene)
 {
   component<Renderer>()->setShader(GLShader::loadCached("die"));
   origin = transform.position;
   newSpin();
-  Rig::start(scene);
 }
 
 void DieBase::updateSpin(float deltaTime, float alpha, const Vector3& targetVec)
@@ -54,6 +53,7 @@ void DieBase::updateSpin(float deltaTime, float alpha, const Vector3& targetVec)
 
 void DieBase::updateOutline(float deltaTime)
 {
+  MeshRenderer* mr = dynamic_cast<MeshRenderer*>(component<Renderer>());
   if (selected) {
     if (outlineDir) {
       outlineTime -= deltaTime * 4;
@@ -69,11 +69,14 @@ void DieBase::updateOutline(float deltaTime)
       }
     }
     float ow = outlineTime;
-    setOutline(ow + 1, Vector4({{ 0, 1, 1, 1.f - ow * .75f }}));
+    if (mr)
+      mr->setOutline(ow + 1, Vector4({{ 0, 1, 1, 1.f - ow * .75f }}));
   } else if (hovered) {
-    setOutline(2, Vector4({{ 0, 1, 1, .5f }}));
+    if (mr)
+      mr->setOutline(2, Vector4({{ 0, 1, 1, .5f }}));
   } else {
-    setOutline(0);
+    if (mr)
+      mr->setOutline(0);
   }
 }
 
