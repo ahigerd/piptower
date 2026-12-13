@@ -28,7 +28,7 @@ public:
   HandleBase(HandleBase&& other) noexcept;
   ~HandleBase();
 
-  operator bool() const;
+  explicit operator bool() const;
 
   HandleBase& operator=(const HandleBase& other);
   HandleBase& operator=(HandleBase&& other) noexcept;
@@ -93,6 +93,9 @@ public:
   Handle<T>& operator=(const Handle<T>&) = default;
   Handle<T>& operator=(Handle<T>&&) noexcept = default;
 
+  bool operator==(const Handle<T>& other) const { return owner == other.owner; }
+  bool operator==(const T* other) const { return get() == other; }
+
   T* get() {
     if (!owner)
       return nullptr;
@@ -105,8 +108,8 @@ public:
     return ownerT()->data;
   }
 
-  T* operator*() { return get(); }
-  const T* operator*() const { return get(); }
+  T& operator*() { return get(); }
+  const T& operator*() const { return get(); }
   T* operator->() { return get(); }
   const T* operator->() const { return get(); }
 

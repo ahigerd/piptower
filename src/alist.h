@@ -11,6 +11,7 @@ class AList : public std::vector<std::pair<K, V>>
 {
   using VEC = std::vector<std::pair<K, V>>;
 public:
+  using value_type = VEC::value_type;
   using key_type = K;
   using mapped_type = V;
 
@@ -21,7 +22,7 @@ public:
   AList& operator=(const AList&) = default;
   AList& operator=(AList&&) = default;
 
-  const VEC::value_type& atIndex(std::size_t index) const {
+  const value_type& atIndex(std::size_t index) const {
     return VEC::operator[](index);
   }
 

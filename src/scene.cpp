@@ -63,21 +63,24 @@ void Scene::applyCamera(GLShader* shader)
 void Scene::update(float deltaTime)
 {
   while (!startingEntities.empty()) {
-    std::vector<Entity*> toStart;
+    std::vector<Entity::Handle> toStart;
     toStart.swap(startingEntities);
-    for (Entity* entity : toStart) {
-      if (isRemoving(entity))
+    for (Entity::Handle& entity : toStart) {
+      if (!entity || isRemoving(entity.get()))
         continue;
       entity->start(this);
       sceneEntities.push_back(entity);
     }
   }
-  for (Entity* entity : entities()) {
-    if (isRemoving(entity))
+  for (Entity::Handle& entity : sceneEntities) {
+    if (!entity || isRemoving(entity.get()))
       continue;
     entity->update(deltaTime);
   }
-  for (Entity* entity : removingEntities) {
+  for (const Entity::Handle& entity : removingEntities) {
+    if (!entity)
+      continue;
+
     auto iter = std::find(sceneEntities.begin(), sceneEntities.end(), entity);
     if (iter != sceneEntities.end())
       sceneEntities.erase(iter);
@@ -87,6 +90,7 @@ void Scene::update(float deltaTime)
       startingEntities.erase(iter);
   }
   removingEntities.clear();
+  std::erase_if(sceneEntities, [](const Entity::Handle& h) { return !h; });
 }
 
 void Scene::setViewRect(const Pip::RectF& rect)
@@ -188,6 +192,8 @@ void Scene::render()
 void Scene::renderHUD()
 {
   for (HUDElement* element : hudElements()) {
+    if (element->parent())
+      continue;
     element->render(this);
   }
 }
@@ -275,9 +281,9 @@ Entity* Scene::entityAt(const Pip::PointF& pos) const
   return nullptr;
 }
 
-std::span<Entity* const> Scene::entities() const
+std::span<const Entity::Handle> Scene::entities() const
 {
-  return std::span<Entity* const>(sceneEntities.begin(), sceneEntities.end());
+  return sceneEntities;
 }
 
 void Scene::add(Entity* entity)
@@ -292,7 +298,7 @@ void Scene::add(Entity* entity)
     return;
   if (std::find(startingEntities.begin(), startingEntities.end(), entity) != startingEntities.end())
     return;
-  startingEntities.push_back(entity);
+  startingEntities.push_back(entity->handle());
 }
 
 bool Scene::isRemoving(Entity* entity) const
@@ -308,13 +314,13 @@ void Scene::remove(Entity* entity)
 
   iter = std::find(sceneEntities.begin(), sceneEntities.end(), entity);
   if (iter != sceneEntities.end()) {
-    removingEntities.push_back(entity);
+    removingEntities.push_back(entity->handle());
     return;
   }
 
   iter = std::find(startingEntities.begin(), startingEntities.end(), entity);
   if (iter != startingEntities.end()) {
-    removingEntities.push_back(entity);
+    removingEntities.push_back(entity->handle());
     return;
   }
 }
@@ -338,8 +344,8 @@ detail::ComponentViewFunc<MeshRenderer> Scene::meshRenderers(bool fromMouse) con
     return c;
   };
   return sceneEntities |
-    std::views::transform(+[](Entity* e) -> MeshRenderer* {
-      Renderer* r = e->component<Renderer>();
+    std::views::transform(+[](const Entity::Handle& e) -> MeshRenderer* {
+      Renderer* r = e ? e->component<Renderer>() : nullptr;
       return dynamic_cast<MeshRenderer*>(r);
     }) |
     std::views::filter(fromMouse ? mousePredicate : noMousePredicate);

@@ -1,4 +1,5 @@
 #include "inifile.h"
+#include <algorithm>
 #include <fstream>
 #include <iostream>
 
@@ -60,6 +61,17 @@ void IniFile::reportError(const std::string& line)
   std::cerr << "[WARN] Invalid ini line: " << line << std::endl;
 }
 
+static std::string stripWhitespace(const std::string& str)
+{
+  int start = str.find_first_not_of(" \t");
+  if (start == std::string::npos)
+    return {};
+  int end = str.find_last_not_of(" \t\r\n");
+  if (end == std::string::npos)
+    return str.substr(start);
+  return str.substr(start, end + 1 - start);
+}
+
 bool IniFile::parse(std::istream& src)
 {
   if (!src) {
@@ -69,16 +81,8 @@ bool IniFile::parse(std::istream& src)
   std::string section;
   while (src) {
     std::getline(src, line);
-    auto start = line.find_first_not_of(" \t");
-    if (start == std::string::npos)
-      continue;
-    auto len = line.find_last_not_of(" \t\r\n");
-    if (len == std::string::npos) {
-      line = line.substr(start);
-    } else {
-      line = line.substr(start, len + 1 - start);
-    }
-    if (line[0] == '#' || line[0] == ';')
+    line = stripWhitespace(line);
+    if (line.empty() || line[0] == '#' || line[0] == ';')
       continue;
     if (line[0] == '[') {
       if (line.back() == ']') {
@@ -93,8 +97,8 @@ bool IniFile::parse(std::istream& src)
       reportError(line);
       continue;
     }
-    std::string key = line.substr(0, eqPos);
-    values[section + key] = line.substr(eqPos + 1);
+    std::string key = stripWhitespace(line.substr(0, eqPos));
+    values[section + key] = stripWhitespace(line.substr(eqPos + 1));
   }
   return true;
 }

@@ -36,7 +36,12 @@ public:
   static Matrix4 orthographic(float width, float height, float near, float far);
 
   Transform();
+  Transform(const Transform&) = delete;
+  Transform(Transform&&) = delete;
   Transform(const Vector3& pos, const Vector4& orientation = Vector4::identity());
+
+  Transform& operator=(const Transform&) = delete;
+  Transform& operator=(Transform&&) = delete;
 
   Handle<Transform> handle() const;
 

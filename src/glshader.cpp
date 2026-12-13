@@ -28,7 +28,8 @@ GLShader* GLShader::loadCached(const std::string& name, int n)
     return rv;
   }
 
-  return nullptr;
+  std::cerr << "[ERROR] Failed to load " << name << ", aborting" << std::endl;
+  std::abort();
 }
 
 GLShader::GLShader()
@@ -63,6 +64,75 @@ static std::string readFile(const std::string& path)
   stream.read(buffer.data(), size);
 
   return buffer;
+}
+
+static void outputInfoLog(bool isShader, const std::string& name, GLuint handle, const std::string& buffer = std::string())
+{
+  GLsizei logSize;
+  if (isShader)
+    glGetShaderiv(handle, GL_INFO_LOG_LENGTH, &logSize);
+  else
+    glGetProgramiv(handle, GL_INFO_LOG_LENGTH, &logSize);
+  if (logSize) {
+    std::string infoLog(logSize, '\0');
+    if (isShader)
+      glGetShaderInfoLog(handle, infoLog.size(), nullptr, infoLog.data());
+    else
+      glGetProgramInfoLog(handle, infoLog.size(), nullptr, infoLog.data());
+    infoLog += "\n";
+    int pos = 0;
+    while (pos < infoLog.size()) {
+      int start = pos;
+      pos = infoLog.find('\n', start);
+      if (pos == std::string::npos)
+        break;
+      std::string line = infoLog.substr(start, pos - start);
+      static const std::string whitespace("\0\n\r\t ", 5);
+      while (!line.empty() && whitespace.find(line.back()) != std::string::npos) {
+        line.pop_back();
+      }
+      if (!line.empty()) {
+        std::cerr << "[ERROR] " << name << ": " << line << std::endl;
+        if (!buffer.empty() && line.starts_with("0:")) {
+          int delim = line.find_first_not_of("0123456789", 2);
+          if (delim != std::string::npos) {
+            int lineNo = std::stoi(line.substr(2, delim - 2));
+            int colNo = -1;
+            if (line[delim] == '(') {
+              int colStart = delim + 1;
+              delim = line.find(')', delim);
+              if (delim != std::string::npos) {
+                colNo = std::stoi(line.substr(colStart, delim - colStart));
+              }
+            }
+            int srcPos = 0;
+            while (lineNo > 1) {
+              srcPos = buffer.find('\n', srcPos);
+              if (srcPos == std::string::npos)
+                break;
+              srcPos++;
+              --lineNo;
+            }
+            if (srcPos != std::string::npos) {
+              int len = buffer.find('\n', srcPos);
+              if (len != std::string::npos) {
+                len -= srcPos;
+              }
+              std::cerr << "\t" << buffer.substr(srcPos, len) << std::endl;
+              if (colNo >= 0) {
+                std::cerr << "\t";
+                if (colNo > 0) {
+                  std::cerr << std::string(colNo - 1, '~');
+                }
+                std::cerr << "^" << std::endl;
+              }
+            }
+          }
+        }
+      }
+      pos++;
+    }
+  }
 }
 
 bool GLShader::addShader(GLShader::Type type, const std::string& name, int n)
@@ -113,65 +183,7 @@ bool GLShader::addShader(GLShader::Type type, const std::string& name, int n)
   }
 
   glCompileShader(shader);
-
-  GLsizei logSize;
-  glGetShaderiv(shader, GL_INFO_LOG_LENGTH, &logSize);
-  if (logSize) {
-    std::string infoLog(logSize, '\0');
-    glGetShaderInfoLog(shader, infoLog.size(), nullptr, infoLog.data());
-    int pos = 0;
-    while (pos < infoLog.size()) {
-      int start = pos;
-      pos = infoLog.find('\n', start);
-      if (pos == std::string::npos)
-        break;
-      std::string line = infoLog.substr(start, pos - start);
-      static const std::string whitespace("\0\n\r\t ", 5);
-      while (!line.empty() && whitespace.find(line.back()) != std::string::npos) {
-        line.pop_back();
-      }
-      if (!line.empty()) {
-        std::cerr << "[ERROR] " << filename << ": " << line << std::endl;
-        if (line.starts_with("0:")) {
-          int delim = line.find_first_not_of("0123456789", 2);
-          if (delim != std::string::npos) {
-            int lineNo = std::stoi(line.substr(2, delim - 2));
-            int colNo = -1;
-            if (line[delim] == '(') {
-              int colStart = delim + 1;
-              delim = line.find(')', delim);
-              if (delim != std::string::npos) {
-                colNo = std::stoi(line.substr(colStart, delim - colStart));
-              }
-            }
-            int srcPos = 0;
-            while (lineNo > 1) {
-              srcPos = buffer.find('\n', srcPos);
-              if (srcPos == std::string::npos)
-                break;
-              srcPos++;
-              --lineNo;
-            }
-            if (srcPos != std::string::npos) {
-              int len = buffer.find('\n', srcPos);
-              if (len != std::string::npos) {
-                len -= srcPos;
-              }
-              std::cerr << "\t" << buffer.substr(srcPos, len) << std::endl;
-              if (colNo >= 0) {
-                std::cerr << "\t";
-                if (colNo > 0) {
-                  std::cerr << std::string(colNo - 1, '~');
-                }
-                std::cerr << "^" << std::endl;
-              }
-            }
-          }
-        }
-      }
-      pos++;
-    }
-  }
+  outputInfoLog(true, filename, shader, buffer);
 
   if (PipSystem::glError()) {
     glDeleteShader(shader);
@@ -187,11 +199,14 @@ bool GLShader::addShader(GLShader::Type type, const std::string& name, int n)
 bool GLShader::link()
 {
   glLinkProgram(program);
-  if (!PipSystem::glError()) {
-    reflect();
-    return true;
+  GLint ok = GL_FALSE;
+  glGetProgramiv(program, GL_LINK_STATUS, &ok);
+  if (!ok) {
+    outputInfoLog(false, "linking " + name, program);
+    return false;
   }
-  return false;
+  reflect();
+  return true;
 }
 
 static GLShader::UseReleaser* currentReleaser = nullptr;

@@ -91,7 +91,7 @@ void Path::apply(const Pip::PointF& origin) const
         origin.x + step.args[0], origin.y + step.args[1],
         step.args[2],
         step.args[3], step.args[4],
-        step.args[5] != 0.0f
+        step.args[5] != 0.0f ? NVG_CW : NVG_CCW
       );
       break;
     case Rect:
