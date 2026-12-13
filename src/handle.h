@@ -25,13 +25,13 @@ protected:
 
 public:
   HandleBase(const HandleBase& other);
-  HandleBase(HandleBase&& other);
+  HandleBase(HandleBase&& other) noexcept;
   ~HandleBase();
 
   operator bool() const;
 
   HandleBase& operator=(const HandleBase& other);
-  HandleBase& operator=(HandleBase&& other);
+  HandleBase& operator=(HandleBase&& other) noexcept;
 
   void reset();
 };
@@ -52,9 +52,6 @@ public:
 };
 
 }
-
-template <typename T>
-class Handle;
 
 template <typename T>
 class Handle;
@@ -91,10 +88,10 @@ class Handle : public detail::HandleBase
 public:
   Handle() = default;
   Handle(const Handle<T>&) = default;
-  Handle(Handle<T>&&) = default;
+  Handle(Handle<T>&&) noexcept = default;
 
   Handle<T>& operator=(const Handle<T>&) = default;
-  Handle<T>& operator=(Handle<T>&&) = default;
+  Handle<T>& operator=(Handle<T>&&) noexcept = default;
 
   T* get() {
     if (!owner)

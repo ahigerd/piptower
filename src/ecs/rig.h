@@ -47,7 +47,6 @@ protected:
   void updateAnimation(float deltaTime);
 
 private:
-  std::function<void(RigBone*)> initBoneRenderer;
   RigData* data = nullptr;
   BonesMap m_bones;
 

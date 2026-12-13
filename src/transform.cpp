@@ -181,7 +181,7 @@ Vector4 Transform::globalOrientation() const
 {
   if (!parent)
     return orientation;
-  return parent->orientation * orientation;
+  return parent->globalOrientation() * orientation;
 }
 
 Vector3 Transform::forward() const

@@ -18,6 +18,8 @@ MouseMoveListener::~MouseMoveListener()
   --listenerCount;
   if (listenerCount == 0)
     PIP->disableMouseTracking();
+  if (PIP->lastHover == this)
+    PIP->lastHover = nullptr;
 }
 
 void MouseMoveListener::mouseMoveEvent(Pip::MouseEvent*)

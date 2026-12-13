@@ -32,7 +32,7 @@ protected:
     Rolled,
     Recalling,
   };
-  State state;
+  State rollState;
 
   void newSpin();
   void updateSpin(float deltaTime, float alpha, const Vector3& targetVec);

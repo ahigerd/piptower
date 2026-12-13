@@ -13,6 +13,8 @@ public:
   MeshRenderer(Entity* entity, Mesh* mesh = nullptr);
   MeshRenderer(Entity* entity, const std::string& path);
 
+  void onStart(Scene*) override;
+
   Pip::AABB aabb() const;
   Pip::AABB tightAABB() const;
   Pip::RectF screenRect() const override;

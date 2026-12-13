@@ -20,7 +20,7 @@ HandleBase::HandleBase(const HandleBase& other)
   operator=(other);
 }
 
-HandleBase::HandleBase(HandleBase&& other)
+HandleBase::HandleBase(HandleBase&& other) noexcept
 : owner(nullptr)
 {
   operator=(std::move(other));
@@ -52,7 +52,7 @@ HandleBase& HandleBase::operator=(const HandleBase& other)
   return *this;
 }
 
-HandleBase& HandleBase::operator=(HandleBase&& other)
+HandleBase& HandleBase::operator=(HandleBase&& other) noexcept
 {
   if (this == &other)
     return *this;

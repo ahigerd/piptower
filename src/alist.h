@@ -21,6 +21,10 @@ public:
   AList& operator=(const AList&) = default;
   AList& operator=(AList&&) = default;
 
+  const VEC::value_type& atIndex(std::size_t index) const {
+    return VEC::operator[](index);
+  }
+
   V& at(const K& key) {
     auto iter = find(key);
     if (iter == VEC::end())
@@ -46,7 +50,7 @@ public:
 
   V& operator[](K&& key) {
     auto iter = find(key);
-    if (iter == VEC::cend()) {
+    if (iter == VEC::end()) {
       VEC::emplace_back(value_type(std::move(key), V()));
       return VEC::back().second;
     }
@@ -78,8 +82,13 @@ public:
   }
 
   template <typename T, typename... ARGS>
-  void emplace(const T& key, ARGS... args) {
-    VEC::emplace_back(key, std::forward<ARGS>(args)...);
+  void emplace(const T& key, ARGS&&... args) {
+    auto iter = find(key);
+    if (iter != VEC::end()) {
+      iter->second = V(std::forward<ARGS>(args)...);
+    } else {
+      VEC::emplace_back(key, std::forward<ARGS>(args)...);
+    }
   }
 };
 

@@ -58,7 +58,6 @@ auto IniSection::keys() const {
   return ini->values | std::views::keys |
     std::views::filter([this](const std::string& key) { return key.starts_with(prefix) && key.find("/", prefix.size()) == std::string::npos; }) |
     std::views::transform([this](const std::string& key) {
-      std::string k = key.substr(prefix.size());
       std::size_t slash = key.rfind("/");
       return key.substr(slash + 1);
     });

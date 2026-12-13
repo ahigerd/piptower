@@ -23,10 +23,4 @@ void RigBone::onStart(Scene* scene)
   meshRenderer->shapeName = name;
   meshRenderer->origin = rig()->data->bones[name].origin;
   meshRenderer->inheritUniforms(parentRenderer);
-  /*
-  MeshRenderer* mr = dynamic_cast<MeshRenderer*>(parentRenderer);
-  if (mr) {
-    meshRenderer->mouseIgnore = mr->mouseIgnore;
-  }
-  */
 }

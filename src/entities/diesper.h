@@ -44,7 +44,6 @@ private:
   StateMachine<States, Actions, Diesper*> state;
   float waitTime;
   DieEntity* die;
-  Scene* scene;
 
   float targetZ;
 };

@@ -107,6 +107,7 @@ public:
   bool isDisabled() const;
   void setDisabled(bool disable);
 
+  Handle handle();
   Handle parent() const;
   void setParent(Entity* p);
   inline const std::vector<Entity*>& children() const { return childEntities; }
@@ -120,11 +121,14 @@ private:
 
   void addChild(Entity* child);
   void removeChild(Entity* child);
+  void startComponents();
 
   AList<std::type_index, BaseComponent*> rawComponents;
+  std::vector<BaseComponent*> unstartedComponents;
   std::vector<Entity*> childEntities;
   HandleOwner<Entity> handleOwner;
   Handle parentEntity;
+  Scene* currentScene;
   bool disabled;
 };
 
@@ -136,6 +140,7 @@ void BaseComponent::addToEntity()
 
   assert(!entity->rawComponents.contains(typeIndex));
   entity->rawComponents.emplace(typeIndex, static_cast<CRTP*>(this));
+  entity->unstartedComponents.push_back(this);
 }
 
 #endif
