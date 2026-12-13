@@ -23,6 +23,7 @@
 namespace {
 
 PipSystem* PipSystem_instance = nullptr;
+bool PipSystem_isShuttingDown = false;
 
 void onMouseMove(GLFWwindow*, double x, double y)
 {
@@ -51,8 +52,13 @@ PipSystem* PipSystem::instance()
   return PipSystem_instance;
 }
 
+bool PipSystem::isShuttingDown()
+{
+  return PipSystem_isShuttingDown;
+}
+
 PipSystem::PipSystem()
-: mouseGrabber(nullptr), lastHover(nullptr), window(nullptr), viewWidth(0), viewHeight(0), windowWidth(0), windowHeight(0)
+: lastHover(nullptr), window(nullptr), viewWidth(0), viewHeight(0), windowWidth(0), windowHeight(0), m_shutdown(false)
 {
   PipSystem_instance = this;
 
@@ -78,6 +84,8 @@ PipSystem::PipSystem()
 
 PipSystem::~PipSystem()
 {
+  PipSystem_isShuttingDown = true;
+
   nvgDeleteGLES3(nvgCtx);
   nvgCtx = nullptr;
 
@@ -157,11 +165,8 @@ void PipSystem::processEvents()
 
 void PipSystem::remove(Entity* entity)
 {
-  if (mouseGrabber == entity)
-    mouseGrabber = nullptr;
-
-  if (lastHover && lastHover == dynamic_cast<MouseMoveListener*>(entity))
-    lastHover = nullptr;
+  if (mouseGrabber.get() == entity)
+    mouseGrabber.reset();
 
   for (Scene* scene : scenes) {
     scene->remove(entity);
@@ -187,10 +192,12 @@ void PipSystem::postEvent(Pip::Event* event)
     Pip::MouseEvent* me = static_cast<Pip::MouseEvent*>(event);
     Pip::PointF pos = me->pos;
     if (me->type == Pip::Event::MouseDown) {
-      Entity* target = mouseGrabber ? mouseGrabber : currentScene->entityAt(pos);
+      Entity* target = mouseGrabber ? mouseGrabber.get() : currentScene->entityAt(pos);
       if (target) {
-        MouseButtonListener* listener = target->dynamicAncestor<MouseButtonListener>(&mouseGrabber);
+        Entity* newGrabber = nullptr;
+        MouseButtonListener* listener = target->dynamicAncestor<MouseButtonListener>(&newGrabber);
         if (listener) {
+          mouseGrabber = newGrabber->handle();
           listener->mouseDownEvent(me);
           return;
         }
@@ -208,7 +215,7 @@ void PipSystem::postEvent(Pip::Event* event)
           listener->mouseUpEvent(me);
         }
       }
-      mouseGrabber = nullptr;
+      mouseGrabber.reset();
     } else {
       for (HUDElement* element : currentScene->hudElements()) {
         Entity* listenerEntity = nullptr;

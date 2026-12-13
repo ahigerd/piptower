@@ -74,7 +74,7 @@ void DiceHand::onHUDRender(Scene*)
 void DiceHand::mouseDownEvent(Pip::MouseEvent* event)
 {
   if (rollTimer < 0) {
-    if (rolled >= dice.size()) {
+    if (rolled >= int(dice.size()) || rolled == -1) {
       rollTimer = 0;
       rolled = -1;
     } else {

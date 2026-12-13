@@ -40,7 +40,7 @@ public:
     StrideSpan* span;
   };
 
-  struct const_iterator : public std::span<T>
+  struct const_iterator : public std::span<T>::const_iterator
   {
     const_iterator() = default;
     const_iterator(const const_iterator&) = default;
@@ -80,8 +80,8 @@ public:
 
   StrideSpan& operator=(const StrideSpan<T, STRIDE>&) = default;
   StrideSpan& operator=(StrideSpan<T, STRIDE>&&) = default;
-  StrideSpan& operator=(const std::span<T>& span) { this->span = span; }
-  StrideSpan& operator=(std::span<T>&& span) { this->span = std::move(span); }
+  StrideSpan& operator=(const std::span<T>& span) { this->span = span; return *this; }
+  StrideSpan& operator=(std::span<T>&& span) { this->span = std::move(span); return *this; }
 
   iterator begin() { return iterator(this, span.begin()); }
   const_iterator begin() const { return const_iterator(this, span.cbegin()); }

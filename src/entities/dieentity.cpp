@@ -3,12 +3,12 @@
 DieEntity::DieEntity(int dieIndex)
 : DieBase("res/die.rig"), dieIndex(dieIndex), recallTime(0), glowTime(0)
 {
-  // initializers only
+  reset();
 }
 
 void DieEntity::onUpdate(float deltaTime)
 {
-  if (state == Rolled) {
+  if (rollState == Rolled) {
     DieBase::updateOutline(deltaTime);
     if (comboPower > 0) {
       glowTime += deltaTime * 5;
@@ -30,9 +30,9 @@ void DieEntity::mouseDownEvent(Pip::MouseEvent* event)
 {
   if (dieIndex < 0)
     return;
-  if (state == Idle)
+  if (rollState == Idle)
     roll(transform.position + Vector3({{ 0, -1, -5 }}));
-  else if (state == Rolled)
+  else if (rollState == Rolled)
     recall();
 }
 
@@ -45,6 +45,7 @@ void DieEntity::reset()
 {
   comboPower = 0;
   glowTime = 0;
+  isSecondCombo = false;
 }
 
 void DieEntity::setCombo(int power, int index, bool isSecond)

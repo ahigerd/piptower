@@ -45,7 +45,7 @@ const StateMachine<Diesper::States, Diesper::Actions, Diesper*> states({
 }, Diesper::Start);
 
 Diesper::Diesper()
-: DieBase("res/diesper.rig"), normalMap("res/diesper.normal.png"), state(states, this), waitTime(1), die(nullptr)
+: DieBase("res/diesper.rig"), normalMap("res/diesper.normal.png"), state(states, this), waitTime(1), die(nullptr), targetZ(-21.5)
 {
   transform.position = Vector3({{ 0, yOffset, -33.5 }});
   rig.onAnimationComplete = [this](const std::string& name){ onAnimationComplete(name); };
@@ -90,6 +90,7 @@ void Diesper::onUpdate(float deltaTime)
       //state.setState(Fold);
       //play("unfold", -1);
     }
+    [[fallthrough]];
   case UnfoldWait:
     transform.position.y() = yOffset;
     break;

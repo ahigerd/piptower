@@ -1,6 +1,7 @@
 #ifndef PIP_PIPSYSTEM_H
 #define PIP_PIPSYSTEM_H
 
+#include "handle.h"
 #include <chrono>
 #include <string>
 #include <vector>
@@ -21,6 +22,7 @@ struct NVGcontext;
 
 class PipSystem
 {
+  friend class MouseMoveListener;
   friend class Scene;
 public:
   static PipSystem* instance();
@@ -29,6 +31,7 @@ public:
   ~PipSystem();
 
   int exec();
+  static bool isShuttingDown();
 
   void remove(Entity* entity);
 
@@ -52,7 +55,7 @@ private:
 
   std::chrono::time_point<std::chrono::steady_clock> frameTimer;
   std::vector<Scene*> scenes;
-  Entity* mouseGrabber;
+  Handle<Entity> mouseGrabber;
   MouseMoveListener* lastHover;
   GLFWwindow* window;
   NVGcontext* nvgCtx;
@@ -61,6 +64,7 @@ private:
   int windowWidth;
   int windowHeight;
   float m_pixelRatio;
+  bool m_shutdown;
 };
 
 #define PIP PipSystem::instance()

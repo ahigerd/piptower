@@ -38,6 +38,9 @@ GLShader::GLShader()
 
 GLShader::~GLShader()
 {
+  if (PipSystem::isShuttingDown())
+    return;
+
   glDeleteProgram(program);
   for (std::uint32_t shader : shaders) {
     glDeleteShader(shader);
@@ -77,8 +80,8 @@ bool GLShader::addShader(GLShader::Type type, const std::string& name, int n)
     int start = pos;
     pos += sizeof("#include ") - 1; // subtract off null terminator
     int nlPos = buffer.find("\n", pos);
-    std::string includePath = buffer.substr(pos, nlPos - pos);
-    while (includePath.size() > 2 && includePath.back() == ' ')
+    std::string includePath = buffer.substr(pos, nlPos == std::string::npos ? std::string::npos : (nlPos - pos));
+    while (includePath.size() > 2 && (includePath.back() == ' ' || includePath.back() == '\r'))
       includePath.pop_back();
     if (includePath.size() < 2 || includePath.front() != '"' || includePath.back() != '"') {
       std::cerr << "[ERROR] " << filename << ": Error in #include directive: " << includePath << std::endl;
@@ -92,7 +95,7 @@ bool GLShader::addShader(GLShader::Type type, const std::string& name, int n)
       std::cerr << "[ERROR] " << filename << ": unable to read included file " << includePath << std::endl;
       return false;
     }
-    buffer.replace(start, nlPos - start, src);
+    buffer.replace(start, nlPos == std::string::npos ? std::string::npos : (nlPos - start), src);
   }
 
   pos = 0;
@@ -122,7 +125,7 @@ bool GLShader::addShader(GLShader::Type type, const std::string& name, int n)
       pos = infoLog.find('\n', start);
       if (pos == std::string::npos)
         break;
-      std::string line = infoLog.substr(start, pos);
+      std::string line = infoLog.substr(start, pos - start);
       static const std::string whitespace("\0\n\r\t ", 5);
       while (!line.empty() && whitespace.find(line.back()) != std::string::npos) {
         line.pop_back();

@@ -18,7 +18,7 @@ GLBufferBase::GLBufferBase(GLBufferBase&& other) noexcept
 
 GLBufferBase::~GLBufferBase()
 {
-  if (m_created) {
+  if (m_created && !PipSystem::isShuttingDown()) {
     glDeleteBuffers(1, &m_buffer);
   }
 }
@@ -92,7 +92,6 @@ void GLBufferBase::release()
   if (m_bound) {
     glBindBuffer(m_bufferType, 0);
     m_bound = false;
-    m_dirty = true;
   }
 }
 

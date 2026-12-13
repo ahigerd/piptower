@@ -18,6 +18,10 @@ BaseComponent::~BaseComponent()
       entity->rawComponents.erase(iter);
     }
   }
+  auto iter2 = std::find(entity->unstartedComponents.begin(), entity->unstartedComponents.end(), this);
+  if (iter2 != entity->unstartedComponents.end()) {
+    entity->unstartedComponents.erase(iter2);
+  }
 }
 
 void BaseComponent::onStart(Scene* scene)
@@ -31,7 +35,7 @@ void BaseComponent::onUpdate(float deltaTime)
 }
 
 Entity::Entity()
-: handleOwner(this), disabled(false)
+: handleOwner(this), currentScene(nullptr), disabled(false)
 {
   // initializers only
 }
@@ -40,15 +44,28 @@ Entity::~Entity()
 {
   if (parentEntity)
     parentEntity->removeChild(this);
-  PIP->remove(this);
+  if (!PipSystem::isShuttingDown())
+    PIP->remove(this);
+}
+
+void Entity::startComponents()
+{
+  if (!currentScene)
+    return;
+
+  while (!unstartedComponents.empty()) {
+    BaseComponent* c = unstartedComponents.front();
+    unstartedComponents.erase(unstartedComponents.begin());
+    c->onStart(currentScene);
+  }
 }
 
 void Entity::start(Scene* scene)
 {
-  for (auto& [_, c] : rawComponents) {
-    c->onStart(scene);
-  }
+  currentScene = scene;
+  startComponents();
   onStart(scene);
+  startComponents();
 }
 
 void Entity::onStart(Scene*)
@@ -58,6 +75,7 @@ void Entity::onStart(Scene*)
 
 void Entity::update(float deltaTime)
 {
+  startComponents();
   for (auto& [_, c] : rawComponents) {
     c->onUpdate(deltaTime);
   }
@@ -67,6 +85,11 @@ void Entity::update(float deltaTime)
 void Entity::onUpdate(float deltaTime)
 {
   // base implementation does nothing
+}
+
+Entity::Handle Entity::handle()
+{
+  return handleOwner.get();
 }
 
 Entity::Handle Entity::parent() const

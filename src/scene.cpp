@@ -332,15 +332,18 @@ detail::ComponentView<Renderer> Scene::renderers() const
 
 detail::ComponentViewFunc<MeshRenderer> Scene::meshRenderers(bool fromMouse) const
 {
-  std::function<bool(MeshRenderer*)> predicate = [fromMouse](MeshRenderer* c) {
-    return c && (!fromMouse || !c->mouseIgnore);
+  static const std::function<bool(MeshRenderer*)> mousePredicate = [](MeshRenderer* c) {
+    return c && !c->mouseIgnore;
+  };
+  static const std::function<bool(MeshRenderer*)> noMousePredicate = [](MeshRenderer* c) {
+    return c;
   };
   return sceneEntities |
     std::views::transform(+[](Entity* e) -> MeshRenderer* {
       Renderer* r = e->component<Renderer>();
       return dynamic_cast<MeshRenderer*>(r);
     }) |
-    std::views::filter(predicate);
+    std::views::filter(fromMouse ? mousePredicate : noMousePredicate);
 }
 
 void Scene::initShadow()

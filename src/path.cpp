@@ -61,10 +61,10 @@ void Path::apply(const Pip::PointF& origin) const
   for (const Step& step : steps) {
     switch (step.action) {
     case Move:
-      nvgMoveTo(ctx, origin.x + step.args[0], origin.x + step.args[1]);
+      nvgMoveTo(ctx, origin.x + step.args[0], origin.y + step.args[1]);
       break;
     case Line:
-      nvgLineTo(ctx, origin.x + step.args[0], origin.x + step.args[1]);
+      nvgLineTo(ctx, origin.x + step.args[0], origin.y + step.args[1]);
       break;
     case Bezier:
       nvgBezierTo(ctx,
@@ -101,7 +101,7 @@ void Path::apply(const Pip::PointF& origin) const
       nvgRoundedRect(ctx, origin.x + step.args[0], origin.y + step.args[1], step.args[2], step.args[3], step.args[4]);
       break;
     case Ellipse:
-      nvgEllipse(ctx, origin.x + step.args[0], origin.x + step.args[1], step.args[2], step.args[3]);
+      nvgEllipse(ctx, origin.x + step.args[0], origin.y + step.args[1], step.args[2], step.args[3]);
       break;
     case Circle:
       nvgCircle(ctx, origin.x + step.args[0], origin.y + step.args[1], step.args[2]);

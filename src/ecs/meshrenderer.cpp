@@ -9,6 +9,17 @@
 MeshRenderer::MeshRenderer(Entity* entity, Mesh* mesh)
 : Renderer(entity), mesh(mesh), selectedMaterials(nullptr)
 {
+  // initializers only
+}
+
+MeshRenderer::MeshRenderer(Entity* entity, const std::string& path)
+: MeshRenderer(entity, Mesh::loadCached(path))
+{
+  // forwarded initializers only
+}
+
+void MeshRenderer::onStart(Scene*)
+{
   MouseMoveListener* mm = entity->dynamicAncestor<MouseMoveListener>();
   if (mm) {
     mouseIgnore = false;
@@ -18,12 +29,6 @@ MeshRenderer::MeshRenderer(Entity* entity, Mesh* mesh)
       mouseIgnore = false;
     }
   }
-}
-
-MeshRenderer::MeshRenderer(Entity* entity, const std::string& path)
-: MeshRenderer(entity, Mesh::loadCached(path))
-{
-  // forwarded initializers only
 }
 
 Pip::AABB MeshRenderer::aabb() const

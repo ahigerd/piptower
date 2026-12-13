@@ -4,14 +4,13 @@
 #include <cstdlib>
 
 DieBase::DieBase(const std::string& rigPath)
-: rig(this, rigPath), meshRenderer(this, rig.mesh()), state(Idle), recallTime(0), rollTime(0), rollValue(-1)
+: rig(this, rigPath), meshRenderer(this, nullptr), rollState(Idle), recallTime(0), rollTime(0), rollValue(-1)
 {
-  // initializers only
+  meshRenderer.setShader(GLShader::loadCached("die"));
 }
 
 void DieBase::onStart(Scene* scene)
 {
-  component<Renderer>()->setShader(GLShader::loadCached("die"));
   origin = transform.position;
   newSpin();
 }
@@ -28,7 +27,7 @@ void DieBase::updateSpin(float deltaTime, float alpha, const Vector3& targetVec)
   float ease = std::sqrt(alpha);
   float easeRev = rev * rev;
 
-  if (state == Recalling) {
+  if (rollState == Recalling) {
     transform.position = Transform::lerp(ease, jumpDest, origin);
   } else {
     transform.position = Transform::lerp(ease, origin, jumpDest);
@@ -53,7 +52,6 @@ void DieBase::updateSpin(float deltaTime, float alpha, const Vector3& targetVec)
 
 void DieBase::updateOutline(float deltaTime)
 {
-  MeshRenderer* mr = dynamic_cast<MeshRenderer*>(component<Renderer>());
   if (selected) {
     if (outlineDir) {
       outlineTime -= deltaTime * 4;
@@ -69,20 +67,17 @@ void DieBase::updateOutline(float deltaTime)
       }
     }
     float ow = outlineTime;
-    if (mr)
-      mr->setOutline(ow + 1, Vector4({{ 0, 1, 1, 1.f - ow * .75f }}));
+    meshRenderer.setOutline(ow + 1, Vector4({{ 0, 1, 1, 1.f - ow * .75f }}));
   } else if (hovered) {
-    if (mr)
-      mr->setOutline(2, Vector4({{ 0, 1, 1, .5f }}));
+    meshRenderer.setOutline(2, Vector4({{ 0, 1, 1, .5f }}));
   } else {
-    if (mr)
-      mr->setOutline(0);
+    meshRenderer.setOutline(0);
   }
 }
 
 void DieBase::onUpdate(float deltaTime)
 {
-  if (state == Rolling || state == Recalling) {
+  if (rollState == Rolling || rollState == Recalling) {
     hovered = false;
     selected = false;
   } else {
@@ -92,11 +87,11 @@ void DieBase::onUpdate(float deltaTime)
   //if (isDisabled())
   //  return;
 
-  if (state == Recalling) {
+  if (rollState == Recalling) {
     recallTime -= deltaTime;
     if (recallTime <= 0) {
       recallTime = 0;
-      state = Idle;
+      rollState = Idle;
     }
 
     float t = 1.f - recallTime * 4.f;
@@ -107,11 +102,11 @@ void DieBase::onUpdate(float deltaTime)
     return;
   }
 
-  if (state == Rolled) {
+  if (rollState == Rolled) {
     return;
   }
 
-  if (state == Idle) {
+  if (rollState == Idle) {
     updateSpin(deltaTime, 0, targetVec);
     return;
   }
@@ -120,7 +115,7 @@ void DieBase::onUpdate(float deltaTime)
     rollTime -= deltaTime;
     if (rollTime <= 0) {
       rollTime = 0;
-      state = Rolled;
+      rollState = Rolled;
     }
   }
 
@@ -144,10 +139,10 @@ void DieBase::newSpin()
 
 void DieBase::roll(const Vector3& destPos)
 {
-  if (state != Idle) {
+  if (rollState != Idle) {
     return;
   }
-  state = Rolling;
+  rollState = Rolling;
   jumpDest = destPos;
   rollTime = 1;
   rollValue = std::rand() % 6;
@@ -160,8 +155,8 @@ void DieBase::roll(const Vector3& destPos)
 
 void DieBase::recall()
 {
-  if (state == Rolled) {
-    state = Recalling;
+  if (rollState == Rolled) {
+    rollState = Recalling;
     recallTime = 0.25f;
     rollValue = -1;
     newSpin();
@@ -170,30 +165,24 @@ void DieBase::recall()
 
 int DieBase::value() const
 {
-  if (state != Rolled)
+  if (rollState != Rolled)
     return 0;
   return rollValue + 1;
 }
 
 void DieBase::setGlow(float level, bool isSecond)
 {
-  Renderer* r = component<Renderer>();
-  if (!r)
-    return;
-  r->setUniform("glowStrength", level);
+  meshRenderer.setUniform("glowStrength", level);
   if (isSecond) {
-    r->setUniform("glowColor", Vector3({{ 1.f, 0.4f, 0.f }}));
+    meshRenderer.setUniform("glowColor", Vector3({{ 1.f, 0.4f, 0.f }}));
   } else {
-    r->setUniform("glowColor", Vector3({{ 0.f, 1.f, 1.f }}));
+    meshRenderer.setUniform("glowColor", Vector3({{ 0.f, 1.f, 1.f }}));
   }
 }
 
 void DieBase::setMaterials(const Pip::MaterialSet* mats)
 {
-  MeshRenderer* r = dynamic_cast<MeshRenderer*>(component<Renderer>());
-  if (!r)
-    return;
-  r->selectedMaterials = mats;
+  meshRenderer.selectedMaterials = mats;
 }
 
 void DieBase::enterEvent(Pip::MouseEvent* event)

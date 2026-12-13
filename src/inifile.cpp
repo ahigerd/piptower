@@ -72,8 +72,12 @@ bool IniFile::parse(std::istream& src)
     auto start = line.find_first_not_of(" \t");
     if (start == std::string::npos)
       continue;
-    auto len = line.find_last_not_of(" \t\r\n") + 1;
-    line = line.substr(start, len - start);
+    auto len = line.find_last_not_of(" \t\r\n");
+    if (len == std::string::npos) {
+      line = line.substr(start);
+    } else {
+      line = line.substr(start, len + 1 - start);
+    }
     if (line[0] == '#' || line[0] == ';')
       continue;
     if (line[0] == '[') {

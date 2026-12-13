@@ -198,9 +198,9 @@ Pip::AABB Mesh::tightAABB(const Matrix4& transform) const
 
   Pip::AABB result;
   for (const auto& [_, shape] : shapes) {
-    cachedAabb.unite(tightAABB(shape, transform));
+    result.unite(tightAABB(shape, transform));
   }
-  return cachedAabb;
+  return result;
 }
 
 Pip::AABB Mesh::tightAABB(const std::string& shape, const Matrix4& transform) const
@@ -245,7 +245,7 @@ Pip::AABB Mesh::tightAABB(const Mesh::Shape& shape, const Matrix4& transform) co
 
 Mesh::MeshBuffers::~MeshBuffers()
 {
-  if (vao) {
+  if (vao && !PipSystem::isShuttingDown()) {
     glDeleteVertexArrays(1, &vao);
   }
 }
@@ -264,7 +264,8 @@ void Mesh::MeshBuffers::fillTangents()
     auto [du1, dv1] = uv[i] - uv[i - 2];
     auto [du2, dv2] = uv[i - 1] - uv[i - 2];
 
-    float r = 1.0f / (du1 * dv2 - du2 * dv1);
+    float d = (du1 * dv2 - du2 * dv1);
+    float r = std::abs(d) > 1e-8f ? 1.0f / d : 0.0f;
     Vector3 t = (edge1 * dv2 - edge2 * dv1) * r;
     Vector3 b = (edge2 * du1 - edge1 * du2) * r;
 
