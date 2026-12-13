@@ -50,6 +50,8 @@ public:
   Entity();
   virtual ~Entity();
 
+  void deleteLater();
+
   template <typename COMPONENT>
   requires std::derived_from<COMPONENT, BaseComponent>
   COMPONENT* component() const

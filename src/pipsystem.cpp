@@ -161,6 +161,13 @@ void PipSystem::processEvents()
 
   glfwSwapBuffers(window);
   glfwPollEvents();
+
+  std::vector<Handle<Entity>> toDestroy;
+  destroyingEntities.swap(toDestroy);
+  for (Entity::Handle& handle : toDestroy) {
+    if (handle)
+      delete handle.get();
+  }
 }
 
 void PipSystem::remove(Entity* entity)
@@ -171,6 +178,12 @@ void PipSystem::remove(Entity* entity)
   for (Scene* scene : scenes) {
     scene->remove(entity);
   }
+}
+
+void PipSystem::deleteLater(Entity* entity)
+{
+  remove(entity);
+  destroyingEntities.emplace_back(entity->handle());
 }
 
 void PipSystem::enableMouseTracking()
@@ -235,20 +248,26 @@ void PipSystem::postEvent(Pip::Event* event)
           listener->leaveEvent(&leaveEvent);
         }
       }
-      Entity* target = currentScene->entityAt(pos);
-      MouseMoveListener* listener = target ? target->dynamicAncestor<MouseMoveListener>(&target) : nullptr;
-      if (lastHover && listener != lastHover) {
+      HUDElement* hud = currentScene->elementAt(pos);
+      MeshRenderer* mesh = hud ? nullptr : currentScene->meshAt(pos);
+      Entity* target = hud ? hud->entity : (mesh ? mesh->entity : nullptr);
+      Entity* owner = nullptr;
+      MouseMoveListener* listener = target ? target->dynamicAncestor<MouseMoveListener>(&owner) : nullptr;
+      Entity::Handle hover = owner ? owner->handle() : Entity::Handle();
+      if (mesh && lastHover && listener != lastHover) {
         Pip::MouseEvent leaveEvent(Pip::Event::Leave, me->pos.x, me->pos.y);
-        lastHover->leaveEvent(&leaveEvent);
+        MouseMoveListener* l = lastHover;
         lastHover = nullptr;
+        l->leaveEvent(&leaveEvent);
       }
-      if (!listener)
+      if (!listener || !hover)
         return;
-      MeshRenderer* mesh = dynamic_cast<MeshRenderer*>(target->ancestorComponent<Renderer>());
-      if (mesh && !lastHover) {
+      if (!lastHover) {
         Pip::MouseEvent enterEvent(Pip::Event::Enter, me->pos.x, me->pos.y);
-        listener->enterEvent(&enterEvent);
         lastHover = listener;
+        listener->enterEvent(&enterEvent);
+        if (!hover)
+          return;
       }
       listener->mouseMoveEvent(me);
     }

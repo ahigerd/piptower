@@ -48,6 +48,11 @@ Entity::~Entity()
     PIP->remove(this);
 }
 
+void Entity::deleteLater()
+{
+  PIP->deleteLater(this);
+}
+
 void Entity::startComponents()
 {
   if (!currentScene)
