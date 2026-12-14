@@ -37,13 +37,6 @@ Rig::~Rig()
   // no-op
 }
 
-void Rig::onStart(Scene* scene)
-{
-  for (auto& child : bones()) {
-    scene->add(child.get());
-  }
-}
-
 void Rig::onUpdate(float deltaTime)
 {
   updateAnimation(deltaTime);

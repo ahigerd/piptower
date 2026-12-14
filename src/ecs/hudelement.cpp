@@ -53,16 +53,31 @@ Pip::RectF HUDElement::windowBounds() const
 void HUDElement::render(Scene* scene)
 {
   ctx = PIP->nvgContext();
-  nvgSave(ctx);
-  nvgReset(ctx);
+  save();
+  reset();
 
   if (renderCB)
     renderCB(scene);
 
-  nvgRestore(ctx);
+  restore();
 
   for (HUDElement* child : m_children)
     child->render(scene);
+}
+
+void HUDElement::save()
+{
+  nvgSave(ctx);
+}
+
+void HUDElement::reset()
+{
+  nvgReset(ctx);
+}
+
+void HUDElement::restore()
+{
+  nvgRestore(ctx);
 }
 
 void HUDElement::setStrokeWidth(float width)

@@ -51,6 +51,10 @@ public:
 
   void render(Scene*);
 
+  void save();
+  void reset();
+  void restore();
+
   void setStrokeWidth(float width);
   void setStrokeStyle(const NVGcolor& color);
   void setStrokeStyle(const NVGpaint& style);
