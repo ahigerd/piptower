@@ -3,11 +3,11 @@
 
 #include "ecs/entity.h"
 #include "ecs/hudelement.h"
+#include "entities/dieentity.h"
 #include "mousebuttonlistener.h"
 #include <memory>
 #include <vector>
 
-class DieEntity;
 class Scene;
 
 class DiceHand : public Entity, public MouseButtonListener

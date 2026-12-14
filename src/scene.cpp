@@ -5,11 +5,6 @@
 #include "ecs/meshrenderer.h"
 #include <GLES3/gl3.h>
 
-// TODO: load this somewhere less hacky
-#include "entities/battlefield.h"
-#include "entities/dicehand.h"
-#include "entities/diesper.h"
-
 static const int SHADOW_SIZE = 2048;
 
 Scene::Scene()
@@ -24,10 +19,6 @@ Scene::Scene()
   camera.position.y() = 15;
   camera.position.z() = 0;
   camera.setEulerAngles(M_PI / -4, M_PI / -4, 0);
-
-  add(new Battlefield());
-  add(new DiceHand(this));
-  add(new Diesper());
 }
 
 Scene::~Scene()
@@ -35,6 +26,8 @@ Scene::~Scene()
   auto iter = std::find(PIP->scenes.begin(), PIP->scenes.end(), this);
   if (iter != PIP->scenes.end())
     PIP->scenes.erase(iter);
+  if (PIP->currentScene == this)
+    PIP->setCurrentScene(nullptr);
 
   if (shadowTex)
     glDeleteTextures(1, &shadowTex);

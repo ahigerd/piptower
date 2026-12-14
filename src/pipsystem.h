@@ -48,6 +48,8 @@ public:
   static bool glError(const std::string& context = std::string());
 
   Scene* currentScene;
+  void addScene(Scene* scene);
+  void setCurrentScene(Scene* scene);
 
 private:
   void processEvents();
