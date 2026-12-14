@@ -2,6 +2,7 @@
 #define PIP_GRAPHICS_H
 
 #include <string>
+#include "geometry.h"
 
 struct NVGcontext;
 
@@ -22,6 +23,8 @@ public:
   float lineHeight = 1.0f;
 
   void makeCurrent();
+
+  Pip::RectF textBounds(const std::string& text) const;
 
 private:
   NVGcontext* ctx;

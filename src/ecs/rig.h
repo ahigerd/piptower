@@ -2,7 +2,6 @@
 #define PIP_RIG_H
 
 #include "entity.h"
-#include "meshrenderer.h"
 #include "rigbone.h"
 #include "rigdata.h"
 #include <functional>
@@ -23,7 +22,6 @@ public:
   Rig(Entity* entity, RigData* data);
   virtual ~Rig();
 
-  void onStart(Scene* scene) override;
   void onUpdate(float deltaTime) override;
 
   Mesh* mesh() const;

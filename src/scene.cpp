@@ -292,6 +292,10 @@ void Scene::add(Entity* entity)
   if (std::find(startingEntities.begin(), startingEntities.end(), entity) != startingEntities.end())
     return;
   startingEntities.push_back(entity->handle());
+
+  for (Entity* child : entity->children()) {
+    add(child);
+  }
 }
 
 bool Scene::isRemoving(Entity* entity) const

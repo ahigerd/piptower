@@ -21,4 +21,17 @@ void Font::makeCurrent()
   nvgTextLineHeight(ctx, lineHeight);
 }
 
+Pip::RectF Font::textBounds(const std::string& text) const
+{
+  Pip::RectF bounds;
+  nvgSave(ctx);
+
+  nvgTextBounds(ctx, 0, 0, text.c_str(), nullptr, bounds.bounds);
+  bounds.width -= bounds.x;
+  bounds.height -= bounds.y;
+
+  nvgRestore(ctx);
+  return bounds;
+}
+
 }
