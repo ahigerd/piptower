@@ -37,7 +37,11 @@ ifeq ($(TEST_BUILD),)
 	SRC :=
 else
 	SRC := ../src/
+ifeq ($(TOOLS_BUILD),)
 	BEAR_TARGET := piptower_tests
+else
+	BEAR_TARGET := piptower_tools
+endif
 endif
 
 HEADERS := $(wildcard $(SRC)*.h $(SRC)*/*.h)
