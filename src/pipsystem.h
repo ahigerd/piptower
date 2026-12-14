@@ -26,7 +26,7 @@ class PipSystem
 public:
   static PipSystem* instance();
 
-  PipSystem();
+  PipSystem(const char* windowTitle = nullptr);
   ~PipSystem();
 
   int exec();

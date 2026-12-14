@@ -3,10 +3,12 @@ compile_commands.json
 .build
 .build_debug
 .build_tests
+.build_tools
 .build_wasm
 piptower
 piptower_d
 piptower_tests
+rigtool
 wasm
 *.ttf
 nanovg

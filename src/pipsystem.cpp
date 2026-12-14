@@ -57,7 +57,7 @@ bool PipSystem::isShuttingDown()
   return PipSystem_isShuttingDown;
 }
 
-PipSystem::PipSystem()
+PipSystem::PipSystem(const char* windowTitle)
 : currentScene(nullptr), lastHover(nullptr), window(nullptr), viewWidth(0), viewHeight(0), windowWidth(0), windowHeight(0), m_shutdown(false)
 {
   PipSystem_instance = this;
@@ -70,7 +70,8 @@ PipSystem::PipSystem()
 
   glfwWindowHint(GLFW_SAMPLES, 4);
   glfwWindowHint(GLFW_STENCIL_BITS, 8);
-  window = glfwCreateWindow(800, 600, "Pip's Tower", nullptr, nullptr);
+  const char* title = windowTitle ? windowTitle : "Pip's Tower";
+  window = glfwCreateWindow(800, 600, title, nullptr, nullptr);
   glfwMakeContextCurrent(window);
   glfwSetMouseButtonCallback(window, onMouseButton);
 
