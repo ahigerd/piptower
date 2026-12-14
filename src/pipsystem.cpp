@@ -58,7 +58,7 @@ bool PipSystem::isShuttingDown()
 }
 
 PipSystem::PipSystem()
-: lastHover(nullptr), window(nullptr), viewWidth(0), viewHeight(0), windowWidth(0), windowHeight(0), m_shutdown(false)
+: currentScene(nullptr), lastHover(nullptr), window(nullptr), viewWidth(0), viewHeight(0), windowWidth(0), windowHeight(0), m_shutdown(false)
 {
   PipSystem_instance = this;
 
@@ -78,8 +78,6 @@ PipSystem::PipSystem()
 
   // precache shader
   GLShader::loadCached("basic");
-
-  currentScene = new Scene();
 }
 
 PipSystem::~PipSystem()
@@ -136,7 +134,9 @@ void PipSystem::processEvents()
 
   if (resized) {
     m_pixelRatio = static_cast<float>(viewWidth) / static_cast<float>(windowWidth);
-    currentScene->setViewRect(Pip::RectF(0, 0, windowWidth, windowHeight));
+    if (currentScene) {
+      currentScene->setViewRect(Pip::RectF(0, 0, windowWidth, windowHeight));
+    }
   }
 
   glViewport(0, 0, viewWidth, viewHeight);
@@ -295,4 +295,23 @@ bool PipSystem::glError(const std::string& context)
   }
   return hasError;
 #endif
+}
+
+void PipSystem::addScene(Scene* scene)
+{
+  scenes.push_back(scene);
+  if (!currentScene) {
+    setCurrentScene(scene);
+  }
+}
+
+void PipSystem::setCurrentScene(Scene* scene)
+{
+  currentScene = scene;
+  if (!currentScene) {
+    if (scenes.empty())
+      return;
+    currentScene = scenes.back();
+  }
+  currentScene->setViewRect(Pip::RectF(0, 0, windowWidth, windowHeight));
 }
