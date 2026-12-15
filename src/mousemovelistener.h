@@ -8,7 +8,9 @@ class MouseEvent;
 class MouseMoveListener
 {
 public:
-  MouseMoveListener();
+  static bool isMouseTracking();
+
+  MouseMoveListener(bool tracking = true);
   virtual ~MouseMoveListener();
 
   virtual void mouseMoveEvent(Pip::MouseEvent* event);
@@ -16,10 +18,12 @@ public:
   virtual void leaveEvent(Pip::MouseEvent* event);
 
   bool containsMouse() const { return m_containsMouse; }
+  bool isTracking() const { return m_tracking; }
 
 private:
   friend class PipSystem;
   bool m_containsMouse;
+  bool m_tracking;
 };
 
 #endif

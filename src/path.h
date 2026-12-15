@@ -16,6 +16,8 @@ public:
   Path& operator=(const Path&) = default;
   Path& operator=(Path&&) = default;
 
+  void clear();
+
   void moveTo(float x, float y);
   inline void moveTo(const Pip::PointF& pos) { moveTo(pos.x, pos.y); }
 

@@ -3,18 +3,30 @@
 
 namespace {
 int listenerCount = 0;
+int trackerCount = 0;
 }
 
-MouseMoveListener::MouseMoveListener()
-: m_containsMouse(false)
+bool MouseMoveListener::isMouseTracking()
+{
+  return trackerCount > 0;
+}
+
+MouseMoveListener::MouseMoveListener(bool tracking)
+: m_containsMouse(false), m_tracking(tracking)
 {
   if (listenerCount == 0)
     PIP->enableMouseTracking();
   ++listenerCount;
+  if (m_tracking) {
+    ++trackerCount;
+  }
 }
 
 MouseMoveListener::~MouseMoveListener()
 {
+  if (m_tracking) {
+    --trackerCount;
+  }
   --listenerCount;
   if (listenerCount == 0)
     PIP->disableMouseTracking();

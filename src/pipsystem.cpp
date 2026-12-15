@@ -231,6 +231,9 @@ void PipSystem::postEvent(Pip::Event* event)
       }
       mouseGrabber.reset();
     } else {
+      if (!MouseMoveListener::isMouseTracking() && !mouseGrabber) {
+        return;
+      }
       for (HUDElement* element : currentScene->hudElements()) {
         Entity* listenerEntity = nullptr;
         MouseMoveListener* listener = element->entity->dynamicAncestor<MouseMoveListener>(&listenerEntity);
@@ -249,11 +252,22 @@ void PipSystem::postEvent(Pip::Event* event)
           listener->leaveEvent(&leaveEvent);
         }
       }
-      HUDElement* hud = currentScene->elementAt(pos);
-      MeshRenderer* mesh = hud ? nullptr : currentScene->meshAt(pos);
-      Entity* target = hud ? hud->entity : (mesh ? mesh->entity : nullptr);
+      HUDElement* hud;
+      MeshRenderer* mesh;
+      Entity* target = mouseGrabber.get();
+      if (target) {
+        hud = target->component<HUDElement>();
+        mesh = hud ? nullptr : dynamic_cast<MeshRenderer*>(target->component<Renderer>());
+      } else {
+        hud = currentScene->elementAt(pos);
+        mesh = hud ? nullptr : currentScene->meshAt(pos);
+        target = hud ? hud->entity : (mesh ? mesh->entity : nullptr);
+      }
       Entity* owner = nullptr;
       MouseMoveListener* listener = target ? target->dynamicAncestor<MouseMoveListener>(&owner) : nullptr;
+      if (listener && !listener->isTracking() && mouseGrabber != owner) {
+        listener = nullptr;
+      }
       Entity::Handle hover = owner ? owner->handle() : Entity::Handle();
       if (mesh && lastHover && listener != lastHover) {
         Pip::MouseEvent leaveEvent(Pip::Event::Leave, me->pos.x, me->pos.y);
