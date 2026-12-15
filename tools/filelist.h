@@ -4,6 +4,7 @@
 #include "ecs/entity.h"
 #include "ecs/hudelement.h"
 #include "mousebuttonlistener.h"
+#include "scrollbar.h"
 #include <filesystem>
 #include <functional>
 #include <vector>
@@ -23,6 +24,8 @@ public:
   std::function<void(const std::filesystem::path&)> onFileSelected;
 
 private:
+  ScrollBar scroll;
+
   std::filesystem::path path;
   std::vector<std::string> files;
   std::vector<float> columns;

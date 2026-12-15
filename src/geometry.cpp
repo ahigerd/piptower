@@ -1,7 +1,15 @@
 #include "geometry.h"
+#include <cmath>
 #include <format>
 
 namespace Pip {
+
+float PointF::distanceTo(const PointF& other) const
+{
+  float dx = x - other.x;
+  float dy = y - other.y;
+  return std::sqrt(dx * dx + dy * dy);
+}
 
 RectF::RectF()
 : x(0), y(0), width(0), height(0)
@@ -146,6 +154,18 @@ bool AABB::contains(const Vector3& pos) const
   return px >= 0 && py >= 0 && pz >= 0 && px <= width && py <= height && pz <= depth;
 }
 
+Ray::Hit::Hit()
+: distance(-1)
+{
+  // initializers only
+}
+
+Ray::Hit::Hit(float d, const Vector3& pt)
+: distance(d), point(pt)
+{
+  // initializers only
+}
+
 Ray::Ray(const Vector3& origin, const Vector3& direction)
 : origin(origin), direction(direction)
 {
@@ -157,6 +177,48 @@ Ray::Ray(const Vector4& origin, const Vector4& direction)
 {
   // initializers only
 }
+
+Ray::Hit Ray::raycast(const Vector3& v0, const Vector3& v1, const Vector3& v2) const
+{
+  // Moller-Trombore intersection algorithm
+  Vector3 e1 = v1 - v0;
+  Vector3 e2 = v2 - v0;
+
+  Vector3 rxe2 = direction.cross(e2);
+  float det = e1.dot(rxe2);
+  if (det < 1e-12f) {
+    // det = 0 means parallel
+    // det = -1 means back face
+    return {};
+  }
+
+  Vector3 s = origin - v0;
+  float u = s.dot(rxe2) / det;
+  if (u < 0 || u > 1) {
+    // outside of e2
+    return {};
+  }
+
+  Vector3 sxe1 = s.cross(e1);
+  float v = direction.dot(sxe1) / det;
+  if (v < 0 || u + v > 1) {
+    // outside of e1
+    return {};
+  }
+
+  float t = e2.dot(sxe1) / det;
+  if (t <= 0) {
+    // behind ray source
+    return {};
+  }
+  return Hit(t, origin + direction * t);
+}
+
+Vector3 Ray::pointAt(float t) const
+{
+  return origin + direction * t;
+}
+
 
 std::ostream& operator<<(std::ostream& os, const PointF& point)
 {

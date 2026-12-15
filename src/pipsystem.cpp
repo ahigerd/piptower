@@ -269,7 +269,7 @@ void PipSystem::postEvent(Pip::Event* event)
         listener = nullptr;
       }
       Entity::Handle hover = owner ? owner->handle() : Entity::Handle();
-      if (mesh && lastHover && listener != lastHover) {
+      if (lastHover && listener != lastHover) {
         Pip::MouseEvent leaveEvent(Pip::Event::Leave, me->pos.x, me->pos.y);
         MouseMoveListener* l = lastHover;
         lastHover = nullptr;
@@ -310,14 +310,6 @@ bool PipSystem::glError(const std::string& context)
   }
   return hasError;
 #endif
-}
-
-void PipSystem::addScene(Scene* scene)
-{
-  scenes.push_back(scene);
-  if (!currentScene) {
-    setCurrentScene(scene);
-  }
 }
 
 void PipSystem::setCurrentScene(Scene* scene)

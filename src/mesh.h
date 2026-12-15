@@ -43,6 +43,8 @@ public:
   Pip::AABB tightAABB(const Matrix4& transform) const;
   Pip::AABB tightAABB(const std::string& shape, const Matrix4& transform) const;
 
+  Pip::Ray::Hit raycast(const Pip::Ray& ray, const std::string& shapeName = std::string()) const;
+
   auto shapeNames() const { return shapes | std::views::keys; }
 
   inline const Pip::MaterialSet& materials() const { return mats; }

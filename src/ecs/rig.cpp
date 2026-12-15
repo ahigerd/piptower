@@ -185,6 +185,8 @@ Pip::AABB Rig::aabb() const
 {
   Pip::AABB result;
   for (const auto& [_, bone] : m_bones) {
+    if (!bone->meshRenderer)
+      continue;
     result.unite(bone->meshRenderer->aabb());
   }
   return result;
@@ -194,7 +196,11 @@ Pip::AABB Rig::tightAABB() const
 {
   Pip::AABB result;
   for (const auto& [bone, child] : m_bones) {
-    result.unite(child->meshRenderer->mesh->tightAABB(bone, child->transform.matrix(child->meshRenderer->origin)));
+    MeshRenderer* mr = child->meshRenderer.get();
+    if (!mr || !mr->mesh) {
+      continue;
+    }
+    result.unite(mr->mesh->tightAABB(bone, child->transform.matrix(mr->origin)));
   }
   return result;
 }

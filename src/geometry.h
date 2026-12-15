@@ -17,6 +17,8 @@ struct PointF
   PointF& operator=(const PointF&) = default;
   PointF& operator=(PointF&&) = default;
 
+  float distanceTo(const PointF& other) const;
+
   // structured bindings
   template <std::size_t I>
   float& get() requires (0 <= I && I < 2) { return point[I]; }
@@ -104,6 +106,22 @@ struct AABB
 
 struct Ray
 {
+  struct Hit
+  {
+    Hit();
+    Hit(float, const Vector3&);
+    Hit(const Hit&) = default;
+    Hit(Hit&&) = default;
+
+    Hit& operator=(const Hit&) = default;
+    Hit& operator=(Hit&&) = default;
+
+    float distance;
+    Vector3 point;
+
+    explicit operator bool() const { return distance >= 0; }
+  };
+
   Ray() = default;
   Ray(const Vector3& origin, const Vector3& direction);
   Ray(const Vector4& origin, const Vector4& direction);
@@ -113,8 +131,13 @@ struct Ray
   Ray& operator=(const Ray&) = default;
   Ray& operator=(Ray&&) = default;
 
+  // note: winding order matters
+  Ray::Hit raycast(const Vector3& v0, const Vector3& v1, const Vector3& v2) const;
+  Vector3 pointAt(float t) const;
+
   Vector3 origin;
   Vector3 direction;
+
 };
 
 std::ostream& operator<<(std::ostream&, const PointF&);

@@ -4,7 +4,6 @@
 #include "ecs/entity.h"
 #include "ecs/hudelement.h"
 #include "filelist.h"
-#include "scrollbar.h"
 #include <filesystem>
 
 class FileBrowser : public Entity, public HUDElement
@@ -17,9 +16,10 @@ public:
   void setFilter(const std::string& extension);
   void setPath(const std::string& pathStr);
 
+  std::function<void(const std::filesystem::path&)> onFileSelected;
+
 private:
   FileList fileList;
-  ScrollBar scroll;
   std::filesystem::path path;
 };
 
