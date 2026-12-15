@@ -14,6 +14,7 @@ public:
 
   void setRange(float min, float max);
   void setValue(float v);
+  float value() const { return m_value; }
 
   void onUpdate(float) override;
   void onHUDRender(Scene*);
@@ -32,7 +33,7 @@ private:
   TextButton decrease, increase;
   Pip::Path frame, grip;
   float oldW, oldH;
-  float minValue, maxValue, value;
+  float minValue, maxValue, m_value;
   float stepTimer;
   bool isDown;
 };

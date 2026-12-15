@@ -3,7 +3,7 @@
 
 ScrollBar::ScrollBar(HUDElement* parent)
 : HUDElement(this, {}, parent), MouseMoveListener(false), decrease("<", this), increase(">", this), oldW(0), oldH(0),
-  minValue(0), maxValue(100), value(0), stepTimer(0), isDown(false)
+  minValue(0), maxValue(100), m_value(0), stepTimer(0), isDown(false)
 {
   setParent(parent->entity);
   decrease.onClicked = [this]{ onDecrease(); };
@@ -30,22 +30,20 @@ void ScrollBar::setValue(float v)
     v = minValue;
   else if (v > maxValue)
     v = maxValue;
-  value = v;
+  m_value = v;
   if (onChanged)
-    onChanged(value);
+    onChanged(m_value);
 }
 
 void ScrollBar::setRange(float min, float max)
 {
-  minValue = min;
-  maxValue = max;
-  grip.clear();
-  grip.rect({ bounds.height, 0, gripWidth(), bounds.height });
-
-  if (value < minValue)
-    value = minValue;
-  else if (value > maxValue)
-    value = maxValue;
+  if (min != minValue || max != maxValue) {
+    minValue = min;
+    maxValue = max;
+    grip.clear();
+    grip.rect({ bounds.height, 0, gripWidth(), bounds.height });
+    setValue(m_value);
+  }
 }
 
 void ScrollBar::onUpdate(float deltaTime)
@@ -66,9 +64,9 @@ void ScrollBar::onUpdate(float deltaTime)
     stepTimer -= deltaTime;
     if (stepTimer < 0) {
       if (decrease.isPressed()) {
-        setValue(value - 1);
+        setValue(m_value - 1);
       } else if (increase.isPressed()) {
-        setValue(value + 1);
+        setValue(m_value + 1);
       } else {
         return;
       }
@@ -83,7 +81,10 @@ void ScrollBar::onHUDRender(Scene*)
   setStrokeStyle(nvgRGB(255, 255, 255));
   frame.apply({ x, y });
   stroke();
-  float v = (value - minValue) / (maxValue - minValue);
+  if (maxValue <= minValue)
+    return;
+
+  float v = (m_value - minValue) / (maxValue - minValue);
   v *= bounds.width - 2 * bounds.height - gripWidth();
   grip.apply({ x + v, y });
   stroke();
@@ -95,13 +96,13 @@ void ScrollBar::onHUDRender(Scene*)
 
 void ScrollBar::onDecrease()
 {
-  setValue(value - 1);
+  setValue(m_value - 1);
   stepTimer = .5f;
 }
 
 void ScrollBar::onIncrease()
 {
-  setValue(value + 1);
+  setValue(m_value + 1);
   stepTimer = .5f;
 }
 

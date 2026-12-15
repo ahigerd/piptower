@@ -19,6 +19,7 @@ public:
   Pip::AABB tightAABB() const;
   Pip::RectF screenRect() const override;
   float raycastAABB(const Pip::Ray& ray) const;
+  Pip::Ray::Hit raycast(const Pip::Ray& ray) const;
 
   Mesh* mesh;
   std::string shapeName; // empty: render all

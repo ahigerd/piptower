@@ -3,7 +3,7 @@
 #include "scene.h"
 
 FileBrowser::FileBrowser(const std::string& path, HUDElement* parent)
-: HUDElement(this, {}, parent), fileList(path, this), scroll(this)
+: HUDElement(this, {}, parent), fileList(path, this)
 {
   // initializers only
 }
@@ -23,6 +23,6 @@ void FileBrowser::onUpdate(float)
   float w = PIP->width();
   float h = PIP->height();
   bounds = Pip::RectF(0, 0, w, h);
-  fileList.bounds = Pip::RectF(0, h / 4, w, h / 2);
-  scroll.bounds = { 0, h - 24, w, 24 };
+  fileList.bounds = Pip::RectF(0, 0, w, h);
+  fileList.onFileSelected = onFileSelected;
 }

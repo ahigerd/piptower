@@ -5,7 +5,7 @@
 #include <algorithm>
 
 FileList::FileList(const std::string& path, HUDElement* parent)
-: HUDElement(this, {}, parent), doubleClickTime(0), selectDisableTime(0)
+: HUDElement(this, {}, parent), scroll(this), doubleClickTime(0), selectDisableTime(0)
 {
   setParent(parent->entity);
   setPath(path);
@@ -23,6 +23,7 @@ void FileList::setPath(const std::string& pathStr)
   selectDisableTime = 1.f/60.f;
   selectedRect = {};
   selectedFile.clear();
+  scroll.setValue(0);
 
   path = std::filesystem::absolute(pathStr).lexically_normal();
   if (path.filename() == ".")
@@ -62,6 +63,7 @@ void FileList::setPath(const std::string& pathStr)
 
 void FileList::onUpdate(float deltaTime)
 {
+  scroll.bounds = { 0, bounds.height - 24, bounds.width, 24 };
   if (doubleClickTime > 0)
     doubleClickTime -= deltaTime;
   if (selectDisableTime > 0)
@@ -71,10 +73,11 @@ void FileList::onUpdate(float deltaTime)
 void FileList::onHUDRender(Scene*)
 {
   auto [ox, oy] = windowOffset();
+  ox -= scroll.value();
   float x = 0;
   float y = 18;
   float w = bounds.width;
-  float h = bounds.height;
+  float h = bounds.height - 28;
 
   save();
   setFillStyle(nvgRGB(255, 255, 255));
@@ -109,6 +112,10 @@ void FileList::onHUDRender(Scene*)
       y = 18;
     }
   }
+  float sw = x + colWidth + 4 - bounds.width;
+  if (sw < 0)
+    sw = 0;
+  scroll.setRange(0, sw);
 }
 
 void FileList::mouseDownEvent(Pip::MouseEvent* event)
@@ -117,6 +124,7 @@ void FileList::mouseDownEvent(Pip::MouseEvent* event)
     return;
 
   auto [ox, oy] = windowOffset();
+  ox -= scroll.value();
   auto [x, y] = event->pos;
   x -= ox;
   y -= oy;
@@ -139,7 +147,7 @@ void FileList::mouseDownEvent(Pip::MouseEvent* event)
   rectPath.rect(Pip::RectF(left, top, right - left, 18));
   selectedRect = rectPath;
 
-  int i = row + int(bounds.height / 18) * (c - 1);
+  int i = row + int((bounds.height - 28) / 18) * (c - 1);
   if (i < files.size()) {
     if (files[i] == selectedFile && doubleClickTime > 0) {
       if (selectedFile.ends_with('/')) {

@@ -133,6 +133,7 @@ void Mesh::draw(Mesh::Shape& shape, GLShader* shader, const Pip::MaterialSet* _m
       glDrawArrays(GL_TRIANGLES, 0, mesh.vertices.count());
     }
   }
+  glBindVertexArray(0);
 }
 
 Pip::AABB Mesh::aabb() const
@@ -240,6 +241,30 @@ Pip::AABB Mesh::tightAABB(const Mesh::Shape& shape, const Matrix4& transform) co
   }
 
   return Pip::AABB(x0, y0, z0, x1 - x0, y1 - y0, z1 - z0);
+}
+
+Pip::Ray::Hit Mesh::raycast(const Pip::Ray& ray, const std::string& shapeName) const
+{
+  float inf = std::numeric_limits<float>::max();
+  Pip::Ray::Hit hit;
+  for (const auto& [name, shape] : shapes) {
+    if (shapeName.empty() || shapeName == name) {
+      for (const auto& [_, submesh] : shape.meshes) {
+        int nv = submesh.vertices.count();
+        for (int i = 0; i + 2 < nv; i += 3) {
+          const Vector3& v0 = submesh.vertices[i];
+          const Vector3& v1 = submesh.vertices[i + 1];
+          const Vector3& v2 = submesh.vertices[i + 2];
+          Pip::Ray::Hit candidate = ray.raycast(v0, v1, v2);
+          if (!candidate)
+            continue;
+          if (!hit || candidate.distance < hit.distance)
+            hit = candidate;
+        }
+      }
+    }
+  }
+  return hit;
 }
 
 Mesh::MeshBuffers::~MeshBuffers()

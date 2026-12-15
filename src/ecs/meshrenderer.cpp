@@ -142,6 +142,18 @@ float MeshRenderer::raycastAABB(const Pip::Ray& globalRay) const
   return tMin;
 }
 
+Pip::Ray::Hit MeshRenderer::raycast(const Pip::Ray& globalRay) const
+{
+  if (!mesh)
+    return {};
+
+  Matrix4 inv = entity->transform.matrix(origin);
+  inv.invert();
+
+  Pip::Ray ray(inv * Vector4(globalRay.origin, 1.f), inv * Vector4(globalRay.direction, 0.f));
+  return mesh->raycast(ray, shapeName);
+}
+
 void MeshRenderer::onRender(Scene* scene, GLShader* shader)
 {
   // If no mesh, or no mesh loaded, don't draw anything

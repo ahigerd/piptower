@@ -24,7 +24,7 @@ tools: rigtool
 
 rigtool:
 	@mkdir -p .build_tools
-	$(MAKE) -C tools BUILDPATH=.build ../rigtool
+	$(MAKE) -C tools BUILDPATH=.build_debug DEBUG=1 ../rigtool
 
 wasm:
 	@mkdir -p .build_wasm

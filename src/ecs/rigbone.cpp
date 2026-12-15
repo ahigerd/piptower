@@ -18,9 +18,11 @@ void RigBone::onStart(Scene* scene)
   Renderer* parentRenderer = parent()->component<Renderer>();
   meshRenderer.reset(nullptr);
   meshRenderer.reset(new MeshRenderer(this, rig()->data->mesh));
-  meshRenderer->shader = parentRenderer->shader;
-  meshRenderer->shadowShader = parentRenderer->shadowShader;
+  if (parentRenderer) {
+    meshRenderer->shader = parentRenderer->shader;
+    meshRenderer->shadowShader = parentRenderer->shadowShader;
+    meshRenderer->inheritUniforms(parentRenderer);
+  }
   meshRenderer->shapeName = name;
   meshRenderer->origin = rig()->data->bones[name].origin;
-  meshRenderer->inheritUniforms(parentRenderer);
 }
