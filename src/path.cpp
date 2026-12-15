@@ -4,6 +4,11 @@
 
 namespace Pip {
 
+void Path::clear()
+{
+  steps.clear();
+}
+
 void Path::moveTo(float x, float y)
 {
   steps.emplace_back(Step(Move, { x, y }));
