@@ -8,11 +8,14 @@
 
 namespace Pip {
 class Event;
+class MouseEvent;
+class KeyEvent;
 }
 
 class Entity;
 class GLFWwindow;
 class HUDElement;
+class KeyboardListener;
 class MeshRenderer;
 class MouseMoveListener;
 class Renderer;
@@ -50,13 +53,20 @@ public:
   Scene* currentScene;
   void setCurrentScene(Scene* scene);
 
+  void pushKeyboard(KeyboardListener*);
+  void releaseKeyboard(KeyboardListener*);
+  KeyboardListener* keyboardFocus() const;
+
 private:
   void processEvents();
+  void postMouseEvent(Pip::MouseEvent* me);
+  void postKeyEvent(Pip::KeyEvent* ke);
   void onError(int error, const std::string& desc);
 
   std::chrono::time_point<std::chrono::steady_clock> frameTimer;
   std::vector<Scene*> scenes;
   std::vector<Handle<Entity>> destroyingEntities;
+  std::vector<KeyboardListener*> keyboardStack;
   Handle<Entity> mouseGrabber;
   MouseMoveListener* lastHover;
   GLFWwindow* window;

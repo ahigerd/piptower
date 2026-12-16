@@ -39,6 +39,8 @@ public:
 
   Pip::PointF viewPointToScreen(const Pip::PointF& pos) const;
   Pip::PointF screenPointToView(const Pip::PointF& pos) const;
+  Pip::PointF worldPointToView(const Vector3& pos) const;
+  Pip::PointF worldPointToScreen(const Vector3& pos) const;
   Pip::Ray screenPointToRay(const Pip::PointF& pos) const;
   Pip::Ray viewPointToRay(const Pip::PointF& pos) const;
   HUDElement* elementAt(const Pip::PointF& screenPos) const;
@@ -48,6 +50,8 @@ public:
   const Pip::RectF& viewRect() const { return view; }
   const Pip::RectF& screenRect() const { return screen; }
   void setViewRect(const Pip::RectF& screenRect);
+  void setViewScale(float size);
+  inline float viewScale() const { return cameraSize; }
 
   void update(float deltaTime);
   void updateCamera();
@@ -71,6 +75,7 @@ public:
   detail::ComponentViewFunc<MeshRenderer> meshRenderers(bool fromMouse = false) const;
 
 private:
+  void updateView(int w, int h, float size);
   bool isRemoving(Entity* entity) const;
 
   std::vector<Entity::Handle> sceneEntities;
@@ -90,6 +95,8 @@ private:
   void initOutline();
   std::uint32_t outlineFBO;
   std::uint32_t outlineTex;
+
+  float cameraSize;
 };
 
 #endif

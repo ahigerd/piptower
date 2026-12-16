@@ -10,6 +10,7 @@ class Event
 public:
   enum TypeGroup {
     MouseGroup = 0x0100,
+    KeyboardGroup = 0x0200,
   };
 
   enum Type {
@@ -18,6 +19,11 @@ public:
     MouseMove = MouseGroup | 2,
     Enter = MouseGroup | 3,
     Leave = MouseGroup | 4,
+
+    KeyPress = KeyboardGroup | 0,
+    KeyRelease = KeyboardGroup | 1,
+    KeyRepeat = KeyboardGroup | 2,
+    KeyType = KeyboardGroup | 3,
   };
 
   virtual ~Event();
@@ -25,6 +31,7 @@ public:
   const Type type;
 
   inline bool isMouse() const { return (int(type) & int(MouseGroup)) != 0; }
+  inline bool isKeyboard() const { return (int(type) & int(KeyboardGroup)) != 0; }
 
 protected:
   Event(Type type);
@@ -41,6 +48,16 @@ public:
   Pip::PointF pos;
   int button;
   int buttons;
+  int modifiers;
+};
+
+class KeyEvent : public Event
+{
+public:
+  KeyEvent(Event::Type type, int key, int scancode, int modifiers);
+
+  int key;
+  int scancode;
   int modifiers;
 };
 

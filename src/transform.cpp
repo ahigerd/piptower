@@ -47,6 +47,30 @@ Vector4 Transform::fromEulerAngles(float pitch, float yaw, float roll)
   }});
 }
 
+Vector3 Transform::toEulerAngles(const Vector4& orientation)
+{
+  Vector3 result;
+  auto [x, y, z, w] = orientation.normalized();
+
+  float x2 = x * x;
+  float y2 = y * y;
+  float z2 = z * z;
+  float s = 2.0f * (w * x - y * z);
+
+  if (s >= 1.f)
+    result.x() = M_PI * .5f;
+  else if (s <= -1.f)
+    result.x() = M_PI * -.5f;
+  else
+    result.x() = std::asin(s);
+
+  result.y() = std::atan2(s, 1.f - 2.f * (x2 + y2));
+
+  result.z() = std::atan2(s, 1.f - 2.f * (x2 + z2));
+
+  return result;
+}
+
 Vector4 Transform::slerp(float t, const Vector4& _from, const Vector4& _to)
 {
   Vector4 from = _from.normalized();

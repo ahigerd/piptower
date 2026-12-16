@@ -37,4 +37,10 @@ MouseEvent::MouseEvent(Event::Type type, int button, int modifiers)
   lastModifiers = modifiers;
 }
 
+KeyEvent::KeyEvent(Event::Type type, int key, int scancode, int modifiers)
+: Event(type), key(key), scancode(scancode), modifiers(modifiers)
+{
+  // initializers only
+}
+
 }

@@ -8,7 +8,7 @@
 static const int SHADOW_SIZE = 2048;
 
 Scene::Scene()
-: lightDirection({{ -0.5f, 1.5f, -1.f }}), shadowFBO(0), shadowTex(0), outlineFBO(0), outlineTex(0)
+: lightDirection({{ -0.5f, 1.5f, -1.f }}), shadowFBO(0), shadowTex(0), outlineFBO(0), outlineTex(0), cameraSize(20)
 {
   lightDirection.normalize();
 
@@ -91,16 +91,28 @@ void Scene::setViewRect(const Pip::RectF& rect)
   float pixelRatio = PIP->pixelRatio();
   int w = rect.width * pixelRatio;
   int h = rect.height * pixelRatio;
-  bool changed = int(view.width) != w || int(view.height) != h;
   screen = rect;
+  updateView(w, h, cameraSize);
+}
+
+void Scene::setViewScale(float size)
+{
+  updateView(view.width, view.height, size);
+}
+
+void Scene::updateView(int w, int h, float size)
+{
+  cameraSize = size;
+  bool changed = int(view.width) != w || int(view.height) != h;
   view.width = w;
   view.height = h;
   float aspect = 1.f * view.width / view.height;
-  float nearHeight = 20.0f;
+  float nearHeight = size;
   float nearWidth = nearHeight * aspect;
-  if (nearWidth < 27.f) {
-    nearWidth = 27.f;
-    nearHeight = nearWidth / aspect;
+  float minWidth = 27.f / 20.f * size;
+  if (nearWidth < minWidth) {
+    nearWidth = minWidth;
+    nearHeight = minWidth / aspect;
   }
   // projMatrix = Transform::perspective(nearWidth, nearHeight, 1.f, 100.f);
   projMatrix = Transform::orthographic(nearWidth, nearHeight, 1.f, 100.f);
@@ -203,6 +215,17 @@ Pip::PointF Scene::screenPointToView(const Pip::PointF& pos) const
   float x = (pos.x / screen.width) * 2 - 1;
   float y = -(pos.y / screen.height) * 2 + 1;
   return Pip::PointF(x, y);
+}
+
+Pip::PointF Scene::worldPointToView(const Vector3& pos) const
+{
+  Vector4 p = vpMatrix * Vector4(pos, 1.f);
+  return Pip::PointF(p.x() / p.w(), p.y() / p.w());
+}
+
+Pip::PointF Scene::worldPointToScreen(const Vector3& pos) const
+{
+  return viewPointToScreen(worldPointToView(pos));
 }
 
 Pip::Ray Scene::screenPointToRay(const Pip::PointF& pos) const
