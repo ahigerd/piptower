@@ -11,6 +11,7 @@ public:
   static Vector4 fromToRotation(const Vector3& from, const Vector3& to, const Vector3& lockAxis);
   static Vector4 fromAxisAngle(const Vector3& axis, float radians);
   static Vector4 fromEulerAngles(float pitch, float yaw, float roll);
+  static Vector3 toEulerAngles(const Vector4& orientation);
   static Vector4 slerp(float t, const Vector4& from, const Vector4& to);
   static float lerp(float t, float from, float to);
   template <int W, int H>

@@ -1,6 +1,7 @@
 #include "pipsystem.h"
 #include "event.h"
 #include "glshader.h"
+#include "keyboardlistener.h"
 #include "mousebuttonlistener.h"
 #include "mousemovelistener.h"
 #include "scene.h"
@@ -45,6 +46,37 @@ void onMouseButton(GLFWwindow*, int button, int action, int mods)
   }
 }
 
+void onKeyEvent(GLFWwindow*, int key, int scancode, int action, int mods)
+{
+  if (PipSystem_instance) {
+    Pip::Event::Type eventType;
+    switch (action) {
+    case GLFW_PRESS:
+      eventType = Pip::Event::KeyPress;
+      break;
+    case GLFW_RELEASE:
+      eventType = Pip::Event::KeyRelease;
+      break;
+    case GLFW_REPEAT:
+      eventType = Pip::Event::KeyRepeat;
+      break;
+    default:
+      // unknown event, discard
+      return;
+    }
+    Pip::KeyEvent event(eventType, key, scancode, mods);
+    PipSystem_instance->postEvent(&event);
+  }
+}
+
+void onCharEvent(GLFWwindow*, unsigned int codepoint)
+{
+  if (PipSystem_instance) {
+    Pip::KeyEvent event(Pip::Event::KeyType, codepoint, -1, 0);
+    PipSystem_instance->postEvent(&event);
+  }
+}
+
 }
 
 PipSystem* PipSystem::instance()
@@ -74,6 +106,8 @@ PipSystem::PipSystem(const char* windowTitle)
   window = glfwCreateWindow(800, 600, title, nullptr, nullptr);
   glfwMakeContextCurrent(window);
   glfwSetMouseButtonCallback(window, onMouseButton);
+  glfwSetKeyCallback(window, onKeyEvent);
+  glfwSetCharCallback(window, onCharEvent);
 
   nvgCtx = nvgCreateGLES3(NVG_ANTIALIAS);
 
@@ -197,6 +231,106 @@ void PipSystem::disableMouseTracking()
   glfwSetCursorPosCallback(window, nullptr);
 }
 
+void PipSystem::postMouseEvent(Pip::MouseEvent* me)
+{
+  Pip::PointF pos = me->pos;
+  if (me->type == Pip::Event::MouseDown) {
+    Entity* target = mouseGrabber ? mouseGrabber.get() : currentScene->entityAt(pos);
+    if (target) {
+      Entity* newGrabber = nullptr;
+      MouseButtonListener* listener = target->dynamicAncestor<MouseButtonListener>(&newGrabber);
+      if (listener) {
+        mouseGrabber = newGrabber->handle();
+        listener->mouseDownEvent(me);
+        return;
+      }
+    }
+  } else if (me->type == Pip::Event::MouseUp) {
+    if (mouseGrabber) {
+      MouseButtonListener* listener = mouseGrabber->dynamicAncestor<MouseButtonListener>();
+      if (listener) {
+        listener->mouseUpEvent(me);
+      }
+    } else {
+      Entity* target = currentScene->entityAt(pos);
+      MouseButtonListener* listener = target ? target->dynamicAncestor<MouseButtonListener>() : nullptr;
+      if (listener) {
+        listener->mouseUpEvent(me);
+      }
+    }
+    mouseGrabber.reset();
+  } else {
+    if (!MouseMoveListener::isMouseTracking() && !mouseGrabber) {
+      return;
+    }
+    for (HUDElement* element : currentScene->hudElements()) {
+      Entity* listenerEntity = nullptr;
+      MouseMoveListener* listener = element->entity->dynamicAncestor<MouseMoveListener>(&listenerEntity);
+      if (!listener)
+        continue;
+      bool contains = element->windowBounds().contains(me->pos);
+      if (contains) {
+        if (!listener->m_containsMouse) {
+          listener->m_containsMouse = true;
+          Pip::MouseEvent enterEvent(Pip::Event::Enter, me->pos.x, me->pos.y);
+          listener->enterEvent(&enterEvent);
+        }
+      } else if (listener->m_containsMouse) {
+        listener->m_containsMouse = false;
+        Pip::MouseEvent leaveEvent(Pip::Event::Leave, me->pos.x, me->pos.y);
+        listener->leaveEvent(&leaveEvent);
+      }
+    }
+    HUDElement* hud;
+    MeshRenderer* mesh;
+    Entity* target = mouseGrabber.get();
+    if (target) {
+      hud = target->component<HUDElement>();
+      mesh = hud ? nullptr : dynamic_cast<MeshRenderer*>(target->component<Renderer>());
+    } else {
+      hud = currentScene->elementAt(pos);
+      mesh = hud ? nullptr : currentScene->meshAt(pos);
+      target = hud ? hud->entity : (mesh ? mesh->entity : nullptr);
+    }
+    Entity* owner = nullptr;
+    MouseMoveListener* listener = target ? target->dynamicAncestor<MouseMoveListener>(&owner) : nullptr;
+    if (listener && !listener->isTracking() && mouseGrabber != owner) {
+      listener = nullptr;
+    }
+    Entity::Handle hover = owner ? owner->handle() : Entity::Handle();
+    if (lastHover && listener != lastHover) {
+      Pip::MouseEvent leaveEvent(Pip::Event::Leave, me->pos.x, me->pos.y);
+      MouseMoveListener* l = lastHover;
+      lastHover = nullptr;
+      l->leaveEvent(&leaveEvent);
+    }
+    if (!listener || !hover)
+      return;
+    if (!lastHover) {
+      Pip::MouseEvent enterEvent(Pip::Event::Enter, me->pos.x, me->pos.y);
+      lastHover = listener;
+      listener->enterEvent(&enterEvent);
+      if (!hover)
+        return;
+    }
+    listener->mouseMoveEvent(me);
+  }
+}
+
+void PipSystem::postKeyEvent(Pip::KeyEvent* ke)
+{
+  KeyboardListener* l = keyboardFocus();
+  if (!l)
+    return;
+
+  if (ke->type == Pip::Event::KeyType)
+    l->typeEvent(ke);
+  else if (ke->type == Pip::Event::KeyRelease)
+    l->keyReleaseEvent(ke);
+  else
+    l->keyPressEvent(ke);
+}
+
 void PipSystem::postEvent(Pip::Event* event)
 {
   if (!currentScene || !event)
@@ -204,88 +338,10 @@ void PipSystem::postEvent(Pip::Event* event)
 
   if (event->isMouse()) {
     Pip::MouseEvent* me = static_cast<Pip::MouseEvent*>(event);
-    Pip::PointF pos = me->pos;
-    if (me->type == Pip::Event::MouseDown) {
-      Entity* target = mouseGrabber ? mouseGrabber.get() : currentScene->entityAt(pos);
-      if (target) {
-        Entity* newGrabber = nullptr;
-        MouseButtonListener* listener = target->dynamicAncestor<MouseButtonListener>(&newGrabber);
-        if (listener) {
-          mouseGrabber = newGrabber->handle();
-          listener->mouseDownEvent(me);
-          return;
-        }
-      }
-    } else if (me->type == Pip::Event::MouseUp) {
-      if (mouseGrabber) {
-        MouseButtonListener* listener = mouseGrabber->dynamicAncestor<MouseButtonListener>();
-        if (listener) {
-          listener->mouseUpEvent(me);
-        }
-      } else {
-        Entity* target = currentScene->entityAt(pos);
-        MouseButtonListener* listener = target ? target->dynamicAncestor<MouseButtonListener>() : nullptr;
-        if (listener) {
-          listener->mouseUpEvent(me);
-        }
-      }
-      mouseGrabber.reset();
-    } else {
-      if (!MouseMoveListener::isMouseTracking() && !mouseGrabber) {
-        return;
-      }
-      for (HUDElement* element : currentScene->hudElements()) {
-        Entity* listenerEntity = nullptr;
-        MouseMoveListener* listener = element->entity->dynamicAncestor<MouseMoveListener>(&listenerEntity);
-        if (!listener)
-          continue;
-        bool contains = element->windowBounds().contains(me->pos);
-        if (contains) {
-          if (!listener->m_containsMouse) {
-            listener->m_containsMouse = true;
-            Pip::MouseEvent enterEvent(Pip::Event::Enter, me->pos.x, me->pos.y);
-            listener->enterEvent(&enterEvent);
-          }
-        } else if (listener->m_containsMouse) {
-          listener->m_containsMouse = false;
-          Pip::MouseEvent leaveEvent(Pip::Event::Leave, me->pos.x, me->pos.y);
-          listener->leaveEvent(&leaveEvent);
-        }
-      }
-      HUDElement* hud;
-      MeshRenderer* mesh;
-      Entity* target = mouseGrabber.get();
-      if (target) {
-        hud = target->component<HUDElement>();
-        mesh = hud ? nullptr : dynamic_cast<MeshRenderer*>(target->component<Renderer>());
-      } else {
-        hud = currentScene->elementAt(pos);
-        mesh = hud ? nullptr : currentScene->meshAt(pos);
-        target = hud ? hud->entity : (mesh ? mesh->entity : nullptr);
-      }
-      Entity* owner = nullptr;
-      MouseMoveListener* listener = target ? target->dynamicAncestor<MouseMoveListener>(&owner) : nullptr;
-      if (listener && !listener->isTracking() && mouseGrabber != owner) {
-        listener = nullptr;
-      }
-      Entity::Handle hover = owner ? owner->handle() : Entity::Handle();
-      if (lastHover && listener != lastHover) {
-        Pip::MouseEvent leaveEvent(Pip::Event::Leave, me->pos.x, me->pos.y);
-        MouseMoveListener* l = lastHover;
-        lastHover = nullptr;
-        l->leaveEvent(&leaveEvent);
-      }
-      if (!listener || !hover)
-        return;
-      if (!lastHover) {
-        Pip::MouseEvent enterEvent(Pip::Event::Enter, me->pos.x, me->pos.y);
-        lastHover = listener;
-        listener->enterEvent(&enterEvent);
-        if (!hover)
-          return;
-      }
-      listener->mouseMoveEvent(me);
-    }
+    postMouseEvent(me);
+  } else if (event->isKeyboard()) {
+    Pip::KeyEvent* me = static_cast<Pip::KeyEvent*>(event);
+    postKeyEvent(me);
   }
 }
 
@@ -321,4 +377,21 @@ void PipSystem::setCurrentScene(Scene* scene)
     currentScene = scenes.back();
   }
   currentScene->setViewRect(Pip::RectF(0, 0, windowWidth, windowHeight));
+}
+
+void PipSystem::pushKeyboard(KeyboardListener* kbd)
+{
+  keyboardStack.push_back(kbd);
+}
+
+void PipSystem::releaseKeyboard(KeyboardListener* kbd)
+{
+  std::erase_if(keyboardStack, [kbd](KeyboardListener* e) { return e == kbd; });
+}
+
+KeyboardListener* PipSystem::keyboardFocus() const
+{
+  if (keyboardStack.empty())
+    return nullptr;
+  return keyboardStack.back();
 }

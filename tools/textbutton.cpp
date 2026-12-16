@@ -3,7 +3,8 @@
 TextButton::TextButton(const std::string& label, HUDElement* parent)
 : HUDElement(this, {}, parent), label(label), font("NotoSans-Regular", 16), oldW(0), oldH(0), isDown(false)
 {
-  setParent(parent->entity);
+  if (parent)
+    setParent(parent->entity);
 }
 
 void TextButton::onUpdate(float)
