@@ -27,6 +27,7 @@ public:
   Mesh* mesh() const;
   Entity* bone(const std::string& name) const;
   BonesView bones() const;
+  inline RigData* rigData() const { return data; }
 
   void play(const std::string& animName, float speed = 1.f);
   void setPose(const std::string& animName);
