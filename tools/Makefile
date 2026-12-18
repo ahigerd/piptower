@@ -1,27 +1,34 @@
-TEST_BUILD := 1
-TOOLS_BUILD := 1
+ifeq ($(TEST_BUILD),)
+	TOOLS_BUILD := 1
+	TEST_BUILD := 1
+	TOOL_SRC :=
+else
+	TOOL_SRC := ../tools/
+endif
 
 include ../src/Makefile
 
 CXXFLAGS += -I../src
 
-TOOL_HEADERS := $(wildcard *.h */*.h)
-TOOL_SOURCES := $(wildcard *.cpp */*.cpp)
-TOOL_OBJECTS := $(patsubst %.cpp, ../.build_tools/%.$(OBJ), $(TOOL_SOURCES))
+TOOL_HEADERS := $(wildcard $(TOOL_SRC)*.h $(TOOL_SRC)*/*.h)
+TOOL_SOURCES := $(wildcard $(TOOL_SRC)*.cpp $(TOOL_SRC)*/*.cpp)
+TOOL_OBJECTS := $(patsubst $(TOOL_SRC)%.cpp,../.build_tools/%.$(OBJ),$(TOOL_SOURCES))
 SRC_OBJECTS := $(filter-out ../$(BUILDPATH)/main.$(OBJ),$(OBJECTS))
 
 T = $(foreach src,$(1),../.build_tools/$(src).$(OBJ))
+TOOL_MAIN_OBJECTS := $(call T,rigtool)
+TOOL_OBJECTS := $(filter-out $(TOOL_MAIN_OBJECTS),$(TOOL_OBJECTS))
 
-$(TOOL_OBJECTS): ../.build_tools/%.$(OBJ): %.cpp Makefile
+$(TOOL_MAIN_OBJECTS) $(TOOL_OBJECTS): ../.build_tools/%.$(OBJ): $(TOOL_SRC)%.cpp $(TOOL_SRC)Makefile
 	@mkdir -p $(dir $@)
 	$(CXX) -c -o $@ $(CXXFLAGS) $<
 
 ../rigtool: $(SRC_OBJECTS) $(call T,rigtool filebrowser filelist scrollbar textbutton label)
 	$(CXX) -o $@ $^ $(LDFLAGS)
 
-../.build_tools/Makefile.d: $(TOOL_SOURCES) $(TOOL_HEADERS) ../src/Makefile Makefile
+../.build_tools/Makefile.d: $(TOOL_SOURCES) $(TOOL_HEADERS) ../src/Makefile $(TOOL_SRC)Makefile
 	@rm -f $@
 	@mkdir -p $(dir $@)
-	$(foreach src, $(TOOL_SOURCES), $(CXX) $(CXXFLAGS) -MT $(patsubst %.cpp, ../.build_tools/%.o, $(src)) -MM -MF - $(src) >> $@;)
+	$(foreach src, $(TOOL_SOURCES), $(CXX) $(CXXFLAGS) -MT $(patsubst $(TOOL_SRC)%.cpp, ../.build_tools/%.o, $(src)) -MM -MF - $(src) >> $@;)
 
 -include ../.build_tools/Makefile.d

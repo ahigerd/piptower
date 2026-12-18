@@ -1,8 +1,8 @@
 TEST_BUILD := 1
 
-include ../src/Makefile
+include ../tools/Makefile
 
-CXXFLAGS += -I../src
+CXXFLAGS += -I../tools
 
 TESTS := $(wildcard *.cpp)
 TEST_HEADERS := $(wildcard *.h)
@@ -12,8 +12,8 @@ $(TEST_OBJECTS): ../.build_tests/%.$(OBJ): %.cpp Makefile
 	@mkdir -p $(dir $@)
 	$(CXX) -c -o $@ $(CXXFLAGS) $<
 
-../piptower_tests: $(OBJECTS) $(TEST_OBJECTS)
-	$(CXX) -o $@ $(filter-out ../$(BUILDPATH)/main.$(OBJ),$(OBJECTS)) $(TEST_OBJECTS) $(LDFLAGS)
+../piptower_tests: $(SRC_OBJECTS) $(TOOL_OBJECTS) $(TEST_OBJECTS)
+	$(CXX) -o $@ $(SRC_OBJECTS) $(TOOL_OBJECTS) $(TEST_OBJECTS) $(LDFLAGS)
 
 ../.build_tests/Makefile.d: $(TESTS) $(TEST_HEADERS) ../src/Makefile Makefile
 	@rm -f $@

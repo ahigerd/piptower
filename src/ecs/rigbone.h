@@ -15,11 +15,10 @@ public:
   void onStart(Scene* scene) override;
 
   std::unique_ptr<MeshRenderer> meshRenderer;
+  const std::string name;
 
 private:
   Rig* rig() const;
-
-  std::string name;
 };
 
 #endif

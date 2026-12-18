@@ -14,7 +14,7 @@ int main() {
   scene.add(&b);
   scene.add(&dh);
   scene.add(&d);
-  sys.addScene(&scene);
+  sys.setCurrentScene(&scene);
 
   return sys.exec();
 }
