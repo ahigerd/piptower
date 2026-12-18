@@ -64,9 +64,9 @@ Vector3 Transform::toEulerAngles(const Vector4& orientation)
   else
     result.x() = std::asin(s);
 
-  result.y() = std::atan2(s, 1.f - 2.f * (x2 + y2));
+  result.y() = std::atan2(2.0f * (w * y + x * z), 1.f - 2.f * (x2 + y2));
 
-  result.z() = std::atan2(s, 1.f - 2.f * (x2 + z2));
+  result.z() = std::atan2(2.0f * (w * z + x * y), 1.f - 2.f * (x2 + z2));
 
   return result;
 }

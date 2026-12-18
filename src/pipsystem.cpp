@@ -24,7 +24,7 @@
 namespace {
 
 PipSystem* PipSystem_instance = nullptr;
-bool PipSystem_isShuttingDown = false;
+bool PipSystem_isShuttingDown = true;
 
 void onMouseMove(GLFWwindow*, double x, double y)
 {
@@ -92,6 +92,7 @@ bool PipSystem::isShuttingDown()
 PipSystem::PipSystem(const char* windowTitle)
 : currentScene(nullptr), lastHover(nullptr), window(nullptr), viewWidth(0), viewHeight(0), windowWidth(0), windowHeight(0), m_shutdown(false)
 {
+  PipSystem_isShuttingDown = false;
   PipSystem_instance = this;
 
   std::srand(std::time(nullptr));

@@ -42,6 +42,7 @@ public:
   operator bool() const;
 
   bool load(const std::string& path);
+  bool load(std::istream& stream, const std::string& path = std::string());
 
   Mesh* mesh = nullptr;
   std::map<std::string, Bone> bones;

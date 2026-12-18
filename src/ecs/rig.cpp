@@ -73,12 +73,12 @@ void Rig::play(const std::string& animName, float speed)
     return;
   }
 
+  animSpeed = speed;
   if (currentAnim == &iter->second) {
     return;
   }
 
   currentAnim = &iter->second;
-  animSpeed = speed;
   animTime = 0.f;
   updateAnimation(0.f);
 }
@@ -146,22 +146,19 @@ void Rig::updateAnimation(float deltaTime)
   }
 
   float t = animSpeed < 0 ? duration - animTime : animTime;
-  for (auto& [bone, child] : m_bones) {
-    const RigData::Keyframe* prev = nullptr;
-    const RigData::Keyframe* next = nullptr;
+  const RigData::Keyframe* prev = nullptr;
+  const RigData::Keyframe* next = nullptr;
 
-    for (const auto& frame : frames) {
-      if (!frame.rotations.contains(bone))
-        continue;
-
-      if (frame.time <= t) {
-        prev = &frame;
-      } else {
-        next = &frame;
-        break;
-      }
+  for (const auto& frame : frames) {
+    if (frame.time <= t) {
+      prev = &frame;
+    } else {
+      next = &frame;
+      break;
     }
+  }
 
+  for (auto& [bone, child] : m_bones) {
     Vector4 before = prev ? prev->rotations.at(bone) : Vector4::identity();
     if (next) {
       Vector4 after = next->rotations.at(bone);
