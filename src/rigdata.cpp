@@ -1,7 +1,9 @@
 #include "rigdata.h"
 #include "inifile.h"
 #include "transform.h"
+#include <algorithm>
 #include <iostream>
+#include <fstream>
 #include <map>
 #include <memory>
 
@@ -45,10 +47,16 @@ RigData::operator bool() const
 
 bool RigData::load(const std::string& path)
 {
+  std::ifstream stream(path);
+  return load(stream, path);
+}
+
+bool RigData::load(std::istream& stream, const std::string& path)
+{
   bones.clear();
   animations.clear();
 
-  IniFile ini(path);
+  IniFile ini(stream);
 
   std::string objPath = ini["model"];
   if (objPath.empty()) {
@@ -108,6 +116,18 @@ bool RigData::load(const std::string& path)
 
     std::sort(anim.keyframes.begin(), anim.keyframes.end(),
       [](const Keyframe& a, const Keyframe& b) { return a.time < b.time; });
+
+    // omitted keyframes mean the bone doesn't move, fill them in at load time
+    std::map<std::string, Vector4> rots;
+    for (const auto& [bone, _] : bones) {
+      rots[bone] = Vector4::identity();
+    }
+    for (Keyframe& frame : anim.keyframes) {
+      for (const auto& [bone, rot] : frame.rotations) {
+        rots[bone] = rot;
+      }
+      frame.rotations = rots;
+    }
 
     animations[name] = std::move(anim);
   }
