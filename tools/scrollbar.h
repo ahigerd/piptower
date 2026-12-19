@@ -1,13 +1,12 @@
 #ifndef PIP_SCROLLBAR_H
 #define PIP_SCROLLBAR_H
 
-#include "ecs/entity.h"
-#include "ecs/hudelement.h"
+#include "ecs/hudentity.h"
 #include "mousebuttonlistener.h"
 #include "mousemovelistener.h"
 #include "textbutton.h"
 
-class ScrollBar : public Entity, public HUDElement, public MouseButtonListener, public MouseMoveListener
+class ScrollBar : public HUDEntity, public MouseButtonListener, public MouseMoveListener
 {
 public:
   ScrollBar(HUDElement* parent = nullptr);
@@ -17,7 +16,7 @@ public:
   float value() const { return m_value; }
 
   void onUpdate(float) override;
-  void onHUDRender(Scene*);
+  void onHUDRender(Scene*) override;
 
   void mouseDownEvent(Pip::MouseEvent* event) override;
   void mouseMoveEvent(Pip::MouseEvent* event) override;

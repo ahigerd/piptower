@@ -1,11 +1,11 @@
 #include "filebrowser.h"
 #include "pipsystem.h"
-#include "scene.h"
 
-FileBrowser::FileBrowser(const std::string& path, HUDElement* parent)
-: HUDElement(this, {}, parent), fileList(path, this)
+FileBrowser::FileBrowser(const std::string& path, const HUDParent& parent)
+: HUDEntity(parent), fileList(path, this)
 {
-  // initializers only
+  anchor = HUDElement::Fill;
+  fileList.anchor = HUDElement::Fill;
 }
 
 void FileBrowser::setFilter(const std::string& extension)
@@ -18,11 +18,8 @@ void FileBrowser::setPath(const std::string& pathStr)
   fileList.setPath(pathStr);
 }
 
-void FileBrowser::onUpdate(float)
+void FileBrowser::onStart(Scene* scene)
 {
-  float w = PIP->width();
-  float h = PIP->height();
-  bounds = Pip::RectF(0, 0, w, h);
-  fileList.bounds = Pip::RectF(0, 0, w, h);
   fileList.onFileSelected = onFileSelected;
+  HUDEntity::onStart(scene);
 }

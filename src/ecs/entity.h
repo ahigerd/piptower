@@ -67,8 +67,8 @@ public:
   COMPONENT* ancestorComponent() const
   {
     COMPONENT* c = component<COMPONENT>();
-    if (!c && parentEntity) {
-      return parentEntity->ancestorComponent<COMPONENT>();
+    if (!c && m_parent) {
+      return m_parent->ancestorComponent<COMPONENT>();
     }
     return c;
   }
@@ -82,8 +82,8 @@ public:
         *out_entity = this;
       return t;
     }
-    if (parentEntity)
-      return parentEntity->dynamicAncestor<T>(out_entity);
+    if (m_parent)
+      return m_parent->dynamicAncestor<T>(out_entity);
     return nullptr;
   }
 
@@ -96,8 +96,8 @@ public:
         *out_entity = this;
       return t;
     }
-    if (parentEntity)
-      return parentEntity->dynamicAncestor<T>(out_entity);
+    if (m_parent)
+      return m_parent->dynamicAncestor<T>(out_entity);
     return nullptr;
   }
 
@@ -111,12 +111,15 @@ public:
 
   Handle handle();
   Handle parent() const;
-  void setParent(Entity* p);
+  // disambiguator for HUDEntity
+  inline Handle parentEntity() const { return parent(); }
+  virtual void setParent(Entity* p);
   inline const std::vector<Entity*>& children() const { return childEntities; }
 
   Transform transform;
 
   virtual Pip::RectF screenRect() const;
+  inline Scene* scene() const { return currentScene; }
 
 private:
   friend class BaseComponent;
@@ -129,7 +132,7 @@ private:
   std::vector<BaseComponent*> unstartedComponents;
   std::vector<Entity*> childEntities;
   HandleOwner<Entity> handleOwner;
-  Handle parentEntity;
+  Handle m_parent;
   Scene* currentScene;
   bool disabled;
 };

@@ -26,12 +26,35 @@ private:
   template <typename T>
   static std::function<void(Scene*)> getRenderCB(T* entity)
   {
-    if constexpr (requires { entity->onHUDRender((Scene*)nullptr); })
+    if constexpr (!std::derived_from<T, HUDElement> && requires { entity->onHUDRender((Scene*)nullptr); })
       return [entity](Scene* scene){ entity->onHUDRender(scene); };
     return {};
   }
 
 public:
+  enum Anchor {
+    None = 0,
+    North = 1,
+    South = 2,
+    VFill = 4,
+    VCenter = North | South,
+    West = 8,
+    East = 16,
+    HFill = 32,
+    HCenter = West | East,
+    Center = VCenter | HCenter,
+    Northwest = North | West,
+    Northeast = North | East,
+    Southwest = South | West,
+    Southeast = South | East,
+    Fill = VFill | HFill,
+  };
+
+  enum AnchorMask {
+    VerticalMask = Anchor::VCenter | Anchor::VFill,
+    HorizontalMask = Anchor::HCenter | Anchor::HFill,
+  };
+
   template <typename T>
   requires std::derived_from<T, Entity>
   HUDElement(T* entity, const Pip::RectF& rect = Pip::RectF(), HUDElement* parent = nullptr)
@@ -39,12 +62,20 @@ public:
 
   virtual ~HUDElement();
 
+  void onStart(Scene* scene) override;
+  void onUpdate(float) override;
+  virtual void onHUDRender(Scene* scene);
+
   inline HUDElement* parent() const { return m_parent; }
+  // disambiguator for HUDEntity
+  inline HUDElement* parentElement() const { return parent(); }
+  virtual void setParent(HUDElement* parent);
 
   void add(HUDElement* child);
   void remove(HUDElement* child);
   inline std::vector<HUDElement*> children() const { return m_children; }
 
+  int anchor = Anchor::None;
   Pip::RectF bounds;
   Pip::PointF windowOffset() const;
   Pip::RectF windowBounds() const;

@@ -1,17 +1,16 @@
 #ifndef PIP_FILEBROWSER_H
 #define PIP_FILEBROWSER_H
 
-#include "ecs/entity.h"
-#include "ecs/hudelement.h"
+#include "ecs/hudentity.h"
 #include "filelist.h"
 #include <filesystem>
 
-class FileBrowser : public Entity, public HUDElement
+class FileBrowser : public HUDEntity
 {
 public:
-  FileBrowser(const std::string& path = ".", HUDElement* parent = nullptr);
+  FileBrowser(const std::string& path = ".", const HUDParent& parent = nullptr);
 
-  void onUpdate(float) override;
+  void onStart(Scene*) override;
 
   void setFilter(const std::string& extension);
   void setPath(const std::string& pathStr);
