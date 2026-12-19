@@ -1,7 +1,7 @@
 #include "label.h"
 
-Label::Label(const std::string& text, HUDElement* parent)
-: HUDElement(this, {}, parent), font("NotoSans-Regular", 16), text(text)
+Label::Label(const std::string& text, const HUDParent& parent)
+: HUDEntity(parent), font("NotoSans-Regular", 16), text(text), color(nvgRGB(255, 255, 255))
 {
   // initializers only
 }
@@ -9,7 +9,7 @@ Label::Label(const std::string& text, HUDElement* parent)
 void Label::onHUDRender(Scene*)
 {
   auto [x, y] = windowOffset();
-  setStrokeStyle(nvgRGB(255, 255, 255));
+  setStrokeStyle(color);
   font.makeCurrent();
   setTextAlign(NVG_ALIGN_LEFT | NVG_ALIGN_MIDDLE);
   drawTextBox(text, { x, y + bounds.height / 2 + 2, bounds.width, bounds.height / 2 - 2 });

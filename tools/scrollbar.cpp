@@ -2,10 +2,9 @@
 #include "event.h"
 
 ScrollBar::ScrollBar(HUDElement* parent)
-: HUDElement(this, {}, parent), MouseMoveListener(false), decrease("<", this), increase(">", this), oldW(0), oldH(0),
+: HUDEntity(parent), MouseMoveListener(false), decrease("<", this), increase(">", this), oldW(0), oldH(0),
   minValue(0), maxValue(100), m_value(0), stepTimer(0), isDown(false)
 {
-  setParent(parent->entity);
   decrease.onClicked = [this]{ onDecrease(); };
   increase.onClicked = [this]{ onIncrease(); };
 }

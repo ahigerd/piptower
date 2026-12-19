@@ -1,21 +1,20 @@
 #ifndef PIP_FILELIST_H
 #define PIP_FILELIST_H
 
-#include "ecs/entity.h"
-#include "ecs/hudelement.h"
+#include "ecs/hudentity.h"
 #include "mousebuttonlistener.h"
 #include "scrollbar.h"
 #include <filesystem>
 #include <functional>
 #include <vector>
 
-class FileList : public Entity, public HUDElement, public MouseButtonListener
+class FileList : public HUDEntity, public MouseButtonListener
 {
 public:
   FileList(const std::string& path = ".", HUDElement* parent = nullptr);
 
   void onUpdate(float) override;
-  void onHUDRender(Scene*);
+  void onHUDRender(Scene*) override;
 
   void mouseDownEvent(Pip::MouseEvent* event) override;
 

@@ -5,9 +5,8 @@
 #include <algorithm>
 
 FileList::FileList(const std::string& path, HUDElement* parent)
-: HUDElement(this, {}, parent), scroll(this), doubleClickTime(0), selectDisableTime(0)
+: HUDEntity(parent), scroll(this), doubleClickTime(0), selectDisableTime(0)
 {
-  setParent(parent->entity);
   setPath(path);
 }
 
@@ -63,6 +62,7 @@ void FileList::setPath(const std::string& pathStr)
 
 void FileList::onUpdate(float deltaTime)
 {
+  HUDEntity::onUpdate(deltaTime);
   scroll.bounds = { 0, bounds.height - 24, bounds.width, 24 };
   if (doubleClickTime > 0)
     doubleClickTime -= deltaTime;
@@ -77,7 +77,7 @@ void FileList::onHUDRender(Scene*)
   float x = 0;
   float y = 18;
   float w = bounds.width;
-  float h = bounds.height - 28;
+  float h = scroll.bounds.y - 4;
 
   save();
   setFillStyle(nvgRGB(255, 255, 255));

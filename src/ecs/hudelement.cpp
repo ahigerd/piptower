@@ -20,6 +20,81 @@ HUDElement::~HUDElement()
     m_parent->remove(this);
 }
 
+void HUDElement::setParent(HUDElement* parent)
+{
+  // Note: deparenting the HUD element doesn't deparent its entity
+  // This is intentional for lifecycle management
+  if (m_parent)
+    m_parent->remove(this);
+  m_parent = parent;
+  if (parent)
+    parent->add(this);
+}
+
+void HUDElement::onStart(Scene* scene)
+{
+  for (HUDElement* child : m_children) {
+    // might double-add but this is harmless
+    scene->add(child->entity);
+  }
+}
+
+void HUDElement::onUpdate(float)
+{
+  if (anchor == Anchor::None)
+    return;
+
+  Pip::RectF parentBounds;
+  if (m_parent)
+    parentBounds = m_parent->bounds;
+  else if (entity && entity->scene())
+    parentBounds = entity->scene()->screenRect();
+  else
+    parentBounds = Pip::RectF(0, 0, PIP->width(), PIP->height());
+
+  switch (anchor & VerticalMask) {
+    case Anchor::North:
+    case Anchor::VFill:
+      bounds.y = 0;
+      break;
+    case Anchor::VCenter:
+      bounds.y = (parentBounds.height - bounds.height) / 2;
+      break;
+    case Anchor::South:
+      bounds.y = parentBounds.height - bounds.height;
+      break;
+    default:
+      break;
+  }
+
+  switch (anchor & HorizontalMask) {
+    case Anchor::West:
+    case Anchor::HFill:
+      bounds.x = 0;
+      break;
+    case Anchor::HCenter:
+      bounds.x = (parentBounds.width - bounds.width) / 2;
+      break;
+    case Anchor::East:
+      bounds.x = parentBounds.width - bounds.width;
+      break;
+    default:
+      break;
+  }
+
+  if (anchor & Anchor::HFill)
+    bounds.width = parentBounds.width;
+  if (anchor & Anchor::VFill)
+    bounds.height = parentBounds.height;
+}
+
+void HUDElement::onHUDRender(Scene* scene)
+{
+  if (renderCB) {
+    renderCB(scene);
+  }
+}
+
 void HUDElement::add(HUDElement* child)
 {
   m_children.push_back(child);
@@ -56,8 +131,7 @@ void HUDElement::render(Scene* scene)
   save();
   reset();
 
-  if (renderCB)
-    renderCB(scene);
+  onHUDRender(scene);
 
   restore();
 

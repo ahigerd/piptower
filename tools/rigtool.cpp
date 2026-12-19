@@ -2,8 +2,8 @@
 #include "keyboardlistener.h"
 #include "ecs/meshrenderer.h"
 #include "ecs/rig.h"
+#include "hud/label.h"
 #include "event.h"
-#include "label.h"
 #include "scene.h"
 #include "filebrowser.h"
 #include <cmath>
@@ -12,28 +12,21 @@ class RigPreviewer : public Entity, public MouseButtonListener, public MouseMove
 {
 public:
   RigPreviewer(const std::string& path)
-  : originHighlight(this), rig(this, path), pointLabel(""),
-    vPX("+X"), vMX("-X"), vPY("+Y"), vMY("-Y"), vPZ("+Z"), vMZ("-Z")
+  : originHighlight(this), rig(this, path), pointLabel("", this),
+    vPX("+X", this), vMX("-X", this), vPY("+Y", this), vMY("-Y", this), vPZ("+Z", this), vMZ("-Z", this)
   {
-    pointLabel.setParent(this);
     pointLabel.bounds = { 0, 0, 400, 18 };
 
-    vPY.setParent(this);
     vPY.bounds = { 36, 36, 24, 24 };
     vPY.onClicked = [this]{ setCamera(0, M_PI / 2); };
-    vMZ.setParent(this);
     vMZ.bounds = { 12, 60, 24, 24 };
     vMZ.onClicked = [this]{ setCamera(M_PI, 0); };
-    vPZ.setParent(this);
     vPZ.bounds = { 60, 60, 24, 24 };
     vPZ.onClicked = [this]{ setCamera(0, 0); };
-    vMX.setParent(this);
     vMX.bounds = { 12, 84, 24, 24 };
     vMX.onClicked = [this]{ setCamera(M_PI / 2, 0); };
-    vPX.setParent(this);
     vPX.bounds = { 60, 84, 24, 24 };
     vPX.onClicked = [this]{ setCamera(M_PI / -2, 0); };
-    vMY.setParent(this);
     vMY.bounds = { 36, 108, 24, 24 };
     vMY.onClicked = [this]{ setCamera(0, M_PI / -2); };
   }

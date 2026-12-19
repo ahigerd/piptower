@@ -42,8 +42,8 @@ Entity::Entity()
 
 Entity::~Entity()
 {
-  if (parentEntity)
-    parentEntity->removeChild(this);
+  if (m_parent)
+    m_parent->removeChild(this);
   if (!PipSystem::isShuttingDown())
     PIP->remove(this);
 }
@@ -61,7 +61,10 @@ void Entity::startComponents()
   while (!unstartedComponents.empty()) {
     BaseComponent* c = unstartedComponents.front();
     unstartedComponents.erase(unstartedComponents.begin());
-    c->onStart(currentScene);
+    if (!dynamic_cast<Entity*>(c)) {
+      // Entity-components will get started by the scene
+      c->onStart(currentScene);
+    }
   }
 }
 
@@ -99,30 +102,30 @@ Entity::Handle Entity::handle()
 
 Entity::Handle Entity::parent() const
 {
-  return parentEntity;
+  return m_parent;
 }
 
 void Entity::setParent(Entity* p)
 {
-  if (parentEntity) {
-    parentEntity->removeChild(this);
+  if (m_parent) {
+    m_parent->removeChild(this);
   }
   if (!p) {
-    parentEntity.reset();
+    m_parent.reset();
     transform.parent.reset();
     return;
   }
-  parentEntity = p->handleOwner.get();
+  m_parent = p->handleOwner.get();
   transform.parent = p->transform.handle();
-  parentEntity->addChild(this);
+  m_parent->addChild(this);
 }
 
 bool Entity::isDisabled() const
 {
   if (disabled)
     return true;
-  if (parentEntity)
-    return parentEntity->isDisabled();
+  if (m_parent)
+    return m_parent->isDisabled();
   return false;
 }
 
