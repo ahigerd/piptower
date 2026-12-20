@@ -13,9 +13,9 @@ struct DiesperActions
     return [anim, speed](Diesper* d) { d->rig.play(anim, speed); };
   }
 
-  static auto setPose(const std::string& anim)
+  static auto setPose(const std::string& pose, float time = 0.f)
   {
-    return [anim](Diesper* d) { d->rig.setPose(anim); };
+    return [pose, time](Diesper* d) { d->rig.tweenPose(pose, time); };
   }
 
   static auto wait(float time)
@@ -23,32 +23,30 @@ struct DiesperActions
     return [time](Diesper* d) { d->waitTime = time; };
   }
 
-  static void spin(Diesper* d) { d->startSpin(); }
+  static void spin(Diesper* d) { d->startSpin(); d->waitTime = 1.f; }
 };
 
 const StateMachine<Diesper::States, Diesper::Actions, Diesper*> states({
   { Diesper::Start, {
-    { Diesper::DestinationReached, Diesper::Idle, DiesperActions::play("idle") },
+    { Diesper::DestinationReached, Diesper::Folding, DiesperActions::setPose("folded", 0.5f) },
   }},
-  { Diesper::Waiting, {
-    { Diesper::TimeElapsed, Diesper::Unfold, DiesperActions::play("unfold") },
+  { Diesper::Folding, {
+    { Diesper::TweenComplete, Diesper::Spinning, DiesperActions::spin },
   }},
-  { Diesper::Unfold, {
-    { Diesper::AnimComplete, Diesper::UnfoldWait, DiesperActions::wait(1) },
+  { Diesper::Spinning, {
+    { Diesper::TimeElapsed, Diesper::Unfolding, DiesperActions::play("unfold") },
   }},
-  { Diesper::UnfoldWait, {
-    { Diesper::TimeElapsed, Diesper::Walking, DiesperActions::play("walk", 2) },
-  }},
-  { Diesper::Fold, {
-    { Diesper::AnimComplete, Diesper::Spinning, DiesperActions::spin },
+  { Diesper::Unfolding, {
+    { Diesper::AnimComplete, Diesper::Idle, DiesperActions::play("idle") },
   }},
 }, Diesper::Start);
 
 Diesper::Diesper()
-: DieBase("res/diesper.rig"), normalMap("res/diesper.normal.png"), state(states, this), waitTime(1), die(nullptr), targetZ(-21.5)
+: DieBase("res/diesper.rig"), normalMap("res/diesper.normal.png"), state(states, this), waitTime(0), die(nullptr), targetZ(-21.5)
 {
   transform.position = Vector3({{ 0, yOffset, -33.5 }});
   rig.onAnimationComplete = [this](const std::string& name){ onAnimationComplete(name); };
+  rig.onTweenComplete = [this](const std::string& name){ onTweenComplete(name); };
 }
 
 void Diesper::onStart(Scene* scene)
@@ -61,7 +59,7 @@ void Diesper::onStart(Scene* scene)
 
   state.setState(Start);
   targetZ = -21.5;
-  rig.setPose("unfold");
+  rig.setPose("idle");
   rig.play("walk", 4);
 
   DieBase::onStart(scene);
@@ -71,8 +69,9 @@ void Diesper::onUpdate(float deltaTime)
 {
   DieBase::updateOutline(deltaTime);
   if (state.state() == Spinning) {
-    DieBase::updateSpin(deltaTime, 0, transform.position);
-    return;
+    DieBase::updateSpin(deltaTime * 2, 0, transform.position);
+  } else {
+    transform.orientation = Vector4::identity();
   }
 
   if (waitTime > 0) {
@@ -84,26 +83,24 @@ void Diesper::onUpdate(float deltaTime)
 
   switch (state.state()) {
   case Start:
-  case Walking:
     transform.position.z() += 4.28f * 2 * deltaTime;
     if (transform.position.z() > targetZ) {
+      transform.position.z() = targetZ;
       state.action(DestinationReached);
-      std::cerr << state.state() << std::endl;
-      //state.setState(Fold);
-      //play("unfold", -1);
     }
     [[fallthrough]];
-  case UnfoldWait:
+  case Idle:
     transform.position.y() = yOffset;
     break;
-  case Unfold:
-    transform.position.y() = yOffset + 2 - rig.animationTime() * 4;
+  case Folding:
+    transform.position.y() = yOffset + rig.animationTime() * 8;
     break;
-  case Waiting:
-    transform.position.y() = yOffset + 2;
+  case Spinning:
+    transform.position.y() = yOffset + 4;
     break;
-  case Fold:
-    transform.position.y() = yOffset + rig.animationTime() * 4;
+  case Unfolding:
+    transform.position.y() = yOffset + 4 - rig.animationTime() * 8;
+    break;
   default:
     break;
   }
@@ -119,6 +116,11 @@ void Diesper::onAnimationComplete(const std::string& name)
 {
   //std::cerr << "complete " << name << " " << int(state.state()) << std::endl;
   state.action(AnimComplete);
+}
+
+void Diesper::onTweenComplete(const std::string& name)
+{
+  state.action(TweenComplete);
 }
 
 void Diesper::startSpin()

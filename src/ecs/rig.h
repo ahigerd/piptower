@@ -29,17 +29,20 @@ public:
   BonesView bones() const;
   inline RigData* rigData() const { return data; }
 
-  void play(const std::string& animName, float speed = 1.f);
-  void setPose(const std::string& animName);
+  void play(const std::string& animName, float speed = 1.f, float tweenStart = -1.f);
+  void setPose(const std::string& poseName);
+  void tweenPose(const std::string& poseName, float time);
   void stop();
   void reset();
   bool isPlaying() const;
-  float animationTime() const { return animTime; }
+  float animationTime() const { return totalAnimTime; }
   std::string currentAnimationName() const;
+  std::string currentPoseName() const;
 
   Pip::AABB aabb() const;
   Pip::AABB tightAABB() const;
 
+  std::function<void(const std::string&)> onTweenComplete;
   std::function<void(const std::string&)> onAnimationComplete;
 
 protected:
@@ -49,9 +52,14 @@ private:
   RigData* data = nullptr;
   BonesMap m_bones;
 
+  RigData::Pose previousPose;
+  RigData::Pose targetPose;
   const RigData::Animation* currentAnim = nullptr;
+  int animKeyframe = 0;
+  float totalAnimTime = 0.f;
   float animTime = 0.f;
   float animSpeed = 1.f;
+  float tweenTime = 0.f;
 };
 
 #endif

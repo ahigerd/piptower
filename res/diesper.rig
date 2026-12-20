@@ -103,8 +103,10 @@ origin/z=-.75
 
 [anim/unfold]
 loop=0
+keyframe/0.0=folded
+keyframe/0.5=idle
 
-[anim/unfold/0.0]
+[pose/folded]
 Leg1L/z=0
 Leg1Lb/z=0
 Leg1R/z=0
@@ -122,7 +124,7 @@ Leg4Lb/z=0
 Leg4R/z=0
 Leg4Rb/z=0
 
-[anim/unfold/0.5]
+[pose/idle]
 Leg1L/z=-135
 Leg1L/y=30
 Leg1Lb/z=-60
@@ -153,8 +155,13 @@ Leg4Rb/z=60
 
 [anim/walk]
 loop=1
+keyframe/0.0=walk0
+keyframe/0.125=walk1
+keyframe/0.25=walk2
+keyframe/0.375=walk3
+keyframe/0.5=walk0
 
-[anim/walk/0.0]
+[pose/walk0]
 Leg1L/z=-135
 Leg1L/y=30
 Leg1Lb/z=-60
@@ -183,7 +190,7 @@ Leg4R/z=135
 Leg4R/y=30
 Leg4Rb/z=60
 
-[anim/walk/0.125]
+[pose/walk1]
 Leg1L/z=-160
 Leg1L/y=38
 Leg1Lb/z=-60
@@ -212,7 +219,7 @@ Leg4R/z=160
 Leg4R/y=22
 Leg4Rb/z=60
 
-[anim/walk/0.25]
+[pose/walk2]
 Leg1L/z=-135
 Leg1L/y=45
 Leg1Lb/z=-60
@@ -241,7 +248,7 @@ Leg4R/z=135
 Leg4R/y=15
 Leg4Rb/z=60
 
-[anim/walk/0.375]
+[pose/walk3]
 Leg1L/z=-135
 Leg1L/y=38
 Leg1Lb/z=-60
@@ -270,69 +277,13 @@ Leg4R/z=135
 Leg4R/y=22
 Leg4Rb/z=60
 
-[anim/walk/0.50]
-Leg1L/z=-135
-Leg1L/y=30
-Leg1Lb/z=-60
-Leg1R/z=135
-Leg1R/y=-45
-Leg1Rb/z=60
-
-Leg2L/z=-117.25
-Leg2L/y=25
-Leg2Lb/z=-77.75
-Leg2R/z=117.25
-Leg2R/y=-10
-Leg2Rb/z=77.75
-
-Leg3L/z=-117.25
-Leg3L/y=-10
-Leg3Lb/z=-77.75
-Leg3R/z=117.25
-Leg3R/y=-5
-Leg3Rb/z=77.75
-
-Leg4L/z=-135
-Leg4L/y=-15
-Leg4Lb/z=-60
-Leg4R/z=135
-Leg4R/y=30
-Leg4Rb/z=60
-
 [anim/idle]
 loop=1
+keyframe/0.0=idle
+keyframe/1.0=idle2
+keyframe/2.0=idle
 
-[anim/idle/0.0]
-Body/x=0
-Leg1L/z=-135
-Leg1L/y=30
-Leg1Lb/z=-60
-Leg1R/z=135
-Leg1R/y=-30
-Leg1Rb/z=60
-
-Leg2L/z=-117.25
-Leg2L/y=10
-Leg2Lb/z=-77.75
-Leg2R/z=117.25
-Leg2R/y=-10
-Leg2Rb/z=77.75
-
-Leg3L/z=-117.25
-Leg3L/y=-10
-Leg3Lb/z=-77.75
-Leg3R/z=117.25
-Leg3R/y=10
-Leg3Rb/z=77.75
-
-Leg4L/z=-135
-Leg4L/y=-30
-Leg4Lb/z=-60
-Leg4R/z=135
-Leg4R/y=30
-Leg4Rb/z=60
-
-[anim/idle/1.0]
+[pose/idle2]
 Body/x=-2
 Leg1L/z=-132
 Leg1L/y=30
@@ -340,36 +291,6 @@ Leg1Lb/z=-57
 Leg1R/z=132
 Leg1R/y=-30
 Leg1Rb/z=57
-
-Leg2L/z=-117.25
-Leg2L/y=10
-Leg2Lb/z=-77.75
-Leg2R/z=117.25
-Leg2R/y=-10
-Leg2Rb/z=77.75
-
-Leg3L/z=-117.25
-Leg3L/y=-10
-Leg3Lb/z=-77.75
-Leg3R/z=117.25
-Leg3R/y=10
-Leg3Rb/z=77.75
-
-Leg4L/z=-135
-Leg4L/y=-30
-Leg4Lb/z=-60
-Leg4R/z=135
-Leg4R/y=30
-Leg4Rb/z=60
-
-[anim/idle/2.0]
-Body/x=0
-Leg1L/z=-135
-Leg1L/y=30
-Leg1Lb/z=-60
-Leg1R/z=135
-Leg1R/y=-30
-Leg1Rb/z=60
 
 Leg2L/z=-117.25
 Leg2L/y=10

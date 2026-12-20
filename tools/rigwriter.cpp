@@ -40,6 +40,10 @@ void RigWriter::write(std::ostream& stream)
     writeBone(bone.get());
   }
 
+  for (const auto& [poseName, pose] : rig->rigData()->poses) {
+    writePose(poseName, pose);
+  }
+
   for (const auto& [animName, anim] : rig->rigData()->animations) {
     writeAnimation(animName, anim);
   }
@@ -69,30 +73,24 @@ void RigWriter::writeAnimation(const std::string& name, const RigData::Animation
   f << "[anim/" << name << "]" << std::endl;
   f << "loop=" << (anim.loop ? "1" : "0") << std::endl;
 
-  bool first = true;
-  std::map<std::string, Vector4> lastRot;
-
   for (const auto& keyframe : anim.keyframes) {
-    f << std::endl;
-    f << "[anim/" << name << "/" << keyframe.time << "]" << std::endl;
-    for (const auto& [bone, rot] : keyframe.rotations) {
-      if (!first) {
-        auto iter = lastRot.find(bone);
-        if (iter != lastRot.end() && iter->second == rot) {
-          // skip unmodified bones
-          continue;
-        }
-      }
-      lastRot[bone] = rot;
-      auto [x, y, z] = Transform::toEulerAngles(rot);
-      bool zeroish = std::abs(x) <= 1e-7 && std::abs(y) <= 1e-7 && std::abs(z) <= 1e-7;
-      if (std::abs(x) > 1e-7)
-        f << bone << "/x=" << Pip::toDegrees(x) << std::endl;
-      if (std::abs(y) > 1e-7)
-        f << bone << "/y=" << Pip::toDegrees(y) << std::endl;
-      if (zeroish || std::abs(z) > 1e-7)
-        f << bone << "/z=" << Pip::toDegrees(z) << std::endl;
-    }
-    first = false;
+    f << "keyframe/" << keyframe.time << "=" << keyframe.pose << std::endl;
+  }
+}
+
+void RigWriter::writePose(const std::string& name, const RigData::Pose& pose)
+{
+  auto& f = file();
+  f << std::endl;
+  f << "[pose/" << name << "]" << std::endl;
+  for (const auto& [bone, rot] : pose.rotations) {
+    auto [x, y, z] = Transform::toEulerAngles(rot);
+    bool zeroish = std::abs(x) <= 1e-7 && std::abs(y) <= 1e-7 && std::abs(z) <= 1e-7;
+    if (std::abs(x) > 1e-7)
+      f << bone << "/x=" << Pip::toDegrees(x) << std::endl;
+    if (std::abs(y) > 1e-7)
+      f << bone << "/y=" << Pip::toDegrees(y) << std::endl;
+    if (zeroish || std::abs(z) > 1e-7)
+      f << bone << "/z=" << Pip::toDegrees(z) << std::endl;
   }
 }

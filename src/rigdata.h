@@ -15,10 +15,17 @@ public:
     Vector3 origin;
   };
 
+  struct Pose
+  {
+    std::string name;
+    std::map<std::string, Vector4> rotations;
+  };
+
   struct Keyframe
   {
     float time = 0.f;
-    std::map<std::string, Vector4> rotations;
+    float duration = 0.f;
+    std::string pose;
   };
 
   struct Animation
@@ -46,6 +53,7 @@ public:
 
   Mesh* mesh = nullptr;
   std::map<std::string, Bone> bones;
+  std::map<std::string, Pose> poses;
   std::map<std::string, Animation> animations;
 };
 

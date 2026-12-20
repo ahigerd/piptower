@@ -62,7 +62,7 @@ Rig::BonesView Rig::bones() const
   return m_bones | std::views::values;
 }
 
-void Rig::play(const std::string& animName, float speed)
+void Rig::play(const std::string& animName, float speed, float tweenStart)
 {
   if (!data)
     return;
@@ -73,30 +73,54 @@ void Rig::play(const std::string& animName, float speed)
     return;
   }
 
-  animSpeed = speed;
   if (currentAnim == &iter->second) {
+    animSpeed = speed;
     return;
   }
 
+  tweenPose(iter->second.keyframes[0].pose, tweenStart);
   currentAnim = &iter->second;
-  animTime = 0.f;
-  updateAnimation(0.f);
+  animSpeed = speed;
+  animKeyframe = 0;
+  tweenTime = iter->second.keyframes[0].duration;
 }
 
-void Rig::setPose(const std::string& animName)
+void Rig::setPose(const std::string& poseName)
+{
+  tweenPose(poseName, -1);
+}
+
+void Rig::tweenPose(const std::string& poseName, float time)
 {
   if (!data)
     return;
 
-  auto iter = data->animations.find(animName);
-  if (iter == data->animations.end()) {
-    currentAnim = nullptr;
+  currentAnim = nullptr;
+  animSpeed = 1.f;
+  totalAnimTime = 0;
+  animTime = 0;
+  animKeyframe = time <= 0 ? 1 : 0;
+  tweenTime = time;
+
+  auto iter = data->poses.find(poseName);
+  if (iter == data->poses.end()) {
+    std::cerr << "[WARN] Pose " << poseName << " not found" << std::endl;
+    targetPose = previousPose;
     return;
   }
-  currentAnim = &iter->second;
-  animSpeed = 1.f;
-  animTime = currentAnim->duration();
-  updateAnimation(animTime);
+  if (time > 0) {
+    previousPose.name = targetPose.name;
+    targetPose = iter->second;
+    for (auto& [bone, child] : m_bones) {
+      previousPose.rotations[bone] = child->transform.orientation;
+    }
+  } else {
+    previousPose = iter->second;
+    targetPose = iter->second;
+    for (auto& [bone, child] : m_bones) {
+      child->transform.orientation = targetPose.rotations.at(bone);
+    }
+  }
 }
 
 void Rig::stop()
@@ -123,58 +147,63 @@ std::string Rig::currentAnimationName() const
   return currentAnim ? currentAnim->name : std::string();
 }
 
+std::string Rig::currentPoseName() const
+{
+  return previousPose.name;
+}
+
 void Rig::updateAnimation(float deltaTime)
 {
-  if (!currentAnim || currentAnim->keyframes.empty())
+  int numKeyframes = currentAnim ? currentAnim->keyframes.size() + 1 : 0;
+  bool hasAnim = currentAnim && !currentAnim->keyframes.empty();
+  if (animKeyframe > numKeyframes) {
     return;
-
-  animTime += deltaTime * std::abs(animSpeed);
-
-  const auto& frames = currentAnim->keyframes;
-  float duration = currentAnim->duration();
-
-  if (duration <= 0.f) {
-    animTime = 0.f;
-  } else if (currentAnim->loop) {
-    while (animTime > duration) {
-      animTime -= duration;
-    }
-  } else if (animTime >= duration) {
-    animTime = duration;
-  } else if (animTime < 0.f) {
-    animTime = 0.f;
   }
 
-  float t = animSpeed < 0 ? duration - animTime : animTime;
-  const RigData::Keyframe* prev = nullptr;
-  const RigData::Keyframe* next = nullptr;
+  float step = deltaTime * std::abs(animSpeed);
+  totalAnimTime += step;
+  animTime += step;
+  if (animTime >= tweenTime) {
+    animTime -= tweenTime;
+    ++animKeyframe;
+    previousPose = targetPose;
+    if (onTweenComplete)
+      onTweenComplete(targetPose.name);
 
-  for (const auto& frame : frames) {
-    if (frame.time <= t) {
-      prev = &frame;
+    if (!hasAnim) {
+      // just tweening
+      animKeyframe = 1;
+      currentAnim = nullptr;
+      return;
     } else {
-      next = &frame;
-      break;
+      if (animKeyframe >= currentAnim->keyframes.size()) {
+        // animation finished
+        animKeyframe = 0;
+        if (!currentAnim->loop) {
+          std::string animName = currentAnimationName();
+          currentAnim = nullptr;
+          if (onAnimationComplete)
+            onAnimationComplete(animName);
+          return;
+        }
+      }
+      const auto& keyframe = currentAnim->keyframes[animKeyframe];
+      targetPose = data->poses[keyframe.pose];
+      tweenTime = keyframe.duration;
     }
   }
 
   for (auto& [bone, child] : m_bones) {
-    Vector4 before = prev ? prev->rotations.at(bone) : Vector4::identity();
-    if (next) {
-      Vector4 after = next->rotations.at(bone);
-      float start = prev ? prev->time : 0.f;
-      float v = (t - start) / (next->time - start);
-      child->transform.orientation = Transform::slerp(v, before, after);
+    auto iter = previousPose.rotations.find(bone);
+    Vector4 before = iter == previousPose.rotations.end() ? Vector4::identity() : iter->second;
+    iter = targetPose.rotations.find(bone);
+    Vector4 after = iter == targetPose.rotations.end() ? before : iter->second;
+    if (tweenTime <= 0) {
+      child->transform.orientation = after;
     } else {
-      child->transform.orientation = before;
+      float v = animTime / tweenTime;
+      child->transform.orientation = Transform::slerp(v, before, after);
     }
-  }
-
-  if (!currentAnim->loop && animTime >= duration) {
-    std::string name = currentAnimationName();
-    currentAnim = nullptr;
-    if (onAnimationComplete)
-      onAnimationComplete(name);
   }
 }
 
