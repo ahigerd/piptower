@@ -21,6 +21,7 @@ public:
 
   void onHUDRender(Scene*);
   void onUpdate(float deltaTime) override;
+  void onBoundsChanged(const Pip::RectF& bounds);
   void mouseDownEvent(Pip::MouseEvent* event) override;
 
 private:

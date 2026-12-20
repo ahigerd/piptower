@@ -8,6 +8,7 @@ FileList::FileList(const std::string& path, HUDElement* parent)
 : HUDEntity(parent), scroll(this), doubleClickTime(0), selectDisableTime(0)
 {
   setPath(path);
+  scroll.setAnchor(HUDElement::South | HUDElement::HFill);
 }
 
 void FileList::setFilter(const std::string& extension)
@@ -63,7 +64,6 @@ void FileList::setPath(const std::string& pathStr)
 void FileList::onUpdate(float deltaTime)
 {
   HUDEntity::onUpdate(deltaTime);
-  scroll.bounds = { 0, bounds.height - 24, bounds.width, 24 };
   if (doubleClickTime > 0)
     doubleClickTime -= deltaTime;
   if (selectDisableTime > 0)
@@ -76,8 +76,8 @@ void FileList::onHUDRender(Scene*)
   ox -= scroll.value();
   float x = 0;
   float y = 18;
-  float w = bounds.width;
-  float h = scroll.bounds.y - 4;
+  float w = bounds().width;
+  float h = scroll.bounds().y - 4;
 
   save();
   setFillStyle(nvgRGB(255, 255, 255));
@@ -112,7 +112,7 @@ void FileList::onHUDRender(Scene*)
       y = 18;
     }
   }
-  float sw = x + colWidth + 4 - bounds.width;
+  float sw = x + colWidth + 4 - bounds().width;
   if (sw < 0)
     sw = 0;
   scroll.setRange(0, sw);
@@ -140,14 +140,14 @@ void FileList::mouseDownEvent(Pip::MouseEvent* event)
     ++c;
   }
   if (right == 0)
-    right = bounds.width;
+    right = bounds().width;
   int row = y / 18;
   float top = row * 18 + 4;
   Pip::Path rectPath;
   rectPath.rect(Pip::RectF(left, top, right - left, 18));
   selectedRect = rectPath;
 
-  int i = row + int((bounds.height - 28) / 18) * (c - 1);
+  int i = row + int((bounds().height - 28) / 18) * (c - 1);
   if (i < files.size()) {
     if (files[i] == selectedFile && doubleClickTime > 0) {
       if (selectedFile.ends_with('/')) {

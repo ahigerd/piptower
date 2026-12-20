@@ -119,6 +119,12 @@ void Scene::updateView(int w, int h, float size)
 
   if (changed && int(view.width) > 0 && int(view.height) > 0) {
     initOutline();
+    for (auto hud : hudElements()) {
+      // parented elements will have their updates called by their parents
+      if (hud->parentElement())
+        continue;
+      hud->updateGeometry();
+    }
   }
 }
 

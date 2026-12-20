@@ -1,19 +1,15 @@
 #include "textbutton.h"
 
 TextButton::TextButton(const std::string& label, const HUDParent& parent)
-: AbstractButton(parent), label(label), font("NotoSans-Regular", 16), oldW(0), oldH(0)
+: AbstractButton(parent), label(label), font("NotoSans-Regular", 16)
 {
   // initializers only
 }
 
-void TextButton::onUpdate(float)
+void TextButton::onBoundsChanged(const Pip::RectF& bounds)
 {
-  if (oldW != bounds.width || oldH != bounds.height) {
-    oldW = bounds.width;
-    oldH = bounds.height;
-    frame.clear();
-    frame.rect({ 0, 0, bounds.width, bounds.height });
-  }
+  frame.clear();
+  frame.rect({ 0, 0, bounds.width, bounds.height });
 }
 
 void TextButton::onHUDRender(Scene*)
@@ -30,5 +26,5 @@ void TextButton::onHUDRender(Scene*)
   }
   font.makeCurrent();
   setTextAlign(NVG_ALIGN_CENTER | NVG_ALIGN_MIDDLE);
-  drawTextBox(label, { x, y + bounds.height / 2 + 2, bounds.width, bounds.height / 2 - 2 });
+  drawTextBox(label, { x, y + bounds().height / 2 + 2, bounds().width, bounds().height / 2 - 2 });
 }

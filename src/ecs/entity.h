@@ -29,7 +29,9 @@ public:
   virtual void onUpdate(float deltaTime);
 
 private:
+  friend class Entity;
   std::type_index typeIndex;
+  bool isSelfHosted;
 };
 
 template <typename CRTP>

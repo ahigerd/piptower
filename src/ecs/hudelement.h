@@ -21,13 +21,23 @@ class MouseEvent;
 class HUDElement : public Component<HUDElement>
 {
 private:
-  HUDElement(std::function<void(Scene*)>&& renderCB, Entity* entity, const Pip::RectF& rect = Pip::RectF(), HUDElement* parent = nullptr);
+  using RenderCB = std::function<void(Scene*)>;
+  using BoundsCB = std::function<void(const Pip::RectF&)>;
+  HUDElement(RenderCB&& renderCB, BoundsCB&& boundsCB, Entity* entity, const Pip::RectF& rect = Pip::RectF(), HUDElement* parent = nullptr);
 
   template <typename T>
-  static std::function<void(Scene*)> getRenderCB(T* entity)
+  static RenderCB getRenderCB(T* entity)
   {
     if constexpr (!std::derived_from<T, HUDElement> && requires { entity->onHUDRender((Scene*)nullptr); })
       return [entity](Scene* scene){ entity->onHUDRender(scene); };
+    return {};
+  }
+
+  template <typename T>
+  static BoundsCB getBoundsCB(T* entity)
+  {
+    if constexpr (!std::derived_from<T, HUDElement> && requires { entity->onBoundsChanged(Pip::RectF()); })
+      return [entity](const Pip::RectF& bounds){ entity->onBoundsChanged(bounds); };
     return {};
   }
 
@@ -58,12 +68,11 @@ public:
   template <typename T>
   requires std::derived_from<T, Entity>
   HUDElement(T* entity, const Pip::RectF& rect = Pip::RectF(), HUDElement* parent = nullptr)
-  : HUDElement(getRenderCB(entity), entity, rect, parent) {}
+  : HUDElement(getRenderCB(entity), getBoundsCB(entity), entity, rect, parent) {}
 
   virtual ~HUDElement();
 
   void onStart(Scene* scene) override;
-  void onUpdate(float) override;
   virtual void onHUDRender(Scene* scene);
 
   inline HUDElement* parent() const { return m_parent; }
@@ -73,12 +82,19 @@ public:
 
   void add(HUDElement* child);
   void remove(HUDElement* child);
-  inline std::vector<HUDElement*> children() const { return m_children; }
+  inline const std::vector<HUDElement*>& children() const { return m_children; }
 
-  int anchor = Anchor::None;
-  Pip::RectF bounds;
+  inline int anchor() const { return m_anchor; }
+  void setAnchor(int anchor);
+
+  const Pip::RectF& bounds() const;
+  const Pip::RectF& bounds();
+  void setBounds(const Pip::RectF& bounds);
+  void resize(float width, float height);
+  virtual void onBoundsChanged(const Pip::RectF& bounds);
+
   Pip::PointF windowOffset() const;
-  Pip::RectF windowBounds() const;
+  const Pip::RectF& windowBounds() const;
 
   void render(Scene*);
 
@@ -102,10 +118,19 @@ public:
   void drawTextBox(const std::string& text, const Pip::RectF& rect);
 
 private:
+  friend class Scene;
+  void updateGeometry();
+
   NVGcontext* ctx;
   HUDElement* m_parent;
   std::vector<HUDElement*> m_children;
-  std::function<void(Scene*)> renderCB;
+  RenderCB renderCB;
+  BoundsCB boundsCB;
+
+  int m_anchor = Anchor::None;
+  Pip::RectF m_bounds;
+  Pip::RectF m_windowBounds;
+  bool m_boundsDirty;
 };
 
 #endif

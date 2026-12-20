@@ -3,7 +3,7 @@
 #include "renderer.h"
 
 BaseComponent::BaseComponent(Entity* entity, std::type_index typeIndex)
-: entity(entity), typeIndex(typeIndex)
+: entity(entity), typeIndex(typeIndex), isSelfHosted(false)
 {
   // initializers only
 }
@@ -61,7 +61,9 @@ void Entity::startComponents()
   while (!unstartedComponents.empty()) {
     BaseComponent* c = unstartedComponents.front();
     unstartedComponents.erase(unstartedComponents.begin());
-    if (!dynamic_cast<Entity*>(c)) {
+    if (dynamic_cast<Entity*>(c)) {
+      c->isSelfHosted = true;
+    } else {
       // Entity-components will get started by the scene
       c->onStart(currentScene);
     }
@@ -85,7 +87,8 @@ void Entity::update(float deltaTime)
 {
   startComponents();
   for (auto& [_, c] : rawComponents) {
-    c->onUpdate(deltaTime);
+    if (!c->isSelfHosted)
+      c->onUpdate(deltaTime);
   }
   onUpdate(deltaTime);
 }

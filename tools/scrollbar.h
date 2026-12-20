@@ -15,6 +15,7 @@ public:
   void setValue(float v);
   float value() const { return m_value; }
 
+  void onBoundsChanged(const Pip::RectF& bounds) override;
   void onUpdate(float) override;
   void onHUDRender(Scene*) override;
 
@@ -31,7 +32,6 @@ private:
 
   TextButton decrease, increase;
   Pip::Path frame, grip;
-  float oldW, oldH;
   float minValue, maxValue, m_value;
   float stepTimer;
   bool isDown;
