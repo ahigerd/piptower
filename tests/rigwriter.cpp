@@ -34,13 +34,18 @@ TEST(RigWriterBasics)
       const auto& kf = anim.keyframes[i];
       const auto& kf2 = anim2.keyframes[i];
       expect(std::abs(kf.time - kf2.time) < 1e-8);
-      for (const auto& [boneName, rot] : kf.rotations) {
-        if (kf2.rotations.find(boneName) == kf2.rotations.end()) {
-          expect(false, std::format("{} not found in {}/{}", boneName, name, kf2.time));
-        } else {
-          const auto& rot2 = kf2.rotations.at(boneName);
-          expect((rot - rot2).lengthSquared() < 1e-8 || (rot + rot2).lengthSquared() < 1e-8);
-        }
+      expect(kf.pose == kf2.pose);
+    }
+  }
+
+  for (const auto& [name, pose] : rig.rigData()->poses) {
+    const auto& pose2 = rd.poses[name];
+    for (const auto& [boneName, rot] : pose.rotations) {
+      if (pose2.rotations.find(boneName) == pose2.rotations.end()) {
+        expect(false, std::format("{} not found in {}", boneName, name));
+      } else {
+        const auto& rot2 = pose2.rotations.at(boneName);
+        expect((rot - rot2).lengthSquared() < 1e-8 || (rot + rot2).lengthSquared() < 1e-8);
       }
     }
   }

@@ -18,6 +18,7 @@ public:
 private:
   void writeBone(RigBone* bone);
   void writeAnimation(const std::string& name, const RigData::Animation& anim);
+  void writePose(const std::string& name, const RigData::Pose& pose);
 
   Rig* rig;
   std::unique_ptr<std::ostream> fileOwner;

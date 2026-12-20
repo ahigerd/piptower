@@ -82,8 +82,35 @@ bool RigData::load(std::istream& stream, const std::string& path)
     };
   }
 
-  animations.clear();
+  poses.clear();
+  IniSection poseDefs = ini.section("pose");
+  for (const std::string& name : poseDefs.sections()) {
+    IniSection section = poseDefs.section(name);
+    Pose pose{
+      .name = name,
+    };
 
+    for (const std::string& bone : section.sections()) {
+      if (!bones.contains(bone))
+        continue;
+
+      Vector3 deg = readVector(section, bone);
+      pose.rotations[bone] = Transform::fromEulerAngles(
+        Pip::toRadians(deg.x()),
+        Pip::toRadians(deg.y()),
+        Pip::toRadians(deg.z())
+      );
+    }
+
+    for (const std::string& bone : mesh->shapeNames()) {
+      if (!pose.rotations.contains(bone))
+        pose.rotations[bone] = Vector4::identity();
+    }
+
+    poses[name] = std::move(pose);
+  }
+
+  animations.clear();
   IniSection anims = ini.section("anim");
 
   for (const std::string& name : anims.sections()) {
@@ -93,45 +120,25 @@ bool RigData::load(std::istream& stream, const std::string& path)
       .loop = section.value<bool>("loop"),
     };
 
-    for (const std::string& frameName : section.sections()) {
-      IniSection frame = section.section(frameName);
+    IniSection keyframes = section.section("keyframe");
+    for (const std::string& time : keyframes.keys()) {
       Keyframe kf{
-        .time = std::stof(frameName),
+        .time = std::stof(time),
+        .pose = keyframes[time],
       };
-
-      for (const std::string& bone : frame.sections()) {
-        if (!bones.contains(bone))
-          continue;
-
-        Vector3 deg = readVector(frame, bone);
-        kf.rotations[bone] = Transform::fromEulerAngles(
-          Pip::toRadians(deg.x()),
-          Pip::toRadians(deg.y()),
-          Pip::toRadians(deg.z())
-        );
-      }
-
       anim.keyframes.push_back(std::move(kf));
     }
 
     std::sort(anim.keyframes.begin(), anim.keyframes.end(),
       [](const Keyframe& a, const Keyframe& b) { return a.time < b.time; });
 
-    // omitted keyframes mean the bone doesn't move, fill them in at load time
-    std::map<std::string, Vector4> rots;
-    for (const auto& [bone, _] : bones) {
-      rots[bone] = Vector4::identity();
-    }
-    for (Keyframe& frame : anim.keyframes) {
-      for (const auto& [bone, rot] : frame.rotations) {
-        rots[bone] = rot;
-      }
-      frame.rotations = rots;
+    int numFrames = anim.keyframes.size();
+    for (int i = 1; i < numFrames; i++) {
+      anim.keyframes[i].duration = anim.keyframes[i].time - anim.keyframes[i - 1].time;
     }
 
     animations[name] = std::move(anim);
   }
-
 
   return true;
 }

@@ -19,23 +19,21 @@ public:
 
   enum States {
     Start,
-    Idle,
-    Waiting,
-    Unfold,
-    UnfoldWait,
-    Walking,
-    Fold,
+    Folding,
     Spinning,
-    Stopped,
+    Unfolding,
+    Idle,
   };
   enum Actions {
     AnimComplete,
+    TweenComplete,
     TimeElapsed,
     DestinationReached,
   };
 
 protected:
   void onAnimationComplete(const std::string& name);
+  void onTweenComplete(const std::string& name);
 
 private:
   void startSpin();
