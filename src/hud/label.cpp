@@ -12,5 +12,5 @@ void Label::onHUDRender(Scene*)
   setStrokeStyle(color);
   font.makeCurrent();
   setTextAlign(NVG_ALIGN_LEFT | NVG_ALIGN_MIDDLE);
-  drawTextBox(text, { x, y + bounds.height / 2 + 2, bounds.width, bounds.height / 2 - 2 });
+  drawTextBox(text, { x, y + bounds().height / 2 + 2, bounds().width, bounds().height / 2 - 2 });
 }

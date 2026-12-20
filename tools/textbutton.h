@@ -8,14 +8,13 @@ class TextButton : public AbstractButton
 public:
   TextButton(const std::string& label, const HUDParent& parent = nullptr);
 
-  void onUpdate(float) override;
+  void onBoundsChanged(const Pip::RectF& bounds) override;
   void onHUDRender(Scene*) override;
 
 private:
   std::string label;
   Pip::Font font;
   Pip::Path frame;
-  float oldW, oldH;
 };
 
 #endif

@@ -6,32 +6,22 @@
 #include "event.h"
 #include "scene.h"
 #include "filebrowser.h"
+#include "viewaxes.h"
 #include <cmath>
 
 class RigPreviewer : public Entity, public MouseButtonListener, public MouseMoveListener, public KeyboardListener
 {
 public:
   RigPreviewer(const std::string& path)
-  : originHighlight(this), rig(this, path), pointLabel("", this),
-    vPX("+X", this), vMX("-X", this), vPY("+Y", this), vMY("-Y", this), vPZ("+Z", this), vMZ("-Z", this)
+  : originHighlight(this), rig(this, path), pointLabel("", this), viewAxes(this)
   {
-    pointLabel.bounds = { 0, 0, 400, 18 };
-
-    vPY.bounds = { 36, 36, 24, 24 };
-    vPY.onClicked = [this]{ setCamera(0, M_PI / 2); };
-    vMZ.bounds = { 12, 60, 24, 24 };
-    vMZ.onClicked = [this]{ setCamera(M_PI, 0); };
-    vPZ.bounds = { 60, 60, 24, 24 };
-    vPZ.onClicked = [this]{ setCamera(0, 0); };
-    vMX.bounds = { 12, 84, 24, 24 };
-    vMX.onClicked = [this]{ setCamera(M_PI / 2, 0); };
-    vPX.bounds = { 60, 84, 24, 24 };
-    vPX.onClicked = [this]{ setCamera(M_PI / -2, 0); };
-    vMY.bounds = { 36, 108, 24, 24 };
-    vMY.onClicked = [this]{ setCamera(0, M_PI / -2); };
+    pointLabel.setBounds({ 0, 0, 400, 18 });
+    viewAxes.resize(84, 84);
+    viewAxes.setAnchor(HUDElement::Northeast);
+    viewAxes.setCamera = [this](float y, float p) { setCamera(y, p); };
   }
 
-  TextButton vPX, vMX, vPY, vMY, vPZ, vMZ;
+  ViewAxes viewAxes;
 
   HUDElement originHighlight;
   Rig rig;

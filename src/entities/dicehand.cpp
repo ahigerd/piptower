@@ -9,6 +9,7 @@ DiceHand::DiceHand(Scene* scene)
 {
   scene->add(this);
   createDice(5);
+  hud.setAnchor(HUDElement::Southwest);
 }
 
 void DiceHand::createDice(int num)
@@ -24,12 +25,15 @@ void DiceHand::createDice(int num)
   }
 }
 
-void DiceHand::onUpdate(float deltaTime)
+void DiceHand::onBoundsChanged(const Pip::RectF& bounds)
 {
   float w = PIP->width();
   float h = PIP->height();
-  hud.bounds = Pip::RectF(0, h * .85f, w * .15f, h * .15f);
+  hud.resize(w * .15f, h * .15f);
+}
 
+void DiceHand::onUpdate(float deltaTime)
+{
   //if (diceReady)
   //  return;
 
@@ -68,7 +72,7 @@ void DiceHand::onHUDRender(Scene*)
 {
   hud.setFillStyle(nvgRGB(192, 192, 192));
   Pip::Path path;
-  path.rect(hud.bounds);
+  path.rect(hud.windowBounds());
   path.apply(Pip::PointF());
   hud.fill();
 }

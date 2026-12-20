@@ -23,7 +23,7 @@ $(TOOL_MAIN_OBJECTS) $(TOOL_OBJECTS): ../.build_tools/%.$(OBJ): $(TOOL_SRC)%.cpp
 	@mkdir -p $(dir $@)
 	$(CXX) -c -o $@ $(CXXFLAGS) $<
 
-../rigtool: $(SRC_OBJECTS) $(call T,rigtool filebrowser filelist scrollbar textbutton)
+../rigtool: $(SRC_OBJECTS) $(call T,rigtool filebrowser filelist scrollbar textbutton viewaxes)
 	$(CXX) -o $@ $^ $(LDFLAGS)
 
 ../.build_tools/Makefile.d: $(TOOL_SOURCES) $(TOOL_HEADERS) ../src/Makefile $(TOOL_SRC)Makefile

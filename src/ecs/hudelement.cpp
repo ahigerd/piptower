@@ -4,8 +4,8 @@
 #include "nanovg/nanovg.h"
 #include <algorithm>
 
-HUDElement::HUDElement(std::function<void(Scene*)>&& renderCB, Entity* entity, const Pip::RectF& rect, HUDElement* parent)
-: Component(entity), bounds(rect), ctx(nullptr), m_parent(parent), renderCB(std::move(renderCB))
+HUDElement::HUDElement(HUDElement::RenderCB&& renderCB, HUDElement::BoundsCB&& boundsCB, Entity* entity, const Pip::RectF& rect, HUDElement* parent)
+: Component(entity), ctx(nullptr), m_parent(parent), renderCB(std::move(renderCB)), boundsCB(std::move(boundsCB)), m_bounds(rect), m_boundsDirty(true)
 {
   if (parent)
     parent->add(this);
@@ -29,6 +29,7 @@ void HUDElement::setParent(HUDElement* parent)
   m_parent = parent;
   if (parent)
     parent->add(this);
+  updateGeometry();
 }
 
 void HUDElement::onStart(Scene* scene)
@@ -37,55 +38,7 @@ void HUDElement::onStart(Scene* scene)
     // might double-add but this is harmless
     scene->add(child->entity);
   }
-}
-
-void HUDElement::onUpdate(float)
-{
-  if (anchor == Anchor::None)
-    return;
-
-  Pip::RectF parentBounds;
-  if (m_parent)
-    parentBounds = m_parent->bounds;
-  else if (entity && entity->scene())
-    parentBounds = entity->scene()->screenRect();
-  else
-    parentBounds = Pip::RectF(0, 0, PIP->width(), PIP->height());
-
-  switch (anchor & VerticalMask) {
-    case Anchor::North:
-    case Anchor::VFill:
-      bounds.y = 0;
-      break;
-    case Anchor::VCenter:
-      bounds.y = (parentBounds.height - bounds.height) / 2;
-      break;
-    case Anchor::South:
-      bounds.y = parentBounds.height - bounds.height;
-      break;
-    default:
-      break;
-  }
-
-  switch (anchor & HorizontalMask) {
-    case Anchor::West:
-    case Anchor::HFill:
-      bounds.x = 0;
-      break;
-    case Anchor::HCenter:
-      bounds.x = (parentBounds.width - bounds.width) / 2;
-      break;
-    case Anchor::East:
-      bounds.x = parentBounds.width - bounds.width;
-      break;
-    default:
-      break;
-  }
-
-  if (anchor & Anchor::HFill)
-    bounds.width = parentBounds.width;
-  if (anchor & Anchor::VFill)
-    bounds.height = parentBounds.height;
+  updateGeometry();
 }
 
 void HUDElement::onHUDRender(Scene* scene)
@@ -107,22 +60,123 @@ void HUDElement::remove(HUDElement* child)
     m_children.erase(iter);
 }
 
-Pip::PointF HUDElement::windowOffset() const
+void HUDElement::setAnchor(int anchor)
 {
-  const HUDElement* e = this;
-  Pip::PointF offset(0, 0);
-  while (e) {
-    offset.x += e->bounds.x;
-    offset.y += e->bounds.y;
-    e = e->parent();
+  if (anchor != m_anchor) {
+    m_anchor = anchor;
+    m_boundsDirty = true;
   }
-  return offset;
 }
 
-Pip::RectF HUDElement::windowBounds() const
+const Pip::RectF& HUDElement::bounds() const
 {
-  Pip::PointF offset = windowOffset();
-  return Pip::RectF(offset.x, offset.y, bounds.width, bounds.height);
+  return m_bounds;
+}
+
+const Pip::RectF& HUDElement::bounds()
+{
+  if (m_boundsDirty) {
+    updateGeometry();
+  }
+  return m_bounds;
+}
+
+void HUDElement::setBounds(const Pip::RectF& bounds)
+{
+  if (bounds != m_bounds) {
+    m_bounds = bounds;
+    m_boundsDirty = true;
+  }
+}
+
+void HUDElement::resize(float width, float height)
+{
+  if (width != m_bounds.width || height != m_bounds.height) {
+    m_bounds.width = width;
+    m_bounds.height = height;
+    m_boundsDirty = true;
+  }
+}
+
+void HUDElement::onBoundsChanged(const Pip::RectF& bounds)
+{
+  if (boundsCB)
+    boundsCB(bounds);
+}
+
+void HUDElement::updateGeometry()
+{
+  while (m_boundsDirty) {
+    m_boundsDirty = false;
+    if (m_anchor != None) {
+      Pip::RectF parentBounds;
+      if (m_parent)
+        parentBounds = m_parent->m_bounds;
+      else if (entity && entity->scene())
+        parentBounds = entity->scene()->screenRect();
+      else
+        parentBounds = Pip::RectF(0, 0, PIP->width(), PIP->height());
+
+      switch (m_anchor & VerticalMask) {
+        case Anchor::North:
+        case Anchor::VFill:
+          m_bounds.y = 0;
+          break;
+        case Anchor::VCenter:
+          m_bounds.y = (parentBounds.height - m_bounds.height) / 2;
+          break;
+        case Anchor::South:
+          m_bounds.y = parentBounds.height - m_bounds.height;
+          break;
+        default:
+          break;
+      }
+
+      switch (m_anchor & HorizontalMask) {
+        case Anchor::West:
+        case Anchor::HFill:
+          m_bounds.x = 0;
+          break;
+        case Anchor::HCenter:
+          m_bounds.x = (parentBounds.width - m_bounds.width) / 2;
+          break;
+        case Anchor::East:
+          m_bounds.x = parentBounds.width - m_bounds.width;
+          break;
+        default:
+          break;
+      }
+
+      if (m_anchor & Anchor::HFill)
+        m_bounds.width = parentBounds.width;
+      if (m_anchor & Anchor::VFill)
+        m_bounds.height = parentBounds.height;
+    }
+
+    m_windowBounds = m_bounds;
+    HUDElement* e = parent();
+    while (e) {
+      m_windowBounds.x += e->m_bounds.x;
+      m_windowBounds.y += e->m_bounds.y;
+      e = e->parent();
+    }
+
+    onBoundsChanged(m_bounds);
+  }
+
+  for (HUDElement* child : m_children) {
+    child->updateGeometry();
+  }
+}
+
+Pip::PointF HUDElement::windowOffset() const
+{
+  return { m_windowBounds.x, m_windowBounds.y };
+}
+
+const Pip::RectF& HUDElement::windowBounds() const
+{
+  return m_windowBounds;
 }
 
 void HUDElement::render(Scene* scene)

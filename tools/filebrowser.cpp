@@ -4,8 +4,8 @@
 FileBrowser::FileBrowser(const std::string& path, const HUDParent& parent)
 : HUDEntity(parent), fileList(path, this)
 {
-  anchor = HUDElement::Fill;
-  fileList.anchor = HUDElement::Fill;
+  setAnchor(HUDElement::Fill);
+  fileList.setAnchor(HUDElement::Fill);
 }
 
 void FileBrowser::setFilter(const std::string& extension)
