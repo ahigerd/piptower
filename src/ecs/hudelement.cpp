@@ -104,8 +104,9 @@ void HUDElement::onBoundsChanged(const Pip::RectF& bounds)
     boundsCB(bounds);
 }
 
-void HUDElement::updateGeometry()
+void HUDElement::updateGeometry(bool force)
 {
+  m_boundsDirty = m_boundsDirty || force;
   while (m_boundsDirty) {
     m_boundsDirty = false;
     if (m_anchor != None) {

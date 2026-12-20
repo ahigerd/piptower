@@ -123,7 +123,7 @@ void Scene::updateView(int w, int h, float size)
       // parented elements will have their updates called by their parents
       if (hud->parentElement())
         continue;
-      hud->updateGeometry();
+      hud->updateGeometry(true);
     }
   }
 }

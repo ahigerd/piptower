@@ -119,7 +119,7 @@ public:
 
 private:
   friend class Scene;
-  void updateGeometry();
+  void updateGeometry(bool force = false);
 
   NVGcontext* ctx;
   HUDElement* m_parent;
