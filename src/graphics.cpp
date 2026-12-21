@@ -34,4 +34,12 @@ Pip::RectF Font::textBounds(const std::string& text) const
   return bounds;
 }
 
+float Font::textAdvance(const std::string& text) const
+{
+  nvgSave(ctx);
+  float advance = nvgTextBounds(ctx, 0, 0, text.c_str(), nullptr, nullptr);
+  nvgRestore(ctx);
+  return advance;
+}
+
 }

@@ -8,9 +8,9 @@ Label::Label(const std::string& text, const HUDParent& parent)
 
 void Label::onHUDRender(Scene*)
 {
-  auto [x, y] = windowOffset();
+  auto [x, y, w, h] = windowBounds();
   setStrokeStyle(color);
   font.makeCurrent();
   setTextAlign(NVG_ALIGN_LEFT | NVG_ALIGN_MIDDLE);
-  drawTextBox(text, { x, y + bounds().height / 2 + 2, bounds().width, bounds().height / 2 - 2 });
+  drawTextBox(text, { x, y + h / 2 + 2, w, h / 2 - 2 });
 }

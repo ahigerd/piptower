@@ -18,12 +18,13 @@ SRC_OBJECTS := $(filter-out ../$(BUILDPATH)/main.$(OBJ),$(OBJECTS))
 T = $(foreach src,$(1),../.build_tools/$(src).$(OBJ))
 TOOL_MAIN_OBJECTS := $(call T,rigtool)
 TOOL_OBJECTS := $(filter-out $(TOOL_MAIN_OBJECTS),$(TOOL_OBJECTS))
+TOOL_COMMON := $(call T,scrollbar textbutton textedit)
 
 $(TOOL_MAIN_OBJECTS) $(TOOL_OBJECTS): ../.build_tools/%.$(OBJ): $(TOOL_SRC)%.cpp $(TOOL_SRC)Makefile
 	@mkdir -p $(dir $@)
 	$(CXX) -c -o $@ $(CXXFLAGS) $<
 
-../rigtool: $(SRC_OBJECTS) $(call T,rigtool filebrowser filelist scrollbar textbutton viewaxes)
+../rigtool: $(SRC_OBJECTS) $(TOOL_COMMON) $(call T,rigtool filebrowser filelist viewaxes)
 	$(CXX) -o $@ $^ $(LDFLAGS)
 
 ../.build_tools/Makefile.d: $(TOOL_SOURCES) $(TOOL_HEADERS) ../src/Makefile $(TOOL_SRC)Makefile

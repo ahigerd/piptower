@@ -14,7 +14,7 @@ void TextButton::onBoundsChanged(const Pip::RectF& bounds)
 
 void TextButton::onHUDRender(Scene*)
 {
-  auto [x, y] = windowOffset();
+  auto [x, y, w, h] = windowBounds();
   setStrokeStyle(nvgRGB(255, 255, 255));
   frame.apply({ x, y });
   stroke();
@@ -26,5 +26,5 @@ void TextButton::onHUDRender(Scene*)
   }
   font.makeCurrent();
   setTextAlign(NVG_ALIGN_CENTER | NVG_ALIGN_MIDDLE);
-  drawTextBox(label, { x, y + bounds().height / 2 + 2, bounds().width, bounds().height / 2 - 2 });
+  drawTextBox(label, { x, y + h / 2 + 2, w, h / 2 - 2 });
 }

@@ -25,6 +25,8 @@ public:
   void makeCurrent();
 
   Pip::RectF textBounds(const std::string& text) const;
+  float textAdvance(const std::string& text) const;
+  inline float textAdvance(char ch) const { return textAdvance(std::string(1, ch)); }
 
 private:
   NVGcontext* ctx;
