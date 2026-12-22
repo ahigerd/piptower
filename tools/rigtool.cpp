@@ -15,25 +15,23 @@ class RigPreviewer : public Entity, public MouseButtonListener, public MouseMove
 {
 public:
   RigPreviewer(const std::string& path)
-  : viewAxes(this), testText(this), /*testText2(this),*/ testMenu("Menu", this), originHighlight(this), rig(this, path), pointLabel("", this)
+  : viewAxes(this), poseMenu("Pose", this), originHighlight(this), rig(this, path), pointLabel("", this)
   {
     pointLabel.setBounds({ 0, 0, 400, 18 });
     viewAxes.resize(84, 84);
     viewAxes.setAnchor(HUDElement::Northeast);
     viewAxes.setCamera = [this](float y, float p) { setCamera(y, p); };
-    testText.setAnchor(HUDElement::Southwest);
-    //testText2.setAnchor(HUDElement::Southeast);
-    testMenu.setAnchor(HUDElement::Southeast);
-    testMenu.isSelector = true;
-    testMenu.addItem("asdfasdfasdfasdf");
-    testMenu.addItem("2");
-    testMenu.addItem("3");
+
+    poseMenu.setAnchor(HUDElement::Southeast);
+    poseMenu.isSelector = true;
+    for (const auto& [pose, _] : rig.rigData()->poses) {
+      poseMenu.addItem(pose);
+    }
+    poseMenu.onItemClicked = [this](const std::string& pose){ rig.tweenPose(pose, 0.25f); };
   }
 
   ViewAxes viewAxes;
-  TextEdit testText;
-  //TextEdit testText2;
-  Menu testMenu;
+  Menu poseMenu;
 
   HUDElement originHighlight;
   Rig rig;

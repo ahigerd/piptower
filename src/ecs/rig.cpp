@@ -167,6 +167,10 @@ void Rig::updateAnimation(float deltaTime)
     animTime -= tweenTime;
     ++animKeyframe;
     previousPose = targetPose;
+    for (auto& [bone, child] : m_bones) {
+      auto iter = targetPose.rotations.find(bone);
+      child->transform.orientation = (iter == targetPose.rotations.end()) ? Vector4::identity() : iter->second;
+    }
     if (onTweenComplete)
       onTweenComplete(targetPose.name);
 
