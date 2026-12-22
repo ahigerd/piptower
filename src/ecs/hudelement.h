@@ -91,11 +91,12 @@ public:
   const Pip::RectF& bounds() const;
   const Pip::RectF& bounds();
   void setBounds(const Pip::RectF& bounds);
+  void move(float x, float y);
   void resize(float width, float height);
   virtual void onBoundsChanged(const Pip::RectF& bounds);
 
   Pip::PointF windowOffset() const;
-  const Pip::RectF& windowBounds() const;
+  Pip::RectF windowBounds() const;
   const Pip::RectF& windowBounds();
 
   void render(Scene*);

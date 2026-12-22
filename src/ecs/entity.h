@@ -7,6 +7,7 @@
 #include "transform.h"
 #include <cassert>
 #include <concepts>
+#include <memory>
 #include <typeindex>
 
 class Entity;
@@ -38,10 +39,14 @@ template <typename CRTP>
 class Component : public BaseComponent
 {
 protected:
-  Component(Entity* entity) : BaseComponent(entity, typeid(CRTP)) { addToEntity<CRTP>(); }
+  Component(Entity* entity) : BaseComponent(entity, typeid(CRTP)), handleOwner(static_cast<CRTP*>(this)) { addToEntity<CRTP>(); }
+
+  HandleOwner<CRTP> handleOwner;
 
 public:
   using Handle = HandleOwner<CRTP>::Handle;
+
+  Handle handle() { return handleOwner.get(); }
 };
 
 class Entity

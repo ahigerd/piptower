@@ -3,7 +3,7 @@
 Label::Label(const std::string& text, const HUDParent& parent)
 : HUDEntity(parent), font("NotoSans-Regular", 16), text(text), color(nvgRGB(255, 255, 255))
 {
-  // initializers only
+  setBounds(font.textBounds(text));
 }
 
 void Label::onHUDRender(Scene*)
