@@ -237,27 +237,37 @@ void PipSystem::postMouseEvent(Pip::MouseEvent* me)
   Pip::PointF pos = me->pos;
   if (me->type == Pip::Event::MouseDown) {
     Entity* target = mouseGrabber ? mouseGrabber.get() : currentScene->entityAt(pos);
+    MouseButtonListener* listener = nullptr;
+    Entity* newGrabber = nullptr;
     if (target) {
-      Entity* newGrabber = nullptr;
-      MouseButtonListener* listener = target->dynamicAncestor<MouseButtonListener>(&newGrabber);
-      if (listener) {
-        mouseGrabber = newGrabber->handle();
-        listener->mouseDownEvent(me);
-        return;
+      listener = target->dynamicAncestor<MouseButtonListener>(&newGrabber);
+    } else {
+      HUDElement* m = activeModal();
+      if (m) {
+        listener = m->entity->dynamicAncestor<MouseButtonListener>(&newGrabber);
       }
     }
+    if (listener) {
+      mouseGrabber = newGrabber->handle();
+      listener->mouseDownEvent(me);
+      return;
+    }
   } else if (me->type == Pip::Event::MouseUp) {
+    MouseButtonListener* listener = nullptr;
     if (mouseGrabber) {
-      MouseButtonListener* listener = mouseGrabber->dynamicAncestor<MouseButtonListener>();
-      if (listener) {
-        listener->mouseUpEvent(me);
-      }
+      listener = mouseGrabber->dynamicAncestor<MouseButtonListener>();
     } else {
       Entity* target = currentScene->entityAt(pos);
-      MouseButtonListener* listener = target ? target->dynamicAncestor<MouseButtonListener>() : nullptr;
-      if (listener) {
-        listener->mouseUpEvent(me);
+      listener = target ? target->dynamicAncestor<MouseButtonListener>() : nullptr;
+      if (!listener) {
+        HUDElement* m = activeModal();
+        if (m) {
+          listener = m->entity->dynamicAncestor<MouseButtonListener>();
+        }
       }
+    }
+    if (listener) {
+      listener->mouseUpEvent(me);
     }
     mouseGrabber.reset();
   } else {
@@ -394,5 +404,30 @@ KeyboardListener* PipSystem::keyboardFocus() const
 {
   if (keyboardStack.empty())
     return nullptr;
-  return keyboardStack.back();
+  KeyboardListener* focus = keyboardStack.back();
+  Entity* focusEntity = dynamic_cast<Entity*>(focus);
+  if (focusEntity && activeModal()) {
+    HUDElement* e = focusEntity->dynamicAncestor<HUDElement>();
+    if (!e || !e->hasParent(activeModal())) {
+      return nullptr;
+    }
+  }
+  return focus;
+}
+
+void PipSystem::pushModal(HUDElement* modal)
+{
+  modalStack.push_back(modal);
+}
+
+void PipSystem::releaseModal(HUDElement* modal)
+{
+  std::erase_if(modalStack, [modal](HUDElement* e) { return e == modal; });
+}
+
+HUDElement* PipSystem::activeModal() const
+{
+  if (modalStack.empty())
+    return nullptr;
+  return modalStack.back();
 }

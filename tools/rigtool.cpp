@@ -8,25 +8,32 @@
 #include "filebrowser.h"
 #include "viewaxes.h"
 #include "textedit.h"
+#include "menu.h"
 #include <cmath>
 
 class RigPreviewer : public Entity, public MouseButtonListener, public MouseMoveListener, public KeyboardListener
 {
 public:
   RigPreviewer(const std::string& path)
-  : viewAxes(this), testText(this), testText2(this), originHighlight(this), rig(this, path), pointLabel("", this)
+  : viewAxes(this), testText(this), /*testText2(this),*/ testMenu("Menu", this), originHighlight(this), rig(this, path), pointLabel("", this)
   {
     pointLabel.setBounds({ 0, 0, 400, 18 });
     viewAxes.resize(84, 84);
     viewAxes.setAnchor(HUDElement::Northeast);
     viewAxes.setCamera = [this](float y, float p) { setCamera(y, p); };
     testText.setAnchor(HUDElement::Southwest);
-    testText2.setAnchor(HUDElement::Southeast);
+    //testText2.setAnchor(HUDElement::Southeast);
+    testMenu.setAnchor(HUDElement::Southeast);
+    testMenu.isSelector = true;
+    testMenu.addItem("asdfasdfasdfasdf");
+    testMenu.addItem("2");
+    testMenu.addItem("3");
   }
 
   ViewAxes viewAxes;
   TextEdit testText;
-  TextEdit testText2;
+  //TextEdit testText2;
+  Menu testMenu;
 
   HUDElement originHighlight;
   Rig rig;

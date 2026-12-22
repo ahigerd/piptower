@@ -257,8 +257,12 @@ HUDElement* Scene::elementAt(const Pip::PointF& screenPos) const
 {
   int zLevel = -1;
   HUDElement* target = nullptr;
+  HUDElement* modal = PIP->activeModal();
   for (HUDElement* child : hudElements()) {
-    if (!child->windowBounds().contains(screenPos)) {
+    if (modal && !child->hasParent(modal)) {
+      continue;
+    }
+    if (!child->isVisible || !child->windowBounds().contains(screenPos)) {
       continue;
     }
     int childZLevel = 0;
@@ -277,6 +281,10 @@ HUDElement* Scene::elementAt(const Pip::PointF& screenPos) const
 
 MeshRenderer* Scene::meshAt(const Pip::PointF& pos) const
 {
+  if (PIP->activeModal()) {
+    // HUD modals always override meshes
+    return nullptr;
+  }
   Pip::Ray ray = screenPointToRay(pos);
   MeshRenderer* target = nullptr;
   float closest = std::numeric_limits<float>::max();

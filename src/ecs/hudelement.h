@@ -79,6 +79,7 @@ public:
   // disambiguator for HUDEntity
   inline HUDElement* parentElement() const { return parent(); }
   virtual void setParent(HUDElement* parent);
+  bool hasParent(HUDElement* parent) const;
 
   void add(HUDElement* child);
   void remove(HUDElement* child);
@@ -95,6 +96,7 @@ public:
 
   Pip::PointF windowOffset() const;
   const Pip::RectF& windowBounds() const;
+  const Pip::RectF& windowBounds();
 
   void render(Scene*);
 
@@ -116,6 +118,8 @@ public:
   void setTextAlign(int alignment);
   void drawText(const std::string& text, const Pip::PointF& pos);
   void drawTextBox(const std::string& text, const Pip::RectF& rect);
+
+  bool isVisible = true;
 
 private:
   friend class Scene;
