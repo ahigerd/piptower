@@ -11,9 +11,12 @@ public:
   void onBoundsChanged(const Pip::RectF& bounds) override;
   void onHUDRender(Scene*) override;
 
-private:
-  std::string label;
+  bool isLockedDown;
+  bool alignLeft = false;
   Pip::Font font;
+  std::string label;
+
+private:
   Pip::Path frame;
 };
 

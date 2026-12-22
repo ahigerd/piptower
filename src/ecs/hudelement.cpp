@@ -32,6 +32,17 @@ void HUDElement::setParent(HUDElement* parent)
   updateGeometry();
 }
 
+bool HUDElement::hasParent(HUDElement* parent) const
+{
+  const HUDElement* e = this;
+  do {
+    if (e == parent)
+      return true;
+    e = e->m_parent;
+  } while (e);
+  return false;
+}
+
 void HUDElement::onStart(Scene* scene)
 {
   for (HUDElement* child : m_children) {
@@ -180,8 +191,19 @@ const Pip::RectF& HUDElement::windowBounds() const
   return m_windowBounds;
 }
 
+const Pip::RectF& HUDElement::windowBounds()
+{
+  if (m_boundsDirty) {
+    updateGeometry();
+  }
+  return m_windowBounds;
+}
+
 void HUDElement::render(Scene* scene)
 {
+  if (!isVisible)
+    return;
+
   ctx = PIP->nvgContext();
   save();
   reset();

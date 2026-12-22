@@ -17,6 +17,7 @@ class GLFWwindow;
 class HUDElement;
 class KeyboardListener;
 class MeshRenderer;
+class MouseButtonListener;
 class MouseMoveListener;
 class Renderer;
 class Scene;
@@ -57,6 +58,10 @@ public:
   void releaseKeyboard(KeyboardListener*);
   KeyboardListener* keyboardFocus() const;
 
+  void pushModal(HUDElement*);
+  void releaseModal(HUDElement*);
+  HUDElement* activeModal() const;
+
 private:
   void processEvents();
   void postMouseEvent(Pip::MouseEvent* me);
@@ -67,6 +72,7 @@ private:
   std::vector<Scene*> scenes;
   std::vector<Handle<Entity>> destroyingEntities;
   std::vector<KeyboardListener*> keyboardStack;
+  std::vector<HUDElement*> modalStack;
   Handle<Entity> mouseGrabber;
   MouseMoveListener* lastHover;
   GLFWwindow* window;
