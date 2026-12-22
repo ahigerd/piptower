@@ -55,8 +55,8 @@ void Menu::updateItems()
   float lw = bw, lh = 0;
   for (auto& item : items) {
     auto [x, y, w, h] = item.button->font.textBounds(item.value);
-    w = w - x + 4;
-    h = h - y - 4;
+    w += 8;
+    h += 8;
     if (w > lw)
       lw = w;
     if (h > lh)

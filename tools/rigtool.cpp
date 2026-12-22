@@ -8,6 +8,7 @@
 #include "filebrowser.h"
 #include "viewaxes.h"
 #include "textedit.h"
+#include "hud/boxlayout.h"
 #include "menu.h"
 #include <cmath>
 
@@ -15,7 +16,7 @@ class RigPreviewer : public Entity, public MouseButtonListener, public MouseMove
 {
 public:
   RigPreviewer(const std::string& path)
-  : viewAxes(this), poseMenu("Pose", this), originHighlight(this), rig(this, path), pointLabel("", this)
+  : viewAxes(this), poseMenu("Pose", this), box(true, this), originHighlight(this), rig(this, path), pointLabel("", this)
   {
     pointLabel.setBounds({ 0, 0, 400, 18 });
     viewAxes.resize(84, 84);
@@ -28,10 +29,20 @@ public:
       poseMenu.addItem(pose);
     }
     poseMenu.onItemClicked = [this](const std::string& pose){ rig.tweenPose(pose, 0.25f); };
+
+    TextButton* b1 = new TextButton("asdfasdfasdf", this);
+    TextButton* b2 = new TextButton("b", this);
+    TextButton* b3 = new TextButton("c", this);
+    box.addItem(b1, 2);
+    box.addItem(b2, 1);
+    box.addItem(b3, 1);
+    box.setItemAlign(b3, HUDElement::North);
+    box.setBounds({ 50, 100, 200, 30 });
   }
 
   ViewAxes viewAxes;
   Menu poseMenu;
+  BoxLayout box;
 
   HUDElement originHighlight;
   Rig rig;

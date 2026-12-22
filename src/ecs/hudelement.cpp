@@ -100,6 +100,19 @@ void HUDElement::setBounds(const Pip::RectF& bounds)
   }
 }
 
+void HUDElement::move(float x, float y)
+{
+  if (m_anchor != None) {
+    std::cerr << "[WARN] Attempting to move anchored HUD element" << std::endl;
+    return;
+  }
+  if (x != m_bounds.x || y != m_bounds.y) {
+    m_bounds.x = x;
+    m_bounds.y = y;
+    m_boundsDirty = true;
+  }
+}
+
 void HUDElement::resize(float width, float height)
 {
   if (width != m_bounds.width || height != m_bounds.height) {
@@ -177,7 +190,7 @@ void HUDElement::updateGeometry(bool force)
   }
 
   for (HUDElement* child : m_children) {
-    child->updateGeometry();
+    child->updateGeometry(true);
   }
 }
 
@@ -186,8 +199,18 @@ Pip::PointF HUDElement::windowOffset() const
   return { m_windowBounds.x, m_windowBounds.y };
 }
 
-const Pip::RectF& HUDElement::windowBounds() const
+Pip::RectF HUDElement::windowBounds() const
 {
+  if (m_boundsDirty) {
+    Pip::RectF b = m_bounds;
+    HUDElement* e = parent();
+    while (e) {
+      b.x += e->m_bounds.x;
+      b.y += e->m_bounds.y;
+      e = e->parent();
+    }
+    return b;
+  }
   return m_windowBounds;
 }
 
@@ -212,8 +235,10 @@ void HUDElement::render(Scene* scene)
 
   restore();
 
-  for (HUDElement* child : m_children)
-    child->render(scene);
+  for (HUDElement* child : m_children) {
+    if (child->isVisible)
+      child->render(scene);
+  }
 }
 
 void HUDElement::save()
