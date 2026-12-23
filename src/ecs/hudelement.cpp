@@ -49,7 +49,7 @@ void HUDElement::onStart(Scene* scene)
     // might double-add but this is harmless
     scene->add(child->entity);
   }
-  updateGeometry();
+  updateGeometry(true);
 }
 
 void HUDElement::onHUDRender(Scene* scene)

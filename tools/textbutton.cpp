@@ -3,15 +3,12 @@
 TextButton::TextButton(const std::string& label, const HUDParent& parent)
 : AbstractButton(parent), isLockedDown(false), font("NotoSans-Regular", 16), label(label)
 {
-  // initializers only
+  Pip::RectF b = font.textBounds(label);
+  resize(b.width + 8, b.height + 4);
 }
 
 void TextButton::onBoundsChanged(const Pip::RectF& bounds)
 {
-  if (!bounds.width || !bounds.height) {
-    Pip::RectF b = font.textBounds(label);
-    resize(b.width + 8, b.height + 4);
-  }
   frame.clear();
   frame.rect({ 0, 0, bounds.width, bounds.height });
 }

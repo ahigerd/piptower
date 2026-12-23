@@ -44,7 +44,9 @@ struct RectF
   RectF& operator=(const RectF&) = default;
   RectF& operator=(RectF&&) = default;
 
-  operator bool() const;
+  bool operator==(const RectF& other);
+
+  explicit operator bool() const;
 
   void unite(const RectF& other);
 
@@ -78,7 +80,7 @@ struct AABB
   AABB& operator=(const AABB&) = default;
   AABB& operator=(AABB&&) = default;
 
-  operator bool() const;
+  explicit operator bool() const;
 
   void unite(const AABB& other);
 

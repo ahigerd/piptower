@@ -46,7 +46,7 @@ public:
   RigData& operator=(const RigData&) = default;
   RigData& operator=(RigData&&) = default;
 
-  operator bool() const;
+  explicit operator bool() const;
 
   bool load(const std::string& path);
   bool load(std::istream& stream, const std::string& path = std::string());

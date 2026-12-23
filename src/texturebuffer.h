@@ -12,7 +12,7 @@ public:
   explicit TextureBuffer(const std::string& path, bool interpolate = true);
   ~TextureBuffer();
 
-  inline operator bool() const { return data.get(); }
+  explicit inline operator bool() const { return data.get(); }
   bool load(const std::string& path, bool interpolate = true);
 
   std::uint32_t handle() const { return textureID; }
