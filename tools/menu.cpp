@@ -7,7 +7,7 @@ Menu::Item::Item(const std::string& label, Menu* parent)
 {
   button->isVisible = false;
   button->alignLeft = true;
-  button->onClicked = [this, parent]{ parent->onItemButtonClicked(this); };
+  button->onClicked = [label, parent]{ parent->onItemButtonClicked(label); };
 }
 
 Menu::Menu(const std::string& label, const HUDParent& parent)
@@ -46,6 +46,11 @@ void Menu::onBoundsChanged(const Pip::RectF& rect)
 
 void Menu::updateItems()
 {
+  if (!PIP || !PIP->currentScene) {
+    itemsDirty = true;
+    return;
+  }
+
   itemsDirty = false;
 
   auto [bx, by, bw, bh] = windowBounds();
@@ -104,6 +109,8 @@ void Menu::onMenuClicked()
 {
   isOpen = !isOpen;
   if (isOpen) {
+    itemsDirty = true;
+    updateItems();
     PIP->pushModal(this);
   } else {
     PIP->releaseModal(this);
@@ -114,14 +121,14 @@ void Menu::onMenuClicked()
   }
 }
 
-void Menu::onItemButtonClicked(Item* item)
+void Menu::onItemButtonClicked(const std::string& value)
 {
   if (isOpen) {
     onMenuClicked();
     if (isSelector) {
-      button.label = item->value;
+      button.label = value;
     }
     if (onItemClicked)
-      onItemClicked(item->value);
+      onItemClicked(value);
   }
 }

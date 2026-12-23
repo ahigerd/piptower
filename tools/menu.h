@@ -27,7 +27,7 @@ public:
 private:
   void updateItems();
   void onMenuClicked();
-  void onItemButtonClicked(Item* item);
+  void onItemButtonClicked(const std::string& value);
 
   struct Item {
     Item() = default;

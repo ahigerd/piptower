@@ -30,7 +30,7 @@ public:
   Mesh& operator=(const Mesh&) = default;
   Mesh& operator=(Mesh&&) = default;
 
-  operator bool() const;
+  explicit operator bool() const;
 
   bool load(const std::string& path);
   void draw(GLShader* shader);

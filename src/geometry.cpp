@@ -43,6 +43,11 @@ RectF::operator bool() const
   return width != 0 && height != 0;
 }
 
+bool RectF::operator==(const RectF& other)
+{
+  return x == other.x && y == other.y && width == other.width && height == other.height;
+}
+
 void RectF::unite(const RectF& other)
 {
   if (!*this) {

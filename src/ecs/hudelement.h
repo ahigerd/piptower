@@ -122,9 +122,10 @@ public:
 
   bool isVisible = true;
 
+  void updateGeometry(bool force = false);
+
 private:
   friend class Scene;
-  void updateGeometry(bool force = false);
 
   NVGcontext* ctx;
   HUDElement* m_parent;

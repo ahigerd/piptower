@@ -16,33 +16,31 @@ class RigPreviewer : public Entity, public MouseButtonListener, public MouseMove
 {
 public:
   RigPreviewer(const std::string& path)
-  : viewAxes(this), poseMenu("Pose", this), box(true, this), originHighlight(this), rig(this, path), pointLabel("", this)
+  : viewAxes(this), poseLayout(false, this), poseMenu("Pose", &poseLayout), newPoseButton("New Pose", &poseLayout), originHighlight(this), rig(this, path), pointLabel("", this)
   {
     pointLabel.setBounds({ 0, 0, 400, 18 });
     viewAxes.resize(84, 84);
     viewAxes.setAnchor(HUDElement::Northeast);
     viewAxes.setCamera = [this](float y, float p) { setCamera(y, p); };
 
-    poseMenu.setAnchor(HUDElement::Southeast);
     poseMenu.isSelector = true;
     for (const auto& [pose, _] : rig.rigData()->poses) {
       poseMenu.addItem(pose);
     }
     poseMenu.onItemClicked = [this](const std::string& pose){ rig.tweenPose(pose, 0.25f); };
 
-    TextButton* b1 = new TextButton("asdfasdfasdf", this);
-    TextButton* b2 = new TextButton("b", this);
-    TextButton* b3 = new TextButton("c", this);
-    box.addItem(b1, 2);
-    box.addItem(b2, 1);
-    box.addItem(b3, 1);
-    box.setItemAlign(b3, HUDElement::North);
-    box.setBounds({ 50, 100, 200, 30 });
+    newPoseButton.onClicked = [this]{ onNewPoseClicked(); };
+
+    poseLayout.defaultAlign = HUDElement::East;
+    poseLayout.setAnchor(HUDElement::Southeast);
+    poseLayout.addItem(&poseMenu);
+    poseLayout.addItem(&newPoseButton);
   }
 
   ViewAxes viewAxes;
+  BoxLayout poseLayout;
   Menu poseMenu;
-  BoxLayout box;
+  TextButton newPoseButton;
 
   HUDElement originHighlight;
   Rig rig;
@@ -57,6 +55,10 @@ public:
   Pip::PointF dragStart, dragOrigin, rotStart;
   Vector4 dragInitialOrientation;
   Vector3 center;
+
+  void onNewPoseClicked()
+  {
+  }
 
   void setCamera(float y, float p)
   {

@@ -1,4 +1,5 @@
 #include "boxlayout.h"
+#include "pipsystem.h"
 
 // Unlike Qt's BoxLayout, doesn't resize elements.
 // Each element's size is treated as its cell's minimum size.
@@ -57,6 +58,7 @@ void BoxLayout::setItemAlign(HUDElement* element, int align)
 
 void BoxLayout::onBoundsChanged(const Pip::RectF& rect)
 {
+  itemsDirty = true;
   updateItems();
 }
 
@@ -68,6 +70,11 @@ void BoxLayout::onUpdate(float)
 
 void BoxLayout::updateItems()
 {
+  if (!isVisible || !PIP || !PIP->currentScene) {
+    itemsDirty = true;
+    return;
+  }
+
   itemsDirty = false;
   if (items.empty())
     return;
@@ -180,4 +187,6 @@ void BoxLayout::updateItems()
 
     item.handle->move(cellX + x, cellY + y);
   }
+
+  bounds();
 }
