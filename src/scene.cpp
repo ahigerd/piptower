@@ -262,7 +262,7 @@ HUDElement* Scene::elementAt(const Pip::PointF& screenPos) const
     if (modal && !child->hasParent(modal)) {
       continue;
     }
-    if (!child->isVisible || !child->windowBounds().contains(screenPos)) {
+    if (!child->isVisible() || !child->windowBounds().contains(screenPos)) {
       continue;
     }
     int childZLevel = 0;

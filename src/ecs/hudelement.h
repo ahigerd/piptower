@@ -120,12 +120,15 @@ public:
   void drawText(const std::string& text, const Pip::PointF& pos);
   void drawTextBox(const std::string& text, const Pip::RectF& rect);
 
-  bool isVisible = true;
+  bool isVisible() const;
+  void setVisible(bool on);
 
   void updateGeometry(bool force = false);
 
 private:
   friend class Scene;
+
+  void onHidden();
 
   NVGcontext* ctx;
   HUDElement* m_parent;
@@ -137,6 +140,7 @@ private:
   Pip::RectF m_bounds;
   Pip::RectF m_windowBounds;
   bool m_boundsDirty;
+  bool m_visible;
 };
 
 #endif

@@ -24,6 +24,7 @@ void BoxLayout::addItem(HUDElement* element, float stretch)
     stretch = 0;
   itemsDirty = true;
   element->setParent(this);
+  element->setAnchor(HUDElement::None);
   items.emplace_back(element, stretch, defaultAlign);
 }
 
@@ -70,7 +71,16 @@ void BoxLayout::onUpdate(float)
 
 void BoxLayout::updateItems()
 {
-  if (!isVisible || !PIP || !PIP->currentScene) {
+  for (int i = 0; i < items.size(); i++) {
+    const Item& item = items[i];
+    if (!item.handle && item.stretch >= 0) {
+      // item was destroyed
+      items.erase(items.begin() + i);
+      --i;
+    }
+  }
+
+  if (!PIP || !PIP->currentScene) {
     itemsDirty = true;
     return;
   }
@@ -79,38 +89,38 @@ void BoxLayout::updateItems()
   if (items.empty())
     return;
 
+  updateItemsUnguarded();
+}
+
+void BoxLayout::updateItemsUnguarded()
+{
   int minW = 0, minH = 0;
   if (isHorizontal)
-    minW = -spacing;
+    minW = (items.size() - 1) * spacing;
   else
-    minH = -spacing;
+    minH = (items.size() - 1) * spacing;
 
-  std::vector<float> cells;
   float totalStretch = 0;
 
-  for (int i = 0; i < items.size(); i++) {
-    const Item& item = items[i];
-    if (!item.handle && item.stretch >= 0) {
-      // item was destroyed
-      items.erase(items.begin() + i);
-    }
-  }
-
-  for (const Item& item : items) {
-    totalStretch += item.stretch;
+  for (Item& item : items) {
+    totalStretch += std::abs(item.stretch);
     if (!item.handle) {
-      cells.push_back(0);
+      item.size = 0;
+      if (isHorizontal)
+        minW += spacing;
+      else
+        minH += spacing;
       continue;
     }
-    auto [x, y, w, h] = item.handle->bounds();
+    auto [_x, _y, w, h] = item.handle->bounds();
     if (isHorizontal) {
-      cells.push_back(w);
-      minW += w + spacing;
+      item.size = w;
+      minW += w;
       if (minH < h)
         minH = h;
     } else {
-      cells.push_back(h);
-      minH += h + spacing;
+      item.size = h;
+      minH += h;
       if (minW < w)
         minW = w;
     }
@@ -121,45 +131,69 @@ void BoxLayout::updateItems()
 
   if (bw < minW || bh < minH) {
     resize(minW, minH);
-    bw = minW;
-    bh = minH;
+    return;
   }
 
   int numCells = items.size();
+  bool ignoreStretch = totalStretch <= 0;
   float span = (isHorizontal ? bw : bh) - ((numCells - 1) * spacing);
-  float baseCell = span / numCells;
-  float remaining = span;
   int fixed = 0;
-  for (float cell : cells) {
-    if (cell > baseCell) {
-      remaining -= cell;
-      fixed++;
+  if (ignoreStretch) {
+    totalStretch = numCells;
+  } else {
+    for (Item& item : items) {
+      if (item.stretch == 0) {
+        item.sizeLocked = true;
+        span -= item.size;
+      } else {
+        item.sizeLocked = false;
+      }
     }
   }
-  baseCell = remaining / (numCells - fixed);
+
+  bool done = false;
+  float cellSize = span / totalStretch;
+  while (!done) {
+    done = true;
+    for (Item& item : items) {
+      if (item.sizeLocked)
+        continue;
+      float stretch = std::abs(item.stretch);
+      float cell = (ignoreStretch ? 1 : stretch) * cellSize;
+      if (cell < item.size) {
+        item.sizeLocked = true;
+        span -= item.size;
+        totalStretch -= stretch;
+        done = false;
+      }
+    }
+    cellSize = span / totalStretch;
+  }
+
+  for (Item& item : items) {
+    if (!item.sizeLocked) {
+      item.size = (ignoreStretch ? 1 : std::abs(item.stretch)) * cellSize;
+    }
+  }
 
   float p = -spacing;
   float cellX = 0, cellY = 0, cellW = bw, cellH = bh;
   for (Item& item : items) {
     p += spacing;
     if (!item.handle) {
-      p += baseCell;
+      p += item.size;
       continue;
     }
+
     auto [x, y, w, h] = item.handle->bounds();
     if (isHorizontal) {
       cellX = p;
-      cellW = baseCell;
-      if (cellW < w)
-        cellW = w;
-      p += cellW;
+      cellW = item.size;
     } else {
       cellY = p;
-      cellH = baseCell;
-      if (cellH < h)
-        cellH = h;
-      p += cellH;
+      cellH = item.size;
     }
+    p += item.size;
 
     switch (item.anchor & VerticalMask) {
       case Anchor::North:

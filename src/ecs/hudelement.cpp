@@ -1,11 +1,13 @@
 #include "hudelement.h"
+#include "keyboardlistener.h"
+#include "mousemovelistener.h"
 #include "pipsystem.h"
 #include "scene.h"
 #include "nanovg/nanovg.h"
 #include <algorithm>
 
 HUDElement::HUDElement(HUDElement::RenderCB&& renderCB, HUDElement::BoundsCB&& boundsCB, Entity* entity, const Pip::RectF& rect, HUDElement* parent)
-: Component(entity), ctx(nullptr), m_parent(parent), renderCB(std::move(renderCB)), boundsCB(std::move(boundsCB)), m_bounds(rect), m_boundsDirty(true)
+: Component(entity), ctx(nullptr), m_parent(parent), renderCB(std::move(renderCB)), boundsCB(std::move(boundsCB)), m_bounds(rect), m_boundsDirty(true), m_visible(true)
 {
   if (parent)
     parent->add(this);
@@ -222,9 +224,39 @@ const Pip::RectF& HUDElement::windowBounds()
   return m_windowBounds;
 }
 
+bool HUDElement::isVisible() const
+{
+  if (!m_visible)
+    return false;
+  if (m_parent)
+    return m_parent->isVisible();
+  return true;
+}
+
+void HUDElement::setVisible(bool on)
+{
+  m_visible = on;
+  if (!on) {
+    onHidden();
+  }
+}
+
+void HUDElement::onHidden()
+{
+  KeyboardListener* k = dynamic_cast<KeyboardListener*>(entity);
+  if (k)
+    PIP->releaseKeyboard(k);
+  PIP->releaseModal(this);
+  if (PIP->mouseGrabber == entity)
+    PIP->mouseGrabber.reset();
+
+  for (HUDElement* child : m_children)
+    child->onHidden();
+}
+
 void HUDElement::render(Scene* scene)
 {
-  if (!isVisible)
+  if (!isVisible())
     return;
 
   ctx = PIP->nvgContext();
@@ -236,8 +268,7 @@ void HUDElement::render(Scene* scene)
   restore();
 
   for (HUDElement* child : m_children) {
-    if (child->isVisible)
-      child->render(scene);
+    child->render(scene);
   }
 }
 

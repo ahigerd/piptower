@@ -4,7 +4,7 @@
 #include <GLFW/glfw3.h>
 
 TextEdit::TextEdit(const HUDParent& parent)
-: HUDEntity({ 0, 0, 100, 24 }, parent), font("NotoSans-Regular", 16), wasFocused(false), blinkTimer(0), cursorPos(4), cursorIndex(0)
+: Frame({ 0, 0, 100, 24 }, parent), font("NotoSans-Regular", 16), wasFocused(false), blinkTimer(0), cursorPos(4), cursorIndex(0)
 {
   // initializers only
 }
@@ -12,6 +12,14 @@ TextEdit::TextEdit(const HUDParent& parent)
 bool TextEdit::isFocused() const
 {
   return PIP->keyboardFocus() == this;
+}
+
+void TextEdit::clear()
+{
+  text.clear();
+  cursorPos = 4;
+  cursorIndex = 0;
+  blinkTimer = 1.f;
 }
 
 void TextEdit::onUpdate(float deltaTime)
@@ -29,14 +37,13 @@ void TextEdit::onUpdate(float deltaTime)
     blinkTimer += 1.f;
 }
 
-void TextEdit::onHUDRender(Scene*)
+void TextEdit::onHUDRender(Scene* scene)
 {
+  Frame::onHUDRender(scene);
+
   auto [x, y, w, h] = windowBounds();
 
-  setStrokeStyle(nvgRGB(255, 255, 255));
-  frame.apply(windowOffset());
-  stroke();
-
+  setStrokeStyle(strokeColor);
   if (blinkTimer >= 0.5f) {
     cursor.apply({ x + cursorPos, y });
     stroke();
@@ -50,8 +57,7 @@ void TextEdit::onHUDRender(Scene*)
 
 void TextEdit::onBoundsChanged(const Pip::RectF& bounds)
 {
-  frame.clear();
-  frame.rect({ 0, 0, bounds.width, bounds.height });
+  Frame::onBoundsChanged(bounds);
   cursor.clear();
   cursor.rect({ 0, 4, 0, bounds.height - 8 });
 }
@@ -112,6 +118,15 @@ void TextEdit::keyPressEvent(Pip::KeyEvent* event)
   case GLFW_KEY_ESCAPE:
     PIP->releaseKeyboard(this);
     wasFocused = false;
+    if (onEscapePressed) {
+      onEscapePressed();
+    }
+    break;
+  case GLFW_KEY_ENTER:
+  case GLFW_KEY_KP_ENTER:
+    if (onEnterPressed) {
+      onEnterPressed(text);
+    }
     break;
   case GLFW_KEY_V:
     if (event->modifiers & GLFW_MOD_CONTROL) {

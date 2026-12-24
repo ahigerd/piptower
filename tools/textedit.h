@@ -1,11 +1,11 @@
 #ifndef PIP_TEXTEDIT_H
 #define PIP_TEXTEDIT_H
 
-#include "ecs/hudentity.h"
+#include "frame.h"
 #include "keyboardlistener.h"
 #include "mousebuttonlistener.h"
 
-class TextEdit : public HUDEntity, public KeyboardListener, public MouseButtonListener
+class TextEdit : public Frame, public KeyboardListener, public MouseButtonListener
 {
 public:
   TextEdit(const HUDParent& parent = nullptr);
@@ -15,6 +15,8 @@ public:
 
   bool isFocused() const;
 
+  void clear();
+
   void onUpdate(float deltaTime) override;
   void onHUDRender(Scene*) override;
   void onBoundsChanged(const Pip::RectF& bounds) override;
@@ -22,6 +24,9 @@ public:
   void mouseDownEvent(Pip::MouseEvent* event) override;
   void keyPressEvent(Pip::KeyEvent* event) override;
   void typeEvent(Pip::KeyEvent* event) override;
+
+  std::function<void(const std::string&)> onEnterPressed;
+  std::function<void()> onEscapePressed;
 
 private:
   Pip::Path frame, cursor;

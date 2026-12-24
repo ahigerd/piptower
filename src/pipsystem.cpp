@@ -275,6 +275,8 @@ void PipSystem::postMouseEvent(Pip::MouseEvent* me)
       return;
     }
     for (HUDElement* element : currentScene->hudElements()) {
+      if (!element->isVisible())
+        continue;
       Entity* listenerEntity = nullptr;
       MouseMoveListener* listener = element->entity->dynamicAncestor<MouseMoveListener>(&listenerEntity);
       if (!listener)
@@ -297,6 +299,8 @@ void PipSystem::postMouseEvent(Pip::MouseEvent* me)
     Entity* target = mouseGrabber.get();
     if (target) {
       hud = target->component<HUDElement>();
+      if (hud && !hud->isVisible())
+        hud = nullptr;
       mesh = hud ? nullptr : dynamic_cast<MeshRenderer*>(target->component<Renderer>());
     } else {
       hud = currentScene->elementAt(pos);
@@ -392,7 +396,8 @@ void PipSystem::setCurrentScene(Scene* scene)
 
 void PipSystem::pushKeyboard(KeyboardListener* kbd)
 {
-  keyboardStack.push_back(kbd);
+  if (keyboardFocus() != kbd)
+    keyboardStack.push_back(kbd);
 }
 
 void PipSystem::releaseKeyboard(KeyboardListener* kbd)
@@ -408,7 +413,7 @@ KeyboardListener* PipSystem::keyboardFocus() const
   Entity* focusEntity = dynamic_cast<Entity*>(focus);
   if (focusEntity && activeModal()) {
     HUDElement* e = focusEntity->dynamicAncestor<HUDElement>();
-    if (!e || !e->hasParent(activeModal())) {
+    if (!e || !e->hasParent(activeModal()) || !e->isVisible()) {
       return nullptr;
     }
   }
@@ -427,7 +432,9 @@ void PipSystem::releaseModal(HUDElement* modal)
 
 HUDElement* PipSystem::activeModal() const
 {
-  if (modalStack.empty())
-    return nullptr;
-  return modalStack.back();
+  for (auto iter = modalStack.rbegin(); iter != modalStack.rend(); ++iter) {
+    if (*iter && (*iter)->isVisible())
+      return *iter;
+  }
+  return nullptr;
 }
