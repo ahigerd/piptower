@@ -34,8 +34,10 @@ else
 endif
 
 ifeq ($(TEST_BUILD),)
+	CXXFLAGS += -DTEST_ONLY=private
 	SRC :=
 else
+	CXXFLAGS += -DTEST_ONLY=public
 	SRC := ../src/
 ifeq ($(TOOLS_BUILD),)
 	BEAR_TARGET := piptower_tests

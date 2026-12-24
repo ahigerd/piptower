@@ -2,6 +2,7 @@
 #define PIP_VBOXLAYOUT_H
 
 #include "ecs/hudentity.h"
+#include "testable.h"
 #include <deque>
 
 class BoxLayout : public HUDEntity
@@ -20,8 +21,9 @@ public:
   void onBoundsChanged(const Pip::RectF& rect) override;
   void onUpdate(float) override;
 
-private:
+TEST_ONLY:
   void updateItems();
+  void updateItemsUnguarded();
 
   struct Item {
     Item() = default;
@@ -33,6 +35,8 @@ private:
     HUDElement::Handle handle;
     float stretch;
     int anchor;
+    float size;
+    bool sizeLocked;
   };
 
   std::deque<Item> items;

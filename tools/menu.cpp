@@ -5,7 +5,7 @@
 Menu::Item::Item(const std::string& label, Menu* parent)
 : value(label), button(new TextButton(label, parent))
 {
-  button->isVisible = false;
+  button->setVisible(false);
   button->alignLeft = true;
   button->onClicked = [label, parent]{ parent->onItemButtonClicked(label); };
 }
@@ -117,7 +117,7 @@ void Menu::onMenuClicked()
   }
   button.isLockedDown = isOpen;
   for (auto& item : items) {
-    item.button->isVisible = isOpen;
+    item.button->setVisible(isOpen);
   }
 }
 

@@ -8,6 +8,7 @@
 #include "filebrowser.h"
 #include "viewaxes.h"
 #include "textedit.h"
+#include "inputdialog.h"
 #include "hud/boxlayout.h"
 #include "menu.h"
 #include <cmath>
@@ -16,7 +17,7 @@ class RigPreviewer : public Entity, public MouseButtonListener, public MouseMove
 {
 public:
   RigPreviewer(const std::string& path)
-  : viewAxes(this), poseLayout(false, this), poseMenu("Pose", &poseLayout), newPoseButton("New Pose", &poseLayout), originHighlight(this), rig(this, path), pointLabel("", this)
+  : viewAxes(this), poseLayout(false, this), poseMenu("Pose", &poseLayout), newPoseButton("New Pose", &poseLayout), inputDlg("Input", this), originHighlight(this), rig(this, path), pointLabel("", this)
   {
     pointLabel.setBounds({ 0, 0, 400, 18 });
     viewAxes.resize(84, 84);
@@ -41,6 +42,7 @@ public:
   BoxLayout poseLayout;
   Menu poseMenu;
   TextButton newPoseButton;
+  InputDialog inputDlg;
 
   HUDElement originHighlight;
   Rig rig;
@@ -58,6 +60,7 @@ public:
 
   void onNewPoseClicked()
   {
+    inputDlg.open();
   }
 
   void setCamera(float y, float p)
@@ -151,9 +154,7 @@ public:
       updateCamera = true;
       rotStart = event->pos;
     }
-    if (event->buttons == 1) {
-      if (!hovered)
-        return;
+    if (event->buttons == 1 && hovered) {
       dragBone(event->pos);
       return;
     }

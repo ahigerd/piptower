@@ -20,7 +20,7 @@ SRC_OBJECTS := $(filter-out ../$(BUILDPATH)/main.$(OBJ),$(OBJECTS))
 T = $(foreach src,$(1),../.build_tools/$(src).$(OBJ))
 TOOL_MAIN_OBJECTS := $(call T,rigtool)
 TOOL_OBJECTS := $(filter-out $(TOOL_MAIN_OBJECTS),$(TOOL_OBJECTS))
-TOOL_COMMON := $(call T,scrollbar textbutton textedit menu)
+TOOL_COMMON := $(call T,scrollbar textbutton textedit menu frame inputdialog)
 
 $(TOOL_MAIN_OBJECTS) $(TOOL_OBJECTS): ../.build_tools/%.$(OBJ): $(TOOL_SRC)%.cpp $(TOOL_SRC)Makefile
 	@mkdir -p $(dir $@)

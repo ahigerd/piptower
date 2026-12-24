@@ -25,6 +25,7 @@ struct NVGcontext;
 
 class PipSystem
 {
+  friend class HUDElement;
   friend class MouseMoveListener;
   friend class Scene;
 public:
