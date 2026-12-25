@@ -23,7 +23,7 @@ class HUDElement : public Component<HUDElement>
 private:
   using RenderCB = std::function<void(Scene*)>;
   using BoundsCB = std::function<void(const Pip::RectF&)>;
-  HUDElement(RenderCB&& renderCB, BoundsCB&& boundsCB, Entity* entity, const Pip::RectF& rect = Pip::RectF(), HUDElement* parent = nullptr);
+  HUDElement(RenderCB&& renderCB, BoundsCB&& boundsCB, BoundsCB&& childBoundsCB, Entity* entity, const Pip::RectF& rect = Pip::RectF(), HUDElement* parent = nullptr);
 
   template <typename T>
   static RenderCB getRenderCB(T* entity)
@@ -38,6 +38,14 @@ private:
   {
     if constexpr (!std::derived_from<T, HUDElement> && requires { entity->onBoundsChanged(Pip::RectF()); })
       return [entity](const Pip::RectF& bounds){ entity->onBoundsChanged(bounds); };
+    return {};
+  }
+
+  template <typename T>
+  static BoundsCB getChildBoundsCB(T* entity)
+  {
+    if constexpr (!std::derived_from<T, HUDElement> && requires { entity->onChildBoundsChanged(Pip::RectF()); })
+      return [entity](const Pip::RectF& bounds){ entity->onChildBoundsChanged(bounds); };
     return {};
   }
 
@@ -68,7 +76,7 @@ public:
   template <typename T>
   requires std::derived_from<T, Entity>
   HUDElement(T* entity, const Pip::RectF& rect = Pip::RectF(), HUDElement* parent = nullptr)
-  : HUDElement(getRenderCB(entity), getBoundsCB(entity), entity, rect, parent) {}
+  : HUDElement(getRenderCB(entity), getBoundsCB(entity), getChildBoundsCB(entity), entity, rect, parent) {}
 
   virtual ~HUDElement();
 
@@ -94,6 +102,7 @@ public:
   void move(float x, float y);
   void resize(float width, float height);
   virtual void onBoundsChanged(const Pip::RectF& bounds);
+  virtual void onChildBoundsChanged(const Pip::RectF& bounds);
 
   Pip::PointF windowOffset() const;
   Pip::RectF windowBounds() const;
@@ -135,6 +144,7 @@ private:
   std::vector<HUDElement*> m_children;
   RenderCB renderCB;
   BoundsCB boundsCB;
+  BoundsCB childBoundsCB;
 
   int m_anchor = Anchor::None;
   Pip::RectF m_bounds;

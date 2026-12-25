@@ -63,6 +63,11 @@ void BoxLayout::onBoundsChanged(const Pip::RectF& rect)
   updateItems();
 }
 
+void BoxLayout::onChildBoundsChanged(const Pip::RectF& rect)
+{
+  onBoundsChanged(rect);
+}
+
 void BoxLayout::onUpdate(float)
 {
   if (itemsDirty)

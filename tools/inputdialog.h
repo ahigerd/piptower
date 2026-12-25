@@ -15,6 +15,8 @@ public:
 
   void onBoundsChanged(const Pip::RectF& rect) override;
 
+  void setTitle(const std::string& title);
+
   void open();
   void accept();
   void reject();
