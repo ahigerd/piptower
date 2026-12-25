@@ -2,6 +2,7 @@
 #define PIP_INPUTDIALOG_H
 
 #include "frame.h"
+#include "delegate.h"
 #include "hud/boxlayout.h"
 #include "hud/label.h"
 #include "textbutton.h"
@@ -17,8 +18,8 @@ public:
   void open();
   void accept();
   void reject();
-  std::function<void(const std::string&)> onAccepted;
-  std::function<void()> onRejected;
+  Delegate<const std::string&> onAccepted;
+  Delegate<> onRejected;
 
 private:
   BoxLayout vbox, hbox;

@@ -2,6 +2,7 @@
 #define PIP_TEXTEDIT_H
 
 #include "frame.h"
+#include "delegate.h"
 #include "keyboardlistener.h"
 #include "mousebuttonlistener.h"
 
@@ -25,8 +26,8 @@ public:
   void keyPressEvent(Pip::KeyEvent* event) override;
   void typeEvent(Pip::KeyEvent* event) override;
 
-  std::function<void(const std::string&)> onEnterPressed;
-  std::function<void()> onEscapePressed;
+  Delegate<const std::string&> onEnterPressed;
+  Delegate<> onEscapePressed;
 
 private:
   Pip::Path frame, cursor;

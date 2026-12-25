@@ -2,9 +2,9 @@
 #define PIP_RIG_H
 
 #include "entity.h"
+#include "delegate.h"
 #include "rigbone.h"
 #include "rigdata.h"
-#include <functional>
 #include <map>
 #include <ranges>
 #include <string>
@@ -42,8 +42,8 @@ public:
   Pip::AABB aabb() const;
   Pip::AABB tightAABB() const;
 
-  std::function<void(const std::string&)> onTweenComplete;
-  std::function<void(const std::string&)> onAnimationComplete;
+  Delegate<const std::string&> onTweenComplete;
+  Delegate<const std::string&> onAnimationComplete;
 
 protected:
   void updateAnimation(float deltaTime);
