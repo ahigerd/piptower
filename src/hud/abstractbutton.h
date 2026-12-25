@@ -2,6 +2,7 @@
 #define PIP_ABSTRACTBUTTON_H
 
 #include "ecs/hudentity.h"
+#include "delegate.h"
 #include "mousebuttonlistener.h"
 
 class AbstractButton : public HUDEntity, public MouseButtonListener
@@ -12,8 +13,7 @@ public:
   void mouseDownEvent(Pip::MouseEvent* event) override;
   void mouseUpEvent(Pip::MouseEvent* event) override;
 
-  std::function<void()> onClicked;
-  std::function<void()> onReleased;
+  Delegate<> onClicked, onReleased;
 
   inline bool isPressed() const { return isDown; }
 
