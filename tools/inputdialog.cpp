@@ -30,6 +30,13 @@ void InputDialog::onBoundsChanged(const Pip::RectF& rect)
   editor.resize(rect.width - 16, editor.bounds().height);
 }
 
+void InputDialog::setTitle(const std::string& title)
+{
+  label.text = title;
+  label.setBounds(label.font.textBounds(title));
+  updateGeometry(true);
+}
+
 void InputDialog::open()
 {
   editor.clear();
@@ -42,14 +49,12 @@ void InputDialog::accept()
 {
   setVisible(false);
   PIP->releaseModal(this);
-  if (onAccepted)
-    onAccepted(editor.text);
+  onAccepted(editor.text);
 }
 
 void InputDialog::reject()
 {
   setVisible(false);
   PIP->releaseModal(this);
-  if (onRejected)
-    onRejected();
+  onRejected();
 }

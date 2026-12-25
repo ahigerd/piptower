@@ -18,6 +18,7 @@ public:
   void removeItem(HUDElement* element);
   void setItemAlign(HUDElement* element, int align);
 
+  void onChildBoundsChanged(const Pip::RectF& rect) override;
   void onBoundsChanged(const Pip::RectF& rect) override;
   void onUpdate(float) override;
 

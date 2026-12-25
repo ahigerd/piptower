@@ -110,6 +110,10 @@ bool RigData::load(std::istream& stream, const std::string& path)
     poses[name] = std::move(pose);
   }
 
+  if (poses.empty()) {
+    poses["idle"] = { .name = "idle" };
+  }
+
   animations.clear();
   IniSection anims = ini.section("anim");
 
@@ -142,4 +146,3 @@ bool RigData::load(std::istream& stream, const std::string& path)
 
   return true;
 }
-

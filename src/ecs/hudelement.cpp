@@ -6,8 +6,8 @@
 #include "nanovg/nanovg.h"
 #include <algorithm>
 
-HUDElement::HUDElement(HUDElement::RenderCB&& renderCB, HUDElement::BoundsCB&& boundsCB, Entity* entity, const Pip::RectF& rect, HUDElement* parent)
-: Component(entity), ctx(nullptr), m_parent(parent), renderCB(std::move(renderCB)), boundsCB(std::move(boundsCB)), m_bounds(rect), m_boundsDirty(true), m_visible(true)
+HUDElement::HUDElement(HUDElement::RenderCB&& renderCB, HUDElement::BoundsCB&& boundsCB, HUDElement::BoundsCB&& childBoundsCB, Entity* entity, const Pip::RectF& rect, HUDElement* parent)
+: Component(entity), ctx(nullptr), m_parent(parent), renderCB(std::move(renderCB)), boundsCB(std::move(boundsCB)), childBoundsCB(std::move(childBoundsCB)), m_bounds(rect), m_boundsDirty(true), m_visible(true)
 {
   if (parent)
     parent->add(this);
@@ -130,6 +130,12 @@ void HUDElement::onBoundsChanged(const Pip::RectF& bounds)
     boundsCB(bounds);
 }
 
+void HUDElement::onChildBoundsChanged(const Pip::RectF& bounds)
+{
+  if (childBoundsCB)
+    childBoundsCB(bounds);
+}
+
 void HUDElement::updateGeometry(bool force)
 {
   m_boundsDirty = m_boundsDirty || force;
@@ -189,6 +195,12 @@ void HUDElement::updateGeometry(bool force)
     }
 
     onBoundsChanged(m_bounds);
+
+    e = parent();
+    while (e) {
+      e->onChildBoundsChanged(e->m_bounds);
+      e = e->parent();
+    }
   }
 
   for (HUDElement* child : m_children) {

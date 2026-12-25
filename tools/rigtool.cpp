@@ -17,7 +17,7 @@ class RigPreviewer : public Entity, public MouseButtonListener, public MouseMove
 {
 public:
   RigPreviewer(const std::string& path)
-  : viewAxes(this), poseLayout(false, this), poseMenu("Pose", &poseLayout), newPoseButton("New Pose", &poseLayout), inputDlg("Input", this), originHighlight(this), rig(this, path), pointLabel("", this)
+  : viewAxes(this), poseLayout(false, this), poseMenu("Pose", &poseLayout), newPoseButton("New Pose", &poseLayout), inputDlg("New Pose", this), originHighlight(this), rig(this, path), pointLabel("", this)
   {
     pointLabel.setBounds({ 0, 0, 400, 18 });
     viewAxes.resize(84, 84);
@@ -60,7 +60,24 @@ public:
 
   void onNewPoseClicked()
   {
+    inputDlg.setTitle("New Pose");
+    inputDlg.onAccepted = { this, &RigPreviewer::savePose };
     inputDlg.open();
+  }
+
+  void savePose(const std::string& name)
+  {
+    if (!rig.rigData()->poses.count(name)) {
+      poseMenu.addItem(name);
+    }
+    poseMenu.setCurrentItem(name);
+
+    RigData::Pose pose;
+    pose.name = name;
+    for (const auto& bone : rig.bones()) {
+      pose.rotations[bone->name] = bone->transform.orientation;
+    }
+    rig.rigData()->poses[name] = pose;
   }
 
   void setCamera(float y, float p)

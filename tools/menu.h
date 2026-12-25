@@ -15,7 +15,9 @@ public:
   void clear();
   void addItem(const std::string& item);
   void removeItem(const std::string& item);
+  void setCurrentItem(const std::string& item);
 
+  void onStart(Scene* scene) override;
   void onBoundsChanged(const Pip::RectF& rect) override;
   void onUpdate(float) override;
 
@@ -42,6 +44,7 @@ private:
 
   TextButton button;
   std::deque<Item> items;
+  Scene* scene;
   bool itemsDirty;
   bool isOpen;
 

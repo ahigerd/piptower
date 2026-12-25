@@ -6,6 +6,15 @@ AbstractButton::AbstractButton(const HUDParent& parent)
   // initializers only
 }
 
+void AbstractButton::onUpdate(float)
+{
+  if (isDown && !isVisible()) {
+    isDown = false;
+    if (onReleased)
+      onReleased();
+  }
+}
+
 void AbstractButton::mouseDownEvent(Pip::MouseEvent*)
 {
   isDown = true;

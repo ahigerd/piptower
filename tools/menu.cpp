@@ -29,6 +29,8 @@ void Menu::addItem(const std::string& item)
   if (isSelector && items.empty())
     button.label = item;
   items.emplace_back(item, this);
+  if (scene)
+    scene->add(items.back().button.get());
   itemsDirty = true;
 }
 
@@ -36,6 +38,21 @@ void Menu::removeItem(const std::string& item)
 {
   std::erase_if(items, [item](const Item& i) { return i.value == item; });
   itemsDirty = true;
+}
+
+void Menu::setCurrentItem(const std::string& value)
+{
+  if (isSelector) {
+    button.label = value;
+    itemsDirty = true;
+    updateGeometry(true);
+  }
+}
+
+void Menu::onStart(Scene* scene)
+{
+  this->scene = scene;
+  HUDEntity::onStart(scene);
 }
 
 void Menu::onBoundsChanged(const Pip::RectF& rect)
@@ -118,6 +135,9 @@ void Menu::onMenuClicked()
   button.isLockedDown = isOpen;
   for (auto& item : items) {
     item.button->setVisible(isOpen);
+    if (isSelector) {
+      item.button->isLockedDown = (item.button->label == button.label);
+    }
   }
 }
 
@@ -128,7 +148,6 @@ void Menu::onItemButtonClicked(const std::string& value)
     if (isSelector) {
       button.label = value;
     }
-    if (onItemClicked)
-      onItemClicked(value);
+    onItemClicked(value);
   }
 }

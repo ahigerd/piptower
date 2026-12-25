@@ -10,6 +10,7 @@ class AbstractButton : public HUDEntity, public MouseButtonListener
 public:
   AbstractButton(const HUDParent& parent = nullptr);
 
+  void onUpdate(float) override;
   void mouseDownEvent(Pip::MouseEvent* event) override;
   void mouseUpEvent(Pip::MouseEvent* event) override;
 
