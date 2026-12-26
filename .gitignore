@@ -9,8 +9,10 @@ piptower
 piptower_d
 piptower_tests
 rigtool
+animpreview
 wasm
 *.ttf
 nanovg
 .cache
 *.s
+*.bak

@@ -20,11 +20,11 @@ build_tests:
 test: piptower_tests
 	@./piptower_tests
 
-tools: rigtool
+tools: rigtool animpreview
 
-rigtool:
+rigtool animpreview:
 	@mkdir -p .build_tools
-	$(MAKE) -C tools BUILDPATH=.build_debug DEBUG=1 ../rigtool
+	$(MAKE) -C tools BUILDPATH=.build_debug DEBUG=1 ../$@
 
 wasm:
 	@mkdir -p .build_wasm
@@ -41,4 +41,4 @@ compile_commands.json: src tests $(wildcard src/*/) Makefile src/Makefile tests/
 	@-rm -f .compile_commands.json.* src/.compile_commands.json.* tests/.compile_commands.json.*
 	-$(MAKE) -B -n -C tests BUILDPATH=.build_debug DEBUG=1 ../piptower_tests | bear parse-sh -o $@
 
-.PHONY: piptower piptower_d piptower_tests tools rigtool wasm clean build_release build_debug build_tests
+.PHONY: piptower piptower_d piptower_tests tools rigtool animpreview wasm clean build_release build_debug build_tests

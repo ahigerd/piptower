@@ -83,6 +83,16 @@ void RigWriter::writePose(const std::string& name, const RigData::Pose& pose)
   auto& f = file();
   f << std::endl;
   f << "[pose/" << name << "]" << std::endl;
+  if (pose.rotations.empty()) {
+    // Idle pose. Stub out the first top-level bone just so it can load.
+    for (const auto& [boneName, bone] : rig->rigData()->bones) {
+      if (bone.parent.empty()) {
+        f << boneName << "/z=0" << std::endl;
+        return;
+      }
+    }
+    return;
+  }
   for (const auto& [bone, rot] : pose.rotations) {
     auto [x, y, z] = Transform::toEulerAngles(rot);
     bool zeroish = std::abs(x) <= 1e-7 && std::abs(y) <= 1e-7 && std::abs(z) <= 1e-7;

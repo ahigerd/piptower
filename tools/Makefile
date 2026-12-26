@@ -26,7 +26,10 @@ $(TOOL_MAIN_OBJECTS) $(TOOL_OBJECTS): ../.build_tools/%.$(OBJ): $(TOOL_SRC)%.cpp
 	@mkdir -p $(dir $@)
 	$(CXX) -c -o $@ $(CXXFLAGS) $<
 
-../rigtool: $(SRC_OBJECTS) $(TOOL_COMMON) $(call T,rigtool filebrowser filelist viewaxes)
+../rigtool: $(SRC_OBJECTS) $(TOOL_COMMON) $(call T,rigtool filebrowser filelist viewaxes rigwriter)
+	$(CXX) -o $@ $^ $(LDFLAGS)
+
+../animpreview: $(SRC_OBJECTS) $(TOOL_COMMON) $(call T,animpreview filebrowser filelist viewaxes)
 	$(CXX) -o $@ $^ $(LDFLAGS)
 
 ../.build_tools/Makefile.d: $(TOOL_SOURCES) $(TOOL_HEADERS) ../src/Makefile $(TOOL_SRC)Makefile

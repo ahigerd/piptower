@@ -7,8 +7,8 @@
 #include "scene.h"
 #include "filebrowser.h"
 #include "viewaxes.h"
-#include "textedit.h"
 #include "inputdialog.h"
+#include "rigwriter.h"
 #include "hud/boxlayout.h"
 #include "menu.h"
 #include <cmath>
@@ -17,7 +17,9 @@ class RigPreviewer : public Entity, public MouseButtonListener, public MouseMove
 {
 public:
   RigPreviewer(const std::string& path)
-  : viewAxes(this), poseLayout(false, this), poseMenu("Pose", &poseLayout), newPoseButton("New Pose", &poseLayout), inputDlg("New Pose", this), originHighlight(this), rig(this, path), pointLabel("", this)
+  : rigPath(path), viewAxes(this), poseLayout(false, this), poseMenu("Pose", &poseLayout), savePoseButton("Save Pose", &poseLayout),
+    newPoseButton("New Pose", &poseLayout), saveRigButton("Save Rig", &poseLayout), inputDlg("New Pose", this), originHighlight(this),
+    rig(this, path), pointLabel("", this)
   {
     pointLabel.setBounds({ 0, 0, 400, 18 });
     viewAxes.resize(84, 84);
@@ -30,18 +32,24 @@ public:
     }
     poseMenu.onItemClicked = [this](const std::string& pose){ rig.tweenPose(pose, 0.25f); };
 
-    newPoseButton.onClicked = [this]{ onNewPoseClicked(); };
+    savePoseButton.onClicked = { this, &RigPreviewer::onSavePoseClicked };
+    newPoseButton.onClicked = { this, &RigPreviewer::onNewPoseClicked };
+    saveRigButton.onClicked = { this, &RigPreviewer::saveRigFile };
 
     poseLayout.defaultAlign = HUDElement::East;
     poseLayout.setAnchor(HUDElement::Southeast);
     poseLayout.addItem(&poseMenu);
+    poseLayout.addItem(&savePoseButton);
     poseLayout.addItem(&newPoseButton);
+    poseLayout.addItem(&saveRigButton);
   }
+
+  std::string rigPath;
 
   ViewAxes viewAxes;
   BoxLayout poseLayout;
   Menu poseMenu;
-  TextButton newPoseButton;
+  TextButton savePoseButton, newPoseButton, saveRigButton;
   InputDialog inputDlg;
 
   HUDElement originHighlight;
@@ -63,6 +71,17 @@ public:
     inputDlg.setTitle("New Pose");
     inputDlg.onAccepted = { this, &RigPreviewer::savePose };
     inputDlg.open();
+  }
+
+  void onSavePoseClicked()
+  {
+    savePose(poseMenu.currentItem());
+  }
+
+  void saveRigFile()
+  {
+    RigWriter writer(&rig);
+    writer.write(rigPath);
   }
 
   void savePose(const std::string& name)
@@ -148,7 +167,7 @@ public:
       auto origin = hovered->entity->transform.globalPosition();
       dragOrigin = scene->worldPointToScreen(origin);
       dragInitialOrientation = hovered->entity->transform.orientation;
-    } else if (event->button == 4) {
+    } else if (event->button == 2) {
       rotStart = event->pos;
     }
   }
@@ -160,7 +179,7 @@ public:
 
   void mouseMoveEvent(Pip::MouseEvent* event) override
   {
-    if (event->buttons & 4) {
+    if (event->buttons & 2) {
       if (event->modifiers == 1) {
         float dy = event->pos.y - rotStart.y;
         cameraPitch += dy / 100.f;
