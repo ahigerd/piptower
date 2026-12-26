@@ -1,20 +1,17 @@
 #include "pipsystem.h"
-#include "scene.h"
-#include "entities/battlefield.h"
-#include "entities/dicehand.h"
-#include "entities/diesper.h"
+#include "scenes/battlescene.h"
+#include "scenes/mapscene.h"
 
-int main() {
+int main(int argc, char** argv) {
   PipSystem sys;
 
-  Scene scene;
-  Battlefield b;
-  DiceHand dh(&scene);
-  Diesper d;
-  scene.add(&b);
-  scene.add(&dh);
-  scene.add(&d);
-  sys.setCurrentScene(&scene);
+  BattleScene battle;
+  MapScene map;
+  if (argc < 2) {
+    sys.setCurrentScene(&battle);
+  } else {
+    sys.setCurrentScene(&map);
+  }
 
   return sys.exec();
 }

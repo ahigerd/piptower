@@ -15,10 +15,6 @@ Scene::Scene()
   initShadow();
 
   PIP->scenes.push_back(this);
-  camera.position.x() = -10;
-  camera.position.y() = 15;
-  camera.position.z() = 0;
-  camera.setEulerAngles(M_PI / -4, M_PI / -4, 0);
 }
 
 Scene::~Scene()
