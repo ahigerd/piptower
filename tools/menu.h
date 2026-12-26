@@ -15,6 +15,8 @@ public:
   void clear();
   void addItem(const std::string& item);
   void removeItem(const std::string& item);
+
+  std::string currentItem() const;
   void setCurrentItem(const std::string& item);
 
   void onStart(Scene* scene) override;

@@ -40,6 +40,13 @@ void Menu::removeItem(const std::string& item)
   itemsDirty = true;
 }
 
+std::string Menu::currentItem() const
+{
+  if (isSelector)
+    return button.label;
+  return std::string();
+}
+
 void Menu::setCurrentItem(const std::string& value)
 {
   if (isSelector) {
