@@ -21,7 +21,7 @@ public:
     for (const auto& [anim, _] : rig.rigData()->animations) {
       animMenu.addItem(anim);
     }
-    animMenu.onItemClicked = [this](const std::string& anim){ rig.play(anim); };
+    animMenu.onItemClicked = [this](const std::string& anim){ rig.play(anim, 1.f, 0.25f); };
     animMenu.setAnchor(HUDElement::Southeast);
   }
 
@@ -66,6 +66,9 @@ public:
       scene->camera.position = center - scene->camera.forward() * 10;
       updateCamera = false;
     }
+    auto a = rig.tightAABB();
+    float yOffset = transform.position.y() - a.y;
+    transform.position.y() = yOffset - 0.1f; // shove it into the ground a bit intentionally
   }
 
   void mouseDownEvent(Pip::MouseEvent* event) override

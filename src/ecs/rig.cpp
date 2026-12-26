@@ -81,8 +81,12 @@ void Rig::play(const std::string& animName, float speed, float tweenStart)
   tweenPose(iter->second.keyframes[0].pose, tweenStart);
   currentAnim = &iter->second;
   animSpeed = speed;
-  animKeyframe = 0;
-  tweenTime = iter->second.keyframes[0].duration;
+  if (tweenStart > 0) {
+    animKeyframe = -1;
+  } else {
+    animKeyframe = 0;
+    tweenTime = iter->second.keyframes[0].duration;
+  }
 }
 
 void Rig::setPose(const std::string& poseName)
