@@ -3,9 +3,9 @@
 #include <GLFW/glfw3.h>
 
 MapPlayer::MapPlayer()
-: rig(this, "res/pip.rig"), dx(0), dy(0)
+: rig(this, "res/pip.rig"), dx(0), dy(0), speed(1.25f)
 {
-  // initializers only
+  rig.onTweenComplete = { this, &MapPlayer::onTweenComplete };
 }
 
 void MapPlayer::keyPressEvent(Pip::KeyEvent* event)
@@ -28,7 +28,7 @@ void MapPlayer::keyPressEvent(Pip::KeyEvent* event)
     break;
   }
   if (!wasMoving)
-    rig.play("walk", 1, 0.125f);
+    rig.play("walk", speed, 0.125f);
 }
 
 void MapPlayer::keyReleaseEvent(Pip::KeyEvent* event)
@@ -58,7 +58,15 @@ void MapPlayer::onUpdate(float deltaTime)
 
   float theta = std::atan2(dx, -dy);
 
-  transform.position.x() += std::sin(theta) * deltaTime * 4;
-  transform.position.y() += std::cos(theta) * deltaTime * -4;
+  constexpr float stepSpeed = 2.3f;
+  transform.position.x() += std::sin(theta) * deltaTime * stepSpeed * speed;
+  transform.position.y() += std::cos(theta) * deltaTime * -stepSpeed * speed;
   transform.orientation = Transform::fromEulerAngles(0, theta, 0);
+}
+
+void MapPlayer::onTweenComplete(const std::string& pose)
+{
+  if (pose == "walk1" || pose == "walk3") {
+    // trigger step sound effect
+  }
 }

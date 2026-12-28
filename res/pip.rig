@@ -107,7 +107,7 @@ Right_Upper_Arm/z=0
 Upper_Torso/z=0
 
 [pose/walk1]
-Head/z=0
+Head/y=-7
 Left_Calf/x=10.6558
 Left_Fist/z=0
 Left_Foot/x=-8.94911
@@ -122,9 +122,10 @@ Right_Forearm/x=-22.6407
 Right_Thigh/x=28.429
 Right_Upper_Arm/x=-19.8847
 Upper_Torso/x=1.82647
+Upper_Torso/y=8
 
 [pose/walk15]
-Head/z=0
+Head/y=-3.5
 Left_Calf/x=12.3984
 Left_Fist/z=0
 Left_Foot/x=-1.80441
@@ -139,9 +140,10 @@ Right_Forearm/x=-18.3391
 Right_Thigh/x=5.9751
 Right_Upper_Arm/x=-7.995
 Upper_Torso/x=1.82647
+Upper_Torso/y=4
 
 [pose/walk2]
-Head/z=0
+Head/y=0
 Left_Calf/x=3.48515
 Left_Fist/z=0
 Left_Foot/x=-5.90852
@@ -156,9 +158,10 @@ Right_Forearm/x=-14.0374
 Right_Thigh/x=-16.4788
 Right_Upper_Arm/x=3.89467
 Upper_Torso/x=1.82647
+Upper_Torso/y=0
 
 [pose/walk3]
-Head/z=0
+Head/y=7
 Left_Calf/x=-4.17562
 Left_Fist/z=0
 Left_Foot/x=-16.4533
@@ -173,9 +176,10 @@ Right_Forearm/z=0
 Right_Thigh/x=-23.4092
 Right_Upper_Arm/x=28.1113
 Upper_Torso/x=1.82647
+Upper_Torso/y=-8
 
 [pose/walk35]
-Head/z=0
+Head/y=3.5
 Left_Calf/x=35.6865
 Left_Fist/z=0
 Left_Foot/x=-22.5289
@@ -190,9 +194,10 @@ Right_Forearm/x=-5.29455
 Right_Thigh/x=-10.5268
 Right_Upper_Arm/x=18.9695
 Upper_Torso/x=1.82647
+Upper_Torso/y=-4
 
 [pose/walk4]
-Head/z=0
+Head/y=0
 Left_Calf/x=75.5486
 Left_Fist/z=0
 Left_Foot/x=-34.2796
@@ -207,6 +212,7 @@ Right_Forearm/x=-10.5891
 Right_Thigh/x=2.35563
 Right_Upper_Arm/x=9.82766
 Upper_Torso/x=1.82647
+Upper_Torso/y=0
 
 [anim/idle]
 loop=0
@@ -214,10 +220,10 @@ keyframe/0=idle
 
 [anim/walk]
 loop=1
-keyframe/0=walk1
-keyframe/0.125=walk15
-keyframe/0.25=walk2
-keyframe/0.5=walk3
-keyframe/0.625=walk35
-keyframe/0.75=walk4
-keyframe/1=walk1
+keyframe/0=walk2
+keyframe/0.25=walk3
+keyframe/0.375=walk35
+keyframe/0.5=walk4
+keyframe/0.75=walk1
+keyframe/0.875=walk15
+keyframe/1=walk2

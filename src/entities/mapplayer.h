@@ -14,10 +14,11 @@ public:
   void keyReleaseEvent(Pip::KeyEvent* event) override;
 
   void onUpdate(float deltaTime) override;
+  void onTweenComplete(const std::string& pose);
 
   Rig rig;
 
-  float dx, dy;
+  float dx, dy, speed;
 };
 
 #endif

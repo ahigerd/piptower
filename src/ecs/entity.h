@@ -7,7 +7,6 @@
 #include "transform.h"
 #include <cassert>
 #include <concepts>
-#include <memory>
 #include <typeindex>
 
 class Entity;
