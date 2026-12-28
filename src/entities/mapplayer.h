@@ -19,6 +19,8 @@ public:
   Rig rig;
 
   float dx, dy, speed;
+  float turnTime, turnAngle;
+  Vector4 turnStart;
 };
 
 #endif

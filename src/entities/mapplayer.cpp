@@ -3,7 +3,7 @@
 #include <GLFW/glfw3.h>
 
 MapPlayer::MapPlayer()
-: rig(this, "res/pip.rig"), dx(0), dy(0), speed(1.25f)
+: rig(this, "res/pip.rig"), dx(0), dy(0), speed(1.25f), turnTime(0)
 {
   rig.onTweenComplete = { this, &MapPlayer::onTweenComplete };
 }
@@ -26,9 +26,13 @@ void MapPlayer::keyPressEvent(Pip::KeyEvent* event)
   case GLFW_KEY_RIGHT:
     dx += 1;
     break;
+  default:
+    return;
   }
-  if (!wasMoving)
+  if (rig.currentAnimationName() != "walk")
     rig.play("walk", speed, 0.125f);
+  turnTime = 0.1f;
+  turnStart = transform.orientation;
 }
 
 void MapPlayer::keyReleaseEvent(Pip::KeyEvent* event)
@@ -47,21 +51,31 @@ void MapPlayer::keyReleaseEvent(Pip::KeyEvent* event)
     dx -= 1;
     break;
   }
-  if (dx == 0 && dy == 0)
+  if (dx == 0 && dy == 0) {
     rig.play("idle", 1, 0.125f);
+  } else {
+    turnTime = 0.1f;
+    turnStart = transform.orientation;
+    turnAngle = std::atan2(dx, -dy);
+  }
 }
 
 void MapPlayer::onUpdate(float deltaTime)
 {
-  if (dx == 0 && dy == 0)
-    return;
+  if (dx != 0 || dy != 0) {
+    constexpr float stepSpeed = 2.3f;
+    turnAngle = std::atan2(dx, -dy);
+    transform.position.x() += std::sin(turnAngle) * deltaTime * stepSpeed * speed;
+    transform.position.y() += std::cos(turnAngle) * deltaTime * -stepSpeed * speed;
+  }
 
-  float theta = std::atan2(dx, -dy);
-
-  constexpr float stepSpeed = 2.3f;
-  transform.position.x() += std::sin(theta) * deltaTime * stepSpeed * speed;
-  transform.position.y() += std::cos(theta) * deltaTime * -stepSpeed * speed;
-  transform.orientation = Transform::fromEulerAngles(0, theta, 0);
+  Vector4 rot = Transform::fromEulerAngles(0, turnAngle, 0);
+  if (turnTime > 0) {
+    turnTime -= deltaTime;
+    transform.orientation = Transform::slerp(1 - 8 * turnTime, turnStart, rot);
+  } else {
+    transform.orientation = rot;
+  }
 }
 
 void MapPlayer::onTweenComplete(const std::string& pose)
