@@ -20,6 +20,9 @@ template <int W, int H>
 class Matrix
 {
 public:
+  static constexpr int width = W;
+  static constexpr int height = H;
+
   static Matrix<W, H> identity() requires (W == H)
   {
     Matrix<W, W> result;

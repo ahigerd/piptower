@@ -14,7 +14,7 @@ uniform sampler2D normalMap;
 void main() {
   vec3 c = color.rgb;
   vec3 N = normalize(fragNorm);
-  vec3 mapN = texture(normalMap, fragUV).xyz * 2.0f - 1.0f;
+  vec3 mapN = texture(normalMap, mod((fragUV * 2.0f), 2.0f)).xyz * 2.0f - 1.0f;
   mapN.y = mapN.y * -1.0f;
   vec3 T = normalize(fragTangent.xyz);
   T = normalize(T - dot(T, N) * N);

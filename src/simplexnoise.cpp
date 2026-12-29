@@ -1,57 +1,94 @@
 #include "simplexnoise.h"
 #include <algorithm>
+#include <bit>
+#include <cmath>
 
-static const Vector3 gradients[] = {
-  {{ +1, +1, .0 }},
-  {{ -1, +1, .0 }},
-  {{ +1, -1, .0 }},
-  {{ -1, -1, .0 }},
-  {{ +1, .0, +1 }},
-  {{ -1, .0, +1 }},
-  {{ +1, .0, -1 }},
-  {{ -1, .0, -1 }},
-  {{ .0, +1, +1 }},
-  {{ .0, -1, +1 }},
-  {{ .0, +1, -1 }},
-  {{ .0, -1, -1 }},
+template <int DIM>
+struct Gradients {};
+
+template <>
+struct Gradients<2> {
+  static constexpr int modulo = 8;
+  static constexpr float normalize = 70.0f;
+  static constexpr float kernel = 0.5f;
+  static const Vector2 gradients[8];
 };
 
-std::uint32_t SimplexNoise::spatialRandom(int x, int y, int z, std::uint32_t seed)
+const Vector2 Gradients<2>::gradients[8] = {
+  {{ +1, +1 }}, {{ -1, +1 }},
+  {{ +1, -1 }}, {{ -1, -1 }},
+  {{ +1, .0 }}, {{ -1, .0 }},
+  {{ .0, +1 }}, {{ .0, -1 }},
+};
+
+template <>
+struct Gradients<3> {
+  static constexpr int modulo = 12;
+  static constexpr float normalize = 32;
+  static constexpr float kernel = 0.5f;
+  static const Vector3 gradients[12];
+};
+
+const Vector3 Gradients<3>::gradients[12] = {
+  {{ +1, +1, .0 }}, {{ -1, +1, .0 }}, {{ +1, -1, .0 }},
+  {{ -1, -1, .0 }}, {{ +1, .0, +1 }}, {{ -1, .0, +1 }},
+  {{ +1, .0, -1 }}, {{ -1, .0, -1 }}, {{ .0, +1, +1 }},
+  {{ .0, -1, +1 }}, {{ .0, +1, -1 }}, {{ .0, -1, -1 }},
+};
+
+template <>
+struct Gradients<4> {
+  static constexpr int modulo = 32;
+  static constexpr float normalize = 62;
+  static constexpr float kernel = 0.5f;
+  static const Vector4 gradients[32];
+};
+
+const Vector4 Gradients<4>::gradients[32] = {
+  {{ .0, +1, +1, +1 }}, {{ .0, +1, +1, -1 }}, {{ .0, +1, -1, +1 }}, {{ .0, +1, -1, -1 }},
+  {{ .0, -1, +1, +1 }}, {{ .0, -1, +1, -1 }}, {{ .0, -1, -1, +1 }}, {{ .0, -1, -1, -1 }},
+  {{ +1, .0, +1, +1 }}, {{ +1, .0, +1, -1 }}, {{ +1, .0, -1, +1 }}, {{ +1, .0, -1, -1 }},
+  {{ -1, .0, +1, +1 }}, {{ -1, .0, +1, -1 }}, {{ -1, .0, -1, +1 }}, {{ -1, .0, -1, -1 }},
+  {{ +1, +1, .0, +1 }}, {{ +1, +1, .0, -1 }}, {{ +1, -1, .0, +1 }}, {{ +1, -1, .0, -1 }},
+  {{ -1, +1, .0, +1 }}, {{ -1, +1, .0, -1 }}, {{ -1, -1, .0, +1 }}, {{ -1, -1, .0, -1 }},
+  {{ +1, +1, +1, .0 }}, {{ +1, +1, -1, .0 }}, {{ +1, -1, +1, .0 }}, {{ +1, -1, -1, .0 }},
+  {{ -1, +1, +1, .0 }}, {{ -1, +1, -1, .0 }}, {{ -1, -1, +1, .0 }}, {{ -1, -1, -1, .0 }},
+};
+
+std::uint64_t SimplexNoise::spatialRandom(std::uint32_t x, std::uint32_t y, std::uint32_t z, std::uint32_t w, std::uint64_t seed)
 {
-  // based on Jenkins96 hash
-  std::uint32_t a = 0x9e3779b9UL + x - (z << 8);
-  std::uint32_t b = 0x9e3779b9UL + y + (z << 8);
-  std::uint32_t c = seed;
+  // Derived from xxh3's 9- to 16-byte behavior specification
+  constexpr std::uint64_t secretLo = 0x6782737bea4239b9ULL;
+  constexpr std::uint64_t secretHi = 0xaf56bc3b0996523aULL;
+  constexpr std::uint64_t primeMX1 = 0x165667919E3779F9ULL;
 
-  a -= b; a -= c; a ^= (c>>13);
-  b -= c; b -= a; b ^= (a<<8);
-  c -= a; c -= b; c ^= (b>>13);
-  a -= b; a -= c; a ^= (c>>12);
-  b -= c; b -= a; b ^= (a<<16);
-  c -= a; c -= b; c ^= (b>>5);
-  a -= b; a -= c; a ^= (c>>3);
-  b -= c; b -= a; b ^= (a<<10);
-  c -= a; c -= b; c ^= (b>>15);
+  std::uint64_t lo = secretLo + seed;
+  std::uint64_t hi = secretHi - seed;
 
-  c += 12;
+  std::uint64_t lo0 = std::uint32_t(lo) ^ x;
+  std::uint64_t lo1 = (lo >> 32) ^ y;
+  std::uint64_t hi0 = std::uint32_t(hi) ^ z;
+  std::uint64_t hi1 = (hi >> 32) ^ w;
 
-  a -= b; a -= c; a ^= (c>>13);
-  b -= c; b -= a; b ^= (a<<8);
-  c -= a; c -= b; c ^= (b>>13);
-  a -= b; a -= c; a ^= (c>>12);
-  b -= c; b -= a; b ^= (a<<16);
-  c -= a; c -= b; c ^= (b>>5);
-  a -= b; a -= c; a ^= (c>>3);
-  b -= c; b -= a; b ^= (a<<10);
-  c -= a; c -= b; c ^= (b>>15);
+  std::uint64_t m0 = lo0 * hi0;
+  std::uint64_t m1 = lo0 * hi1;
+  std::uint64_t m2 = lo1 * hi0;
+  std::uint64_t m3 = lo1 * hi1;
+  std::uint64_t carry = (m0 >> 32) + std::uint32_t(m1) + std::uint32_t(m2);
+  std::uint64_t mlo = std::uint32_t(m0) | (carry << 32);
+  std::uint64_t mhi = m3 + (m1 >> 32) + (m2 >> 32) + (carry >> 32);
 
-  c = c & 0xFFFFFFFFUL;
-  return (c == 0xFFFFFFFFUL) ? 0 : c;
+  std::uint64_t val = 16 + std::byteswap(lo) + hi + (mlo ^ mhi);
+  val = val ^ (val >> 37);
+  val = val * primeMX1;
+  val = val ^ (val >> 32);
+  return val;
 }
 
-static float simplexCorner(const Vector3& vec, const Vector3& gradient)
+template <typename VEC>
+static float simplexCorner(const VEC& vec, const VEC& gradient)
 {
-  float t = 0.5f - vec.dot(vec);
+  float t = Gradients<VEC::height>::kernel - vec.dot(vec);
 
   if (t <= 0)
     return 0;
@@ -61,47 +98,63 @@ static float simplexCorner(const Vector3& vec, const Vector3& gradient)
   return t * vec.dot(gradient);
 }
 
-float SimplexNoise::valueAt(const Vector3& pos, std::uint32_t seed, float scale)
+template <int DIM>
+float SimplexNoise::valueAt(const Matrix<1, DIM>& pos, std::uint32_t seed, float scale)
 {
-  Vector3 p = pos * (1.f / scale);
+  static const float SKEW = (std::sqrt(DIM + 1) - 1) / DIM;
+  static const float UNSKEW = (1 - 1 / std::sqrt(DIM + 1)) / DIM;
 
-  float skew = (p.x() + p.y() + p.z()) / 3.0f;
-  int i0 = int(std::floor(p.x() + skew));
-  int j0 = int(std::floor(p.y() + skew));
-  int k0 = int(std::floor(p.z() + skew));
-  float t = (i0 + j0 + k0) / 6.0f;
+  auto p = pos * (1.f / scale);
+  float skew = 0;
+  for (int i = 0; i < DIM; ++i)
+    skew += p[0][i];
+  skew *= SKEW;
 
-  Vector3 origin({{ i0 - t, j0 - t, k0 - t }});
-  Vector3 p0 = p - origin;
+  int idx[DIM + 1][4] = {};
+  float t = 0;
+  for (int i = 0; i < DIM; ++i) {
+    idx[0][i] = int(std::floor(p[0][i] + skew));
+    t += idx[0][i];
+  }
+  t *= UNSKEW;
 
-  int xy = p0.x() >= p0.y();
-  int yz = p0.y() >= p0.z();
-  int zx = p0.z() >= p0.x();
-  int i1 = (xy & !zx);
-  int j1 = (yz & !xy);
-  int k1 = (zx & !yz);
-  int i2 = (xy | !zx);
-  int j2 = (yz | !xy);
-  int k2 = (zx | !yz);
+  Matrix<1, DIM> p0;
+  for (int i = 0; i < DIM; ++i) {
+    p0[0][i] = p[0][i] - (idx[0][i] - t);
+  }
 
-  Vector3 p1({{ 1/6.f - i1, 1/6.f - j1, 1/6.f - k1 }});
-  p1 += p0;
-  Vector3 p2({{ 1/3.f - i2, 1/3.f - j2, 1/3.f - k2 }});
-  p2 += p0;
-  Vector3 p3({{ -.5f, -.5f, -.5f }});
-  p3 += p0;
+  int rank[DIM] = {};
+  for (int i = 0; i < DIM; ++i) {
+    for (int j = 0; j < DIM; ++j) {
+      if (i < j) {
+        rank[i] += p0[0][i] >= p0[0][j];
+      } else if (i > j) {
+        rank[i] += p0[0][i] > p0[0][j];
+      }
+    }
+  }
+  for (int i = 1; i <= DIM; ++i) {
+    for (int j = 0; j < DIM; ++j) {
+      idx[i][j] = idx[0][j] + (rank[j] >= (DIM - i));
+    }
+  }
 
-  std::uint32_t g0 = spatialRandom(i0, j0, k0, seed) % 12;
-  std::uint32_t g1 = spatialRandom(i0 + i1, j0 + j1, k0 + k1, seed) % 12;
-  std::uint32_t g2 = spatialRandom(i0 + i2, j0 + j2, k0 + k2, seed) % 12;
-  std::uint32_t g3 = spatialRandom(i0 + 1, j0 + 1, k0 + 1, seed) % 12;
+  std::uint32_t gradIdx[DIM + 1];
+  for (int i = 0; i <= DIM; ++i) {
+    gradIdx[i] = SimplexNoise::spatialRandom(idx[i][0], idx[i][1], idx[i][2], idx[i][3], seed) % Gradients<DIM>::modulo;
+  }
 
-  return 32.f * (
-    simplexCorner(p0, gradients[g0]) +
-    simplexCorner(p1, gradients[g1]) +
-    simplexCorner(p2, gradients[g2]) +
-    simplexCorner(p3, gradients[g3])
-  );
+  float result = 0;
+  for (int i = 0; i <= DIM; ++i) {
+    Matrix<1, DIM> corner = p0;
+    if (i > 0) {
+      for (int j = 0; j < DIM; ++j) {
+        corner[0][j] += UNSKEW * i - idx[i][j] + idx[0][j];
+      }
+    }
+    result += simplexCorner(corner, Gradients<DIM>::gradients[gradIdx[i]]);
+  }
+  return result * Gradients<DIM>::normalize;
 }
 
 SimplexNoise::SimplexNoise(std::uint32_t seed, int octaves, float scale, float depth)
@@ -110,7 +163,8 @@ SimplexNoise::SimplexNoise(std::uint32_t seed, int octaves, float scale, float d
   // initializers only
 }
 
-float SimplexNoise::valueAt(const Vector3& pos, std::uint32_t seedMod) const
+template <int DIM>
+float SimplexNoise::valueAt(const Matrix<1, DIM>& pos, std::uint32_t seedMod) const
 {
   float result = 0;
   float octaveScale = scale;
@@ -120,6 +174,36 @@ float SimplexNoise::valueAt(const Vector3& pos, std::uint32_t seedMod) const
     octaveScale *= 0.5f;
     octaveDepth *= 0.5f;
   }
+  return result;
+}
+
+float SimplexNoise::tiledAt(const Vector2& pos, float width, float height, float zOffset, std::uint32_t seedMod) const
+{
+  float result = 0;
+  float octaveScale = scale * M_PI * 2;
+  float octaveDepth = depth;
+
+  float u = M_PI * 2 * pos.x() / width;
+  float cu = std::cos(u);
+  float su = std::sin(u);
+  float v = M_PI * 2 * pos.y() / height;
+  float cv = std::cos(v);
+  float sv = std::sin(v);
+  float wScale = width / octaveScale;
+  float hScale = height / octaveScale;
+
+  std::uint32_t localSeed = seed ^ seedMod;
+  for (int i = 0; i < octaves; i++) {
+    Vector4 p({{ wScale * cu + zOffset, wScale * su, hScale * cv + zOffset, hScale * sv }});
+
+    result += valueAt(p, localSeed, 1.0f) * octaveDepth;
+
+    wScale *= 2;
+    hScale *= 2;
+    octaveDepth *= 0.5f;
+    ++localSeed;
+  }
+
   return result;
 }
 
@@ -177,3 +261,53 @@ TextureBuffer SimplexNoise::generateNormal(int width, int height, float zValue, 
   }
   return buf;
 }
+
+TextureBuffer SimplexNoise::generateNormalTiled(int width, int height, float zValue, float strength) const
+{
+  TextureBuffer buf(width, height, 3);
+  Vector2 pos({{ 0, 0 }});
+  Vector2 posN({{ 0, 0 }});
+  Vector2 posE({{ 0, 0 }});
+  Vector2 posS({{ 0, 0 }});
+  Vector2 posW({{ 0, 0 }});
+  float epsilon = 1/7.f;
+  for (pos.y() = 0; pos.y() < height; ++pos.y()) {
+    posN.y() = pos.y() + epsilon;
+    posE.y() = pos.y();
+    posS.y() = pos.y() - epsilon;
+    posW.y() = pos.y();
+    for (pos.x() = 0; pos.x() < width; ++pos.x()) {
+      posN.x() = pos.x();
+      posE.x() = pos.x() + epsilon;
+      posS.x() = pos.x();
+      posW.x() = pos.x() - epsilon;
+      float n = tiledAt(posN, width, height, zValue);
+      float e = tiledAt(posE, width, height, zValue);
+      float s = tiledAt(posS, width, height, zValue);
+      float w = tiledAt(posW, width, height, zValue);
+      float dx = (e - w) / (epsilon * 2) / depth * strength;
+      float dy = (n - s) / (epsilon * 2) / depth * strength;
+      Vector3 norm({{ -dx, -dy, 1 }});
+      norm.normalize();
+      float r = norm.x() * 0.5f + 0.5f;
+      float g = norm.y() * 0.5f + 0.5f;
+      float b = norm.z() * 0.5f + 0.5f;
+      buf.setPixel(
+        pos.x(),
+        pos.y(),
+        std::clamp(int(r * 255), 0, 255),
+        std::clamp(int(g * 255), 0, 255),
+        std::clamp(int(b * 255), 0, 255)
+      );
+    }
+  }
+  return buf;
+}
+
+template float SimplexNoise::valueAt<2>(const Vector2& pos, std::uint32_t seed, float scale);
+template float SimplexNoise::valueAt<3>(const Vector3& pos, std::uint32_t seed, float scale);
+template float SimplexNoise::valueAt<4>(const Vector4& pos, std::uint32_t seed, float scale);
+
+template float SimplexNoise::valueAt<2>(const Vector2& pos, std::uint32_t seedMod) const;
+template float SimplexNoise::valueAt<3>(const Vector3& pos, std::uint32_t seedMod) const;
+template float SimplexNoise::valueAt<4>(const Vector4& pos, std::uint32_t seedMod) const;

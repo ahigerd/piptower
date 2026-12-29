@@ -18,6 +18,8 @@ ifeq ($(origin CXX),default)
 	CXX := em++
 endif
 	OBJ := wasm
+	CXXFLAGS += -msimd128
+	LDFLAGS += -msimd128
 	#CXXFLAGS += -fsanitize=address
 	#LDFLAGS += -fsanitize=address
 	LDFLAGS += -sSAFE_HEAP=1
