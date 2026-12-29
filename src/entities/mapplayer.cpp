@@ -56,7 +56,6 @@ void MapPlayer::keyReleaseEvent(Pip::KeyEvent* event)
   } else {
     turnTime = 0.1f;
     turnStart = transform.orientation;
-    turnAngle = std::atan2(dx, -dy);
   }
 }
 
@@ -66,7 +65,7 @@ void MapPlayer::onUpdate(float deltaTime)
     constexpr float stepSpeed = 2.3f;
     turnAngle = std::atan2(dx, -dy);
     transform.position.x() += std::sin(turnAngle) * deltaTime * stepSpeed * speed;
-    transform.position.y() += std::cos(turnAngle) * deltaTime * -stepSpeed * speed;
+    transform.position.z() += std::cos(turnAngle) * deltaTime * stepSpeed * speed;
   }
 
   Vector4 rot = Transform::fromEulerAngles(0, turnAngle, 0);
