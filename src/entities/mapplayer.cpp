@@ -5,6 +5,7 @@
 MapPlayer::MapPlayer()
 : rig(this, "res/pip.rig"), dx(0), dy(0), speed(1.25f), turnTime(0)
 {
+  transform.scale = {{ 0.5, 0.5, 0.5 }};
   rig.onTweenComplete = { this, &MapPlayer::onTweenComplete };
 }
 

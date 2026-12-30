@@ -4,6 +4,7 @@
 #include "scene.h"
 #include "simplexnoise.h"
 #include "texturebuffer.h"
+#include <deque>
 #include <memory>
 
 class MapPlayer;
@@ -17,7 +18,13 @@ public:
 
   std::unique_ptr<MapPlayer> player;
   std::unique_ptr<NoisePlane> plane;
-  //std::vector<std::vector<std::unique_ptr<Entity>>> blocks;
+
+  struct Block {
+    std::unique_ptr<Entity> entity;
+    std::unique_ptr<MeshRenderer> mr;
+  };
+
+  std::deque<Block> blocks;
 
   //SimplexNoise noise;
   //TextureBuffer noisemap;
