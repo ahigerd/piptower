@@ -74,6 +74,9 @@ public:
   detail::ComponentView<Renderer> renderers() const;
   detail::ComponentViewFunc<MeshRenderer> meshRenderers(bool fromMouse = false) const;
 
+protected:
+  virtual Matrix4 cameraMatrix(float nearWidth, float nearHeight) const;
+
 private:
   void updateView(int w, int h, float size);
   bool isRemoving(Entity* entity) const;
@@ -87,6 +90,7 @@ private:
   Matrix4 viewMatrix;
   Matrix4 projMatrix;
   Matrix4 vpMatrix;
+  Vector3 viewDir;
 
   void initShadow();
   std::uint32_t shadowFBO;

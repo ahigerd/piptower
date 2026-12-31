@@ -46,6 +46,7 @@ void Scene::applyCamera(GLShader* shader)
   shader->setUniform<glUniformMatrix4fv>("proj", 1, GL_FALSE, projMatrix);
   shader->setUniform<glUniform3f>("lightDir", lightDirection.x(), lightDirection.y(), lightDirection.z());
   shader->setUniform<glUniform3f>("cameraPos", camera.position.x(), camera.position.y(), camera.position.z());
+  shader->setUniform<glUniform3f>("viewDir", viewDir.x(), viewDir.y(), viewDir.z());
   shader->setUniform<glUniform1i>("shadowMap", 1);
 }
 
@@ -96,6 +97,12 @@ void Scene::setViewScale(float size)
   updateView(view.width, view.height, size);
 }
 
+  //projMatrix = Transform::perspective(nearWidth / 10, nearHeight / 10, 1.f, 100.f);
+Matrix4 Scene::cameraMatrix(float nearWidth, float nearHeight) const
+{
+  return Transform::orthographic(nearWidth, nearHeight, 1.f, 100.f);
+}
+
 void Scene::updateView(int w, int h, float size)
 {
   cameraSize = size;
@@ -110,8 +117,7 @@ void Scene::updateView(int w, int h, float size)
     nearWidth = minWidth;
     nearHeight = minWidth / aspect;
   }
-  // projMatrix = Transform::perspective(nearWidth, nearHeight, 1.f, 100.f);
-  projMatrix = Transform::orthographic(nearWidth, nearHeight, 1.f, 100.f);
+  projMatrix = cameraMatrix(nearWidth, nearHeight);
 
   if (changed && int(view.width) > 0 && int(view.height) > 0) {
     initOutline();
@@ -143,6 +149,10 @@ void Scene::updateCamera()
   lightSource.lookAt(shadowCenter);
   static Matrix4 lightProj = Transform::orthographic(60.0f, 60.0f, 1.0f, 100.0f);
   lightMatrix = lightProj * lightSource.matrix().inverted();
+
+  static const Vector4 viewRay({{ 0, 0, -1, 0 }});
+  viewDir = -(vpMatrix.inverted() * viewRay).xyz();
+  viewDir.normalize();
 }
 
 void Scene::render()

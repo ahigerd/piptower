@@ -28,6 +28,9 @@ public:
 
   //SimplexNoise noise;
   //TextureBuffer noisemap;
+
+protected:
+  Matrix4 cameraMatrix(float nearWidth, float nearHeight) const;
 };
 
 #endif

@@ -1,5 +1,6 @@
 #include "mapscene.h"
 #include "pipsystem.h"
+#include "glshader.h"
 #include "ecs/meshrenderer.h"
 #include "entities/mapplayer.h"
 #include "entities/noiseplane.h"
@@ -12,6 +13,7 @@ MapScene::MapScene()
   lightDirection.normalize();
 
   player.reset(new MapPlayer);
+  player->transform.position.z() = -7;
   add(player.get());
   PIP->pushKeyboard(player.get());
 
@@ -20,12 +22,12 @@ MapScene::MapScene()
 
   camera.position.x() = 0;
   camera.position.y() = 10;
-  camera.position.z() = 15;
-  camera.setEulerAngles(M_PI / -8, 0, 0);
+  camera.position.z() = -0;
+  camera.setEulerAngles(M_PI / -2, 0, 0);
 
   static bool map[5][5] = {
     { 1, 1, 1, 1, 1 },
-    { 1, 0, 1, 0, 1 },
+    { 1, 1, 1, 0, 1 },
     { 1, 0, 1, 0, 1 },
     { 1, 0, 0, 0, 1 },
     { 1, 1, 1, 1, 1 },
@@ -64,6 +66,8 @@ MapScene::MapScene()
     Mesh::loadCached("res/block-inner.obj"),
   };
 
+  GLShader* shader = GLShader::loadCached("noise");
+
   for (int y = 0; y < 5; y++) {
     for (int x = 0; x < 5; x++) {
       bool tile = mapAt(x, y);
@@ -88,8 +92,9 @@ MapScene::MapScene()
         block.entity.reset(new Entity);
         block.mr.reset(new MeshRenderer(block.entity.get()));
         block.mr->mesh = blockMesh[bts[i]];
-        block.entity->transform.position.x() = x * 4 + xs[i] - 10;
-        block.entity->transform.position.z() = y * 4 + ys[i] - 20;
+        block.mr->shader = shader;
+        block.entity->transform.position.x() = x * 4 + xs[i] - 9;
+        block.entity->transform.position.z() = y * 4 + ys[i] - 19;
         int r = 0;
         if (bts[i] == Corner || bts[i] == Inner) {
           r = i;
@@ -109,4 +114,16 @@ MapScene::MapScene()
 MapScene::~MapScene()
 {
   // default destructor
+}
+
+Matrix4 MapScene::cameraMatrix(float nearWidth, float nearHeight) const
+{
+  float depth = 100 - 1;
+  float shear = (2.0f / nearHeight) * 0.75f;
+  return Matrix4({
+    { 2.0f / nearWidth, 0,      0, 0 },
+    { 0, 2.0f / nearHeight * .75f,     0, 0 },
+    { 0, shear,            -2.0f / depth, 0 },
+    { 0, 0,                 (100 + 1) / -depth, 1 },
+  });
 }

@@ -14,7 +14,7 @@ out vec4 fragTangent;
 void main() {
   rawNorm = norm;
   modelPos = pos;
-  fragUV = uv;
+  fragUV = mod(pos.xy, 2.0f);
   fragTangent = tangent;
   basicVertex();
 }

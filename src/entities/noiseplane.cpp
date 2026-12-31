@@ -6,7 +6,7 @@
 NoisePlane::NoisePlane()
 {
   SimplexNoise noise(::time(0), 3, 32.f);
-  normalMap = noise.generateNormalTiled(128, 128, 0, 4);
+  normalMap = noise.generateNormalTiled(256, 256, 0, 4);
   mr.reset(new MeshRenderer(this, "res/field.obj"));
   mr->setShader(GLShader::loadCached("noise"));
   mr->setUniform("normalMap", &normalMap);

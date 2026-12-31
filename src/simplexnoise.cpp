@@ -250,12 +250,14 @@ TextureBuffer SimplexNoise::generateNormal(int width, int height, float zValue, 
       float r = norm.x() * 0.5f + 0.5f;
       float g = norm.y() * 0.5f + 0.5f;
       float b = norm.z() * 0.5f + 0.5f;
+      float a = valueAt(pos) / depth * 0.5f + 0.5f;
       buf.setPixel(
         pos.x(),
         pos.y(),
         std::clamp(int(r * 255), 0, 255),
         std::clamp(int(g * 255), 0, 255),
-        std::clamp(int(b * 255), 0, 255)
+        std::clamp(int(b * 255), 0, 255),
+        std::clamp(int(a * 255), 0, 255)
       );
     }
   }
@@ -264,7 +266,7 @@ TextureBuffer SimplexNoise::generateNormal(int width, int height, float zValue, 
 
 TextureBuffer SimplexNoise::generateNormalTiled(int width, int height, float zValue, float strength) const
 {
-  TextureBuffer buf(width, height, 3);
+  TextureBuffer buf(width, height, 4);
   Vector2 pos({{ 0, 0 }});
   Vector2 posN({{ 0, 0 }});
   Vector2 posE({{ 0, 0 }});
@@ -292,12 +294,14 @@ TextureBuffer SimplexNoise::generateNormalTiled(int width, int height, float zVa
       float r = norm.x() * 0.5f + 0.5f;
       float g = norm.y() * 0.5f + 0.5f;
       float b = norm.z() * 0.5f + 0.5f;
+      float a = tiledAt(pos, width, height, zValue) / depth * 0.5f + 0.5f;
       buf.setPixel(
         pos.x(),
         pos.y(),
         std::clamp(int(r * 255), 0, 255),
         std::clamp(int(g * 255), 0, 255),
-        std::clamp(int(b * 255), 0, 255)
+        std::clamp(int(b * 255), 0, 255),
+        std::clamp(int(a * 255), 0, 255)
       );
     }
   }

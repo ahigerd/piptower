@@ -73,14 +73,14 @@ vec4 basicRender(vec3 norm, vec3 color) {
   vec3 normLight = normalize(lightDir);
   float light = max(dot(norm, normLight), 0.0);
 
-  vec3 viewDir = normalize(cameraPos - fragPos);
+  //vec3 viewDir = normalize(cameraPos - fragPos);
   vec3 halfDir = normalize(normLight + viewDir);
   float spec = pow(max(dot(norm, halfDir), 0.0), shiny);
   vec3 specColor = 2.0 * spec * specular;
 
   float shadow = light > 0.0f ? pcssShadow() : 0.0f;
   vec3 diffuse = shadow * (light * color + specColor);
-  return vec4(0.35 * color + diffuse, 1.0);
+  return vec4(0.35 * color + 0.65 * diffuse, 1.0);
 }
 
 vec4 innerGlow(vec4 inputColor, vec3 modelPos, float glowStrength, vec3 glowColor)
