@@ -10,8 +10,9 @@
 namespace GLBufferContainer {
   template <typename T> struct Element {};
 
-#define MAP_TYPE(CppType, GlType) template <> struct Element<CppType> { enum { Type = GlType, Bytes = sizeof(CppType), Length = 1 }; }
-#define MAP_TYPE_VEC(CppType, GlType, ElementType, Count) template <> struct Element<CppType> { enum { Type = GlType, Bytes = sizeof(ElementType) * Count, Length = Count }; }
+#define MAP_TYPE(CppType, GlType) template <> struct Element<CppType> { enum { Type = GlType, Bytes = sizeof(CppType), Length = 1, Stride = 1 }; }
+#define MAP_TYPE_VEC(CppType, GlType, ElementType, Count) template <> struct Element<CppType> { enum { Type = GlType, Bytes = sizeof(ElementType) * Count, Length = Count, Stride = 1 }; }
+#define MAP_TYPE_MTX(CppType, GlType, ElementType, Count, StrideLen) template <> struct Element<CppType> { enum { Type = GlType, Bytes = sizeof(ElementType) * Count, Length = Count, Stride = StrideLen }; }
   MAP_TYPE(GLbyte, GL_BYTE);
   MAP_TYPE(GLubyte, GL_UNSIGNED_BYTE);
   MAP_TYPE(GLshort, GL_SHORT);
@@ -23,6 +24,8 @@ namespace GLBufferContainer {
   MAP_TYPE_VEC(Vector2, GL_FLOAT, GLfloat, 2);
   MAP_TYPE_VEC(Vector3, GL_FLOAT, GLfloat, 3);
   MAP_TYPE_VEC(Vector4, GL_FLOAT, GLfloat, 4);
+  MAP_TYPE_MTX(Matrix3, GL_FLOAT, GLfloat, 9, 3);
+  MAP_TYPE_MTX(Matrix4, GL_FLOAT, GLfloat, 16, 4);
   MAP_TYPE_VEC(NVGcolor, GL_FLOAT, GLfloat, 4);
 #undef MAP_TYPE
 #undef MAP_TYPE_VEC
@@ -95,7 +98,8 @@ public:
   virtual int elementSize() const = 0;
   virtual int elementLength() const = 0;
   virtual int stride() const = 0;
-  virtual int strideBytes() const = 0;
+  inline int strideCount() const { return elementLength() / stride(); }
+  inline int strideBytes() const { return elementSize() / stride(); }
   int elementType() const;
   int bufferSize() const;
 
@@ -150,10 +154,9 @@ public:
   const_iterator end() const { return m_data.end(); }
 
   int count() const override { return m_data.size(); }
-  int elementSize() const override { return GLBufferContainer::Element<T>::Bytes; }
-  int elementLength() const override { return GLBufferContainer::Element<T>::Length; }
-  int stride() const override { return 1; }
-  int strideBytes() const override { return elementSize(); }
+  inline int elementSize() const override { return GLBufferContainer::Element<T>::Bytes; }
+  inline int elementLength() const override { return GLBufferContainer::Element<T>::Length; }
+  inline int stride() const override { return GLBufferContainer::Element<T>::Stride; }
 
   const VectorType& vector() const { return m_data; };
 

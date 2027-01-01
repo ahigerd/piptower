@@ -3,6 +3,7 @@
 #include "mesh.h"
 #include "scene.h"
 #include "simplexnoise.h"
+#include "ecs/entity.h"
 #include "ecs/meshrenderer.h"
 #include <cstdlib>
 
@@ -84,36 +85,53 @@ void Map::refine()
       }
       for (int i = 0; i < 4; i++) {
         const Quadrant& q = quadrants[i];
-        SubBlock& sub = block.sub[i];
-        sub.type = fromAdjacency(isWalkable(x, y + q.stepY), isWalkable(x + q.stepX, y));
-        if (sub.type == Solid && isWalkable(x + q.stepX, y + q.stepY)) {
-          sub.type = Inner;
+        BlockType type = fromAdjacency(isWalkable(x, y + q.stepY), isWalkable(x + q.stepX, y));
+        if (type == Solid && isWalkable(x + q.stepX, y + q.stepY)) {
+          type = Inner;
         }
+        block.sub[i] = type;
       }
     }
   }
 }
 
+Map::Module::Module()
+: entity(new Entity), mr(new MeshRenderer(entity.get()))
+{
+  // initializers only
+}
+
+void Map::Module::init(Scene* scene, GLShader* shader, GLShader* shadow, TextureBuffer* noiseMap, const std::string& path)
+{
+  mr->mesh = Mesh::loadCached(path);
+  mr->shader = shader;
+  mr->shadowShader = shadow;
+  mr->isBackground = true;
+  mr->setUniform("normalMap", noiseMap);
+  mr->setUniform("groundWidth", 0.0f);
+  mr->setUniform("groundHeight", 0.0f);
+  scene->add(entity.get());
+}
+
 void Map::populate(Scene* scene)
 {
-  static Mesh* const subMesh[] = {
-    Mesh::loadCached("res/block.obj"),
-    Mesh::loadCached("res/block-edge.obj"),
-    Mesh::loadCached("res/block-edge.obj"),
-    Mesh::loadCached("res/block-outer.obj"),
-    Mesh::loadCached("res/block-inner.obj"),
-    nullptr,
-  };
-  GLShader* shader = GLShader::loadCached("noise");
   SimplexNoise noise(::time(0), 3, 32.f);
   noiseMap = noise.generateNormalTiled(256, 256, 0, 4);
+  groundMesh.load("res/block.obj");
 
-  groundPlane.reset(new Entity);
-  groundRenderer.reset(new MeshRenderer(groundPlane.get(), "res/block.obj"));
-  groundRenderer->shader = shader;
-  groundRenderer->setUniform("groundWidth", float(width * 4));
-  groundRenderer->setUniform("groundHeight", float(height * 4));
-  scene->add(groundPlane.get());
+  mGround.init(scene, GLShader::loadCached("noise"), nullptr, &noiseMap, "res/block.obj");
+  mGround.mr->mesh = &groundMesh;
+  mGround.mr->setUniform("groundWidth", float(width * 4));
+  mGround.mr->setUniform("groundHeight", float(height * 4));
+
+  GLShader* shader = GLShader::loadCached("map-instanced");
+  GLShader* shadow = GLShader::loadCached("shadow-instanced");
+  mSolid.init(scene, shader, shadow, &noiseMap, "res/block.obj");
+  mEdge.init(scene, shader, shadow, &noiseMap, "res/block-edge.obj");
+  mInner.init(scene, shader, shadow, &noiseMap, "res/block-inner.obj");
+  mOuter.init(scene, shader, shadow, &noiseMap, "res/block-outer.obj");
+
+  Module* modules[] = { &mSolid, &mEdge, &mEdge, &mOuter, &mInner };
 
   int idx = 0;
   for (int y = 0; y < height; y++) {
@@ -124,27 +142,18 @@ void Map::populate(Scene* scene)
       }
       for (int i = 0; i < 4; i++) {
         const Quadrant& q = quadrants[i];
-        SubBlock& sub = block.sub[i];
-        sub.entity.reset(new Entity);
-        sub.entity->transform.position.x() = x * 4 + q.x + 1;
-        sub.entity->transform.position.z() = y * 4 + q.y + 1;
-        float rot = 0;
-        if (sub.type == Map::EdgeV)
-          rot = q.edgeVRot;
-        else if (sub.type == Map::EdgeH)
-          rot = q.edgeHRot;
-        else if (sub.type == Map::Corner || sub.type == Map::Inner)
-          rot = q.cornerRot;
-        sub.entity->transform.orientation = Transform::fromEulerAngles(0, rot, 0);
-
-        sub.mr.reset(new MeshRenderer(sub.entity.get()));
-        sub.mr->mesh = subMesh[sub.type];
-        sub.mr->shader = shader;
-        sub.mr->setUniform("normalMap", &noiseMap);
-        sub.mr->setUniform("groundWidth", 0.0f);
-        sub.mr->setUniform("groundHeight", 0.0f);
-        sub.mr->isBackground = true;
-        scene->add(sub.entity.get());
+        BlockType type = block.sub[i];
+        Transform t({{ x * 4 + q.x + 1.0f, 0.0f, y * 4 + q.y + 1.0f }});
+        Module* mod = modules[type];
+        if (type == Map::EdgeV) {
+          t.orientation = Transform::fromEulerAngles(0, q.edgeVRot, 0);
+        } else if (type == Map::EdgeH) {
+          t.orientation = Transform::fromEulerAngles(0, q.edgeHRot, 0);
+        } else if (type == Map::Corner || type == Map::Inner) {
+          t.orientation = Transform::fromEulerAngles(0, q.cornerRot, 0);
+        }
+        mod->mr->instanceModels.emplace_back(t.matrix());
+        mod->mr->instanceNorms.emplace_back(t.normalMatrix());
       }
     }
   }

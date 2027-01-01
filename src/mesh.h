@@ -17,6 +17,7 @@ using MaterialSet = std::vector<Material>;
 }
 
 class GLShader;
+class MeshRenderer;
 
 class Mesh
 {
@@ -24,19 +25,17 @@ public:
   static Mesh* loadCached(const std::string& path);
 
   Mesh() = default;
-  Mesh(const Mesh&) = default;
   Mesh(Mesh&&) = default;
 
-  Mesh& operator=(const Mesh&) = default;
   Mesh& operator=(Mesh&&) = default;
 
   explicit operator bool() const;
 
   bool load(const std::string& path);
-  void draw(GLShader* shader);
-  void draw(const std::string& shape, GLShader* shader);
-  void draw(GLShader* shader, const Pip::MaterialSet* material);
-  void draw(const std::string& shape, GLShader* shader, const Pip::MaterialSet* material);
+  void draw(MeshRenderer* mr);
+  void draw(const std::string& shape, MeshRenderer* mr);
+  void draw(MeshRenderer* mr, GLShader* shader);
+  void draw(const std::string& shape, MeshRenderer* mr, GLShader* shader);
 
   Pip::AABB aabb() const;
   Pip::AABB aabb(const std::string& shape) const;
@@ -62,7 +61,7 @@ private:
     std::uint32_t vao = 0;
 
     void fillTangents();
-    bool bind(GLShader* shader);
+    bool bind(MeshRenderer* mr, GLShader* shader);
   };
   struct Shape {
     std::map<int /* materialID */, MeshBuffers> meshes;
@@ -74,7 +73,7 @@ private:
 
   Pip::AABB aabb(const Shape& shape) const;
   Pip::AABB tightAABB(const Shape& shape, const Matrix4& transform) const;
-  void draw(Shape& shape, GLShader* shader, const Pip::MaterialSet* mats);
+  void draw(Shape& shape, MeshRenderer* mr, GLShader* shader, const Pip::MaterialSet* mats);
 };
 
 #endif

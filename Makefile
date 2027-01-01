@@ -32,7 +32,7 @@ wasm:
 	EMCC_TEMP_DIR=$(CURDIR)/.build_wasm $(MAKE) -C src BUILDPATH=.build_wasm EMSCRIPTEN=1 ../wasm/piptower.html
 
 clean:
-	rm -rf .build .build_debug .build_tests .build_wasm piptower piptower_d piptower_tests wasm
+	rm -rf .build .build_debug .build_tests .build_wasm piptower piptower_d piptower_tests rigtool animpreview wasm
 
 serve: wasm
 	@python serve.py $(PORT)

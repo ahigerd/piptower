@@ -16,6 +16,11 @@ Renderer::~Renderer()
   // no-op
 }
 
+void Renderer::setShader(const std::string& name)
+{
+  setShader(GLShader::loadCached(name));
+}
+
 void Renderer::setShader(GLShader* _shader)
 {
   shader = _shader;

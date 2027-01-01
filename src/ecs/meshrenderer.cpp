@@ -163,9 +163,9 @@ void MeshRenderer::onRender(Scene* scene, GLShader* shader)
   shader->setUniform<glUniformMatrix3fv>("normMtx", 1, GL_FALSE, entity->transform.normalMatrix());
   setUniforms(shader);
   if (shapeName.empty()) {
-    mesh->draw(shader, getMaterials());
+    mesh->draw(this, shader);
   } else {
-    mesh->draw(shapeName, shader, getMaterials());
+    mesh->draw(shapeName, this, shader);
   }
 }
 

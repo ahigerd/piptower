@@ -33,6 +33,9 @@ public:
   const Pip::MaterialSet* getMaterials() const;
   const Pip::MaterialSet* selectedMaterials;
 
+  GLBuffer<Matrix4> instanceModels;
+  GLBuffer<Matrix3> instanceNorms;
+
 protected:
   void onRender(Scene* scene, GLShader* shader) override;
   void onRenderOutline(Scene* scene, GLShader* shader) override;

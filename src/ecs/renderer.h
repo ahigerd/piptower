@@ -24,6 +24,7 @@ public:
 
   Vector3 origin; // in local coordinates
 
+  void setShader(const std::string& name);
   void setShader(GLShader* shader);
   GLShader* shader = nullptr;
   GLShader* shadowShader = nullptr;

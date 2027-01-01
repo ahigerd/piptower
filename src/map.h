@@ -1,12 +1,16 @@
 #ifndef PIP_MAP_H
 #define PIP_MAP_H
 
-#include "ecs/entity.h"
+#include "matrix.h"
+#include "mesh.h"
 #include "texturebuffer.h"
 #include <memory>
 #include <vector>
 
+class Entity;
+class GLShader;
 class MeshRenderer;
+class Scene;
 
 class Map
 {
@@ -36,16 +40,24 @@ private:
   };
 
   struct Block {
-    SubBlock sub[4];
+    BlockType sub[4];
     bool walkable;
+  };
+
+  struct Module {
+    std::unique_ptr<Entity> entity;
+    std::unique_ptr<MeshRenderer> mr;
+
+    Module();
+    void init(Scene* scene, GLShader* shader, GLShader* shadow, TextureBuffer* noiseMap, const std::string& path);
   };
 
   void refine();
 
   TextureBuffer noiseMap;
   std::vector<Block> data;
-  std::unique_ptr<Entity> groundPlane;
-  std::unique_ptr<MeshRenderer> groundRenderer;
+  Mesh groundMesh;
+  Module mGround, mSolid, mEdge, mInner, mOuter;
 
   int width;
   int height;

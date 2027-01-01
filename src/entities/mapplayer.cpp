@@ -17,15 +17,19 @@ void MapPlayer::keyPressEvent(Pip::KeyEvent* event)
   bool wasMoving = (dx != 0 || dy != 0);
   switch (event->key) {
   case GLFW_KEY_UP:
+  case GLFW_KEY_W:
     dy += 1;
     break;
   case GLFW_KEY_DOWN:
+  case GLFW_KEY_S:
     dy -= 1;
     break;
   case GLFW_KEY_LEFT:
+  case GLFW_KEY_A:
     dx -= 1;
     break;
   case GLFW_KEY_RIGHT:
+  case GLFW_KEY_D:
     dx += 1;
     break;
   default:
@@ -41,15 +45,19 @@ void MapPlayer::keyReleaseEvent(Pip::KeyEvent* event)
 {
   switch (event->key) {
   case GLFW_KEY_UP:
+  case GLFW_KEY_W:
     dy -= 1;
     break;
   case GLFW_KEY_DOWN:
+  case GLFW_KEY_S:
     dy += 1;
     break;
   case GLFW_KEY_LEFT:
+  case GLFW_KEY_A:
     dx += 1;
     break;
   case GLFW_KEY_RIGHT:
+  case GLFW_KEY_D:
     dx -= 1;
     break;
   }
