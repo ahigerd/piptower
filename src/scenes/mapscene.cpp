@@ -1,6 +1,8 @@
 #include "mapscene.h"
 #include "pipsystem.h"
+#include "scenes/battlescene.h"
 #include "entities/mapplayer.h"
+#include "../tools/textbutton.cpp"
 
 MapScene::MapScene()
 {
@@ -19,6 +21,11 @@ MapScene::MapScene()
   player->transform.position = map.startPos();
   add(player.get());
   PIP->pushKeyboard(player.get());
+
+  toBattle.reset(new TextButton("Battle!"));
+  toBattle->setAnchor(HUDElement::Southwest);
+  toBattle->onClicked = []{ PIP->setCurrentScene(BattleScene::instance()); };
+  add(toBattle.get());
 }
 
 MapScene::~MapScene()

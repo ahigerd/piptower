@@ -3,8 +3,17 @@
 #include "entities/dicehand.h"
 #include "entities/diesper.h"
 
+static BattleScene* BattleScene_instance = nullptr;
+
+BattleScene* BattleScene::instance()
+{
+  return BattleScene_instance;
+}
+
 BattleScene::BattleScene()
 {
+  BattleScene_instance = this;
+
   battlefield.reset(new Battlefield);
   add(battlefield.get());
 
@@ -22,5 +31,5 @@ BattleScene::BattleScene()
 
 BattleScene::~BattleScene()
 {
-  // default destructor
+  BattleScene_instance = nullptr;
 }

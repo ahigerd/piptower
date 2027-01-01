@@ -7,6 +7,7 @@
 
 class MapPlayer;
 class NoisePlane;
+class TextButton;
 
 class MapScene : public Scene
 {
@@ -20,6 +21,9 @@ public:
 
 protected:
   Matrix4 cameraMatrix(float nearWidth, float nearHeight) const;
+
+private:
+  std::unique_ptr<TextButton> toBattle;
 };
 
 #endif

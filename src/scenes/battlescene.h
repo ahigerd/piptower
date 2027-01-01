@@ -11,6 +11,7 @@ class Diesper;
 class BattleScene : public Scene
 {
 public:
+  static BattleScene* instance();
   BattleScene();
   virtual ~BattleScene();
 

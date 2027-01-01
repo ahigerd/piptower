@@ -136,8 +136,8 @@ int PipSystem::exec()
   emscripten_set_main_loop_arg(
     [](void* self){ reinterpret_cast<PipSystem*>(self)->processEvents(); },
     this,
-    0,    // sync to requestAnimationFrame()
-    true  // simulate infinite loop
+    0,     // sync to requestAnimationFrame()
+    false  // don't simulate infinite loop
   );
 #else
   while (!glfwWindowShouldClose(window)) {
@@ -186,6 +186,10 @@ void PipSystem::processEvents()
   frameTimer = std::chrono::steady_clock::now();
   std::chrono::duration<float> duration = frameTimer - lastFrame;
   float deltaTime = duration.count();
+  if (deltaTime > 0.05f) {
+    // if more than 50ms between frames, lag instead of going crazy
+    deltaTime = 0.05f;
+  }
 
   if (currentScene) {
     currentScene->update(deltaTime);
@@ -351,12 +355,16 @@ void PipSystem::postEvent(Pip::Event* event)
   if (!currentScene || !event)
     return;
 
-  if (event->isMouse()) {
-    Pip::MouseEvent* me = static_cast<Pip::MouseEvent*>(event);
-    postMouseEvent(me);
-  } else if (event->isKeyboard()) {
-    Pip::KeyEvent* me = static_cast<Pip::KeyEvent*>(event);
-    postKeyEvent(me);
+  try {
+    if (event->isMouse()) {
+      Pip::MouseEvent* me = static_cast<Pip::MouseEvent*>(event);
+      postMouseEvent(me);
+    } else if (event->isKeyboard()) {
+      Pip::KeyEvent* me = static_cast<Pip::KeyEvent*>(event);
+      postKeyEvent(me);
+    }
+  } catch (std::exception& e) {
+    std::cerr << "[ERR] Unhandled exception in postEvent: " << e.what() << std::endl;
   }
 }
 
