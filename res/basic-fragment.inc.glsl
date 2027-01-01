@@ -73,7 +73,7 @@ vec4 basicRender(vec3 norm, vec3 color) {
   vec3 normLight = normalize(lightDir);
   float light = max(dot(norm, normLight), 0.0);
 
-  //vec3 viewDir = normalize(cameraPos - fragPos);
+  vec3 viewDir = normalize(cameraPos - fragPos);
   vec3 halfDir = normalize(normLight + viewDir);
   float spec = pow(max(dot(norm, halfDir), 0.0), shiny);
   vec3 specColor = 2.0 * spec * specular;

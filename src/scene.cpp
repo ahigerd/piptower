@@ -46,7 +46,6 @@ void Scene::applyCamera(GLShader* shader)
   shader->setUniform<glUniformMatrix4fv>("proj", 1, GL_FALSE, projMatrix);
   shader->setUniform<glUniform3f>("lightDir", lightDirection.x(), lightDirection.y(), lightDirection.z());
   shader->setUniform<glUniform3f>("cameraPos", camera.position.x(), camera.position.y(), camera.position.z());
-  shader->setUniform<glUniform3f>("viewDir", viewDir.x(), viewDir.y(), viewDir.z());
   shader->setUniform<glUniform1i>("shadowMap", 1);
 }
 
@@ -149,10 +148,6 @@ void Scene::updateCamera()
   lightSource.lookAt(shadowCenter);
   static Matrix4 lightProj = Transform::orthographic(60.0f, 60.0f, 1.0f, 100.0f);
   lightMatrix = lightProj * lightSource.matrix().inverted();
-
-  static const Vector4 viewRay({{ 0, 0, -1, 0 }});
-  viewDir = -(vpMatrix.inverted() * viewRay).xyz();
-  viewDir.normalize();
 }
 
 void Scene::render()

@@ -90,7 +90,6 @@ private:
   Matrix4 viewMatrix;
   Matrix4 projMatrix;
   Matrix4 vpMatrix;
-  Vector3 viewDir;
 
   void initShadow();
   std::uint32_t shadowFBO;
