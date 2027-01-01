@@ -2,19 +2,17 @@
 precision highp float;
 
 #include "vertex-vars.inc.glsl"
-layout(location = 2) in vec2 uv;
-layout(location = 3) in vec4 tangent;
-out vec3 rawNorm;
-out vec3 modelPos;
-out vec2 fragUV;
-out vec4 fragTangent;
+uniform float groundWidth;
+uniform float groundHeight;
 
 #include "basic-vertex.inc.glsl"
 
 void main() {
-  rawNorm = norm;
-  modelPos = pos;
-  fragUV = mod(pos.xy, 2.0f);
-  fragTangent = tangent;
-  basicVertex();
+  if (groundWidth > 0.0f && groundHeight > 0.0f) {
+    float x = pos.x <= 0.0f ? 0.5f : groundWidth - 0.5f;
+    float y = pos.z <= 0.0f ? 0.5f : groundHeight - 0.5f;
+    basicVertex(vec3(x, 0.0, y));
+  } else {
+    basicVertex();
+  }
 }

@@ -2,10 +2,6 @@
 precision highp float;
 
 #include "fragment-vars.inc.glsl"
-in vec3 rawNorm;
-in vec3 modelPos;
-in vec2 fragUV;
-in vec4 fragTangent;
 
 uniform sampler2D normalMap;
 
@@ -43,4 +39,3 @@ void main() {
 
   fragColor = basicRender(normalize(TBN * mapN), c);
 }
-

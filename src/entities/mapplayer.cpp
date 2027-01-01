@@ -1,9 +1,10 @@
 #include "mapplayer.h"
 #include "event.h"
+#include "map.h"
 #include <GLFW/glfw3.h>
 
-MapPlayer::MapPlayer()
-: rig(this, "res/pip.rig"), dx(0), dy(0), speed(1.25f), turnTime(0)
+MapPlayer::MapPlayer(Map* map)
+: rig(this, "res/pip.rig"), dx(0), dy(0), speed(2.0f), turnTime(0), map(map)
 {
   transform.scale = {{ 0.5, 0.5, 0.5 }};
   rig.onTweenComplete = { this, &MapPlayer::onTweenComplete };
@@ -60,13 +61,51 @@ void MapPlayer::keyReleaseEvent(Pip::KeyEvent* event)
   }
 }
 
+static int sgn(float v)
+{
+  if (v < 0)
+    return -1;
+  if (v > 0)
+    return 1;
+  return 0;
+}
+
+bool MapPlayer::checkMove(float dx, float dy) const
+{
+  auto [x, _, y] = transform.position;
+  float px = x / 4 + dx * 0.05f;
+  float py = y / 4 + dy * 0.05f;
+  if (!map->isWalkable(px - .1f, py - .1f))
+    return false;
+  if (!map->isWalkable(px - .1f, py + .1f))
+    return false;
+  if (!map->isWalkable(px + .1f, py + .1f))
+    return false;
+  if (!map->isWalkable(px + .1f, py - .1f))
+    return false;
+  return true;
+}
+
 void MapPlayer::onUpdate(float deltaTime)
 {
   if (dx != 0 || dy != 0) {
-    constexpr float stepSpeed = 2.3f;
     turnAngle = std::atan2(dx, -dy);
-    transform.position.x() += std::sin(turnAngle) * deltaTime * stepSpeed * speed;
-    transform.position.z() += std::cos(turnAngle) * deltaTime * stepSpeed * speed;
+    float ldx = dx;
+    float ldy = -dy;
+    if (!checkMove(ldx, 0)) {
+      ldx = 0;
+    }
+    if (!checkMove(0, ldy)) {
+      ldy = 0;
+    }
+    if (ldx != 0 || ldy != 0) {
+      constexpr float stepSpeed = 2.3f;
+      float moveAngle = std::atan2(ldx, ldy);
+      float ndx = std::sin(moveAngle);
+      float ndy = std::cos(moveAngle);
+      transform.position.x() = transform.position.x() + ndx * deltaTime * stepSpeed * speed;
+      transform.position.z() = transform.position.z() + ndy * deltaTime * stepSpeed * speed;
+    }
   }
 
   Vector4 rot = Transform::fromEulerAngles(0, turnAngle, 0);
